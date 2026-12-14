@@ -15,7 +15,9 @@ const raw = window.fetch.bind(window);
 window.fetch = async (input, init = {}) => {
   if (
     typeof input === "string" &&
-    ["/api/manage", "/api/upload/presign", "/api/page"].includes(input) &&
+    ["/api/manage", "/api/upload/presign", "/api/page", "/api/staff"].includes(
+      input,
+    ) &&
     init.credentials !== "omit"
   ) {
     const { data } = await auth.getSession();
@@ -104,6 +106,10 @@ async function load(force = false) {
     const data = await result.json();
     if (pending !== controller || target !== path()) return;
     if (data.extra.error && snapshot && !admin) throw new Error();
+    if (admin && data.role === "student") {
+      location.replace("/");
+      return;
+    }
     snapshot = {
       rows: data.rows,
       years: data.years,
@@ -134,7 +140,17 @@ async function start() {
     if (code) {
       const { error } = await auth.exchangeCodeForSession(code);
       if (!error) {
-        location.replace(params.has("admin") ? "/admin" : "/");
+        if (params.has("admin")) {
+          const response = await fetch("/api/staff");
+          if (!response.ok) {
+            await auth.signOut({ scope: "local" });
+            location.replace("/");
+            return;
+          }
+        }
+        location.replace(
+          params.has("admin") ? "/admin" : "/policies/community",
+        );
         return;
       }
     }

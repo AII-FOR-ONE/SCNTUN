@@ -31,9 +31,14 @@ export async function identity() {
     const user = await res.json();
     if (user.app_metadata?.provider !== "google" || !user.email_confirmed_at)
       return null;
-    return (
-      await db().from("profiles").select("id,role").eq("id", user.id).single()
-    ).data;
+    const { data } = await db()
+      .from("profiles")
+      .select("id,role,email")
+      .eq("id", user.id)
+      .single();
+    if (!user.email || data?.email?.toLowerCase() !== user.email.toLowerCase())
+      return null;
+    return { id: data.id, role: data.role };
   } catch {
     return null;
   }

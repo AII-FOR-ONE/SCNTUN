@@ -52,6 +52,8 @@ try {
           },
         });
       }
+      if (url.pathname === "/api/discover")
+        return route.fulfill({ json: { rows: [], times: {} } });
       if (url.pathname === "/api/conditions")
         return route.fulfill({ json: { pm: null, weather: null } });
       if (req.resourceType() === "document")

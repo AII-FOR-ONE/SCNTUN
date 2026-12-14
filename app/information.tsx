@@ -123,7 +123,10 @@ export function Insignia({ site }: { site: Data }) {
         <div>
           <small>ตราประจำโรงเรียน</small>
           <b>พระนามาภิไธยย่อ สก.</b>
-          <a href="https://www.ntun.ac.th/datashow_8285">ข้อมูลจากโรงเรียน ↗</a>
+          <a href="https://www.ntun.ac.th/datashow_8285">
+            ข้อมูลจากโรงเรียน{" "}
+            <ArrowUpRight aria-hidden="true" className="inline" size={16} />
+          </a>
         </div>
       </div>
       <div>

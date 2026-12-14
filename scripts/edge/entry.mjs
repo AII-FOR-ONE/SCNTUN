@@ -1,5 +1,6 @@
+import { discover } from "./discover.mjs";
 import { shell } from "./shell.mjs";
-import { scope, db } from "./server";
+import { scope, db, identity } from "./server";
 import { POST as manage } from "../../app/api/manage/route";
 import { POST as sign } from "../../app/api/upload/presign/route";
 import { routes } from "./routes.mjs";
@@ -15,7 +16,7 @@ const headers = {
   "x-robots-tag": "noindex, nofollow",
 };
 const prefix = "scntun-site/" + release + "/";
-async function handle(req, env) {
+async function handle(req, env, ctx) {
   const path = new URL(req.url).pathname.replace(/\/$/, "") || "/";
   if (req.method === "POST") {
     if (
@@ -42,6 +43,15 @@ async function handle(req, env) {
       { status: error ? 503 : 200, headers },
     );
   }
+  if (path === "/api/staff") {
+    const user = await identity();
+    return new Response(null, {
+      status: user && user.role !== "student" ? 204 : 403,
+      headers,
+    });
+  }
+  if (path === "/api/discover")
+    return Response.json(await discover(env.FILES, ctx), { headers });
   if (path === "/api/conditions")
     return Response.json(await conditions(), { headers });
   if (path === "/api/page") {
@@ -94,14 +104,18 @@ async function handle(req, env) {
   return new Response("ไม่พบหน้านี้", { status: 404 });
 }
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     try {
-      return await scope.run(req, () => handle(req, env));
+      return await scope.run(req, () => handle(req, env, ctx));
     } catch {
       return new Response("Service unavailable", { status: 503, headers });
     }
   },
-  async scheduled() {
+  async scheduled(event, env, ctx) {
+    if (event.cron === "17 * * * *") {
+      await discover(env.FILES, ctx, true);
+      return;
+    }
     await db().from("years").select("year").limit(1).throwOnError();
   },
 };

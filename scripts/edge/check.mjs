@@ -21,6 +21,29 @@ try {
   let role = "guest";
   const rows = [
     ...base,
+    ...Array.from({ length: 4 }, (_, i) => ({
+      kind: "person",
+      id: "person" + i,
+      data: {
+        year: "2569",
+        tag: "สภา",
+        order: String(i + 2),
+        title: "Member " + i,
+      },
+    })),
+    ...["Red", "Blue"].flatMap((dep, index) =>
+      Array.from({ length: 7 }, (_, i) => ({
+        kind: "house",
+        id: dep + i,
+        data: {
+          year: "2569",
+          dep,
+          order: String(7 - i),
+          houseOrder: String(2 - index),
+          title: dep + (7 - i),
+        },
+      })),
+    ),
     {
       id: "test1",
       kind: "sheet",
@@ -67,6 +90,8 @@ try {
       url = new URL(req.url()),
       path = url.pathname;
     if (url.origin !== host) return route.abort();
+    if (path === "/api/discover")
+      return route.fulfill({ json: { rows: [], times: {} } });
     if (path === "/api/page")
       return route.fulfill({
         json: {
@@ -112,9 +137,43 @@ try {
   assert.match(
     await page
       .locator(".portrait-frame")
+      .first()
       .evaluate((el) => getComputedStyle(el).maskImage),
     /gradient/,
   );
+  async function layout() {
+    return page
+      .locator(".people")
+      .first()
+      .locator("article")
+      .evaluateAll((cards) => {
+        const counts = new Map();
+        for (const card of cards)
+          counts.set(card.offsetTop, (counts.get(card.offsetTop) || 0) + 1);
+        return [...counts.values()];
+      });
+  }
+  assert.deepEqual(await layout(), [1, 2, 2]);
+  await page.getByRole("button", { name: "คณะสีประจำโรงเรียน" }).click();
+  assert.deepEqual(await page.locator(".houses .lead h3").allTextContents(), [
+    "Blue1",
+    "Red1",
+  ]);
+  assert.deepEqual(await layout(), [1, 3, 3]);
+  await page.goto(host + "/policies/academic");
+  const score = page.getByLabel("คะแนนเก็บที่ได้");
+  await score.fill("0");
+  await score.clear();
+  assert.equal(await score.inputValue(), "");
+  await score.fill("60");
+  assert.match(
+    await page.locator(".grade-output").first().innerText(),
+    /20 จาก 30/,
+  );
+  const gpax = page.locator(".grade-row input");
+  await gpax.nth(0).fill("3.5");
+  await gpax.nth(1).fill("1.5");
+  assert.match(await page.locator(".grade-output").last().innerText(), /3.50/);
   for (const [r, visible, hidden] of [
     ["academic_admin", "ข้อสอบ", "ตั้งค่าเว็บไซต์"],
     ["pr_admin", "ช่องทางติดต่อ", "สิทธิ์ผู้ใช้"],
@@ -126,6 +185,19 @@ try {
     role = r;
     await page.goto(host + "/admin");
     const main = page.locator("main");
+    await main.locator(".rail").waitFor();
+    const group = {
+      pr_admin: "เว็บไซต์",
+      academic_admin: "ห้องเรียน",
+      activity_admin: "ทำเนียบ",
+      board_mod: "รับฟังนักเรียน",
+      advisor: "รับฟังนักเรียน",
+      president: "เว็บไซต์",
+    }[role];
+    await main
+      .locator(".rail")
+      .getByRole("button", { name: group, exact: true })
+      .click();
     await main
       .getByRole("button", { name: visible, exact: true })
       .first()
@@ -134,6 +206,15 @@ try {
       await main.getByRole("button", { name: hidden, exact: true }).count(),
       0,
     );
+    if (role === "academic_admin") {
+      await main.locator(".save-bar button").first().click();
+      assert.ok(
+        await main
+          .locator("select:invalid")
+          .first()
+          .evaluate((el) => document.activeElement === el),
+      );
+    }
     if (role === "academic_admin")
       assert.equal(await main.locator("select option[value=test1]").count(), 1);
   }

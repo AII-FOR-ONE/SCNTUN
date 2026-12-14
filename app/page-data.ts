@@ -81,6 +81,14 @@ export async function pageData(route: string, includeWeather = true) {
           extra[k] = data;
         }
       }
+      if (can(role, "profiles"))
+        extra.invites = (
+          await client
+            .from("staff_invites")
+            .select("email,role,created")
+            .order("email")
+            .throwOnError()
+        ).data;
       if (can(role, "analytics"))
         extra.students = (
           await client

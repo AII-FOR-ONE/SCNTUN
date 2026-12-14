@@ -44,6 +44,8 @@ import { Browse, Academic, Community, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
 import { Weather, Insignia, Social, Information } from "./information";
 import Admin from "./admin";
+import { useDiscovery } from "./discover";
+import { Sky, toggleSky } from "./sky";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
 const icons = [BookOpen, Backpack, UsersRound, Wind, MapPinned];
 const nav = {
@@ -52,7 +54,7 @@ const nav = {
   calendar: "ปฏิทิน",
   directory: "ทำเนียบ",
   feedback: "เสนอแนะ",
-  policies: "นโยบาย",
+  policies: "บริการนักเรียน",
 };
 const navIcons = [
   Home,
@@ -64,9 +66,9 @@ const navIcons = [
 ];
 const descriptions: Record<string, string> = {
   announcements: "ติดตามข่าวสาร ประกาศ และกิจกรรมจากคณะกรรมการสภานักเรียน",
-  calendar: "ค้นหาวันสอบ กิจกรรมโรงเรียน และกำหนดการ TCAS แล้วบันทึกลงปฏิทินของคุณ",
+  calendar: "ดูวันหยุดไทย วันสอบ และกิจกรรมโรงเรียน เพิ่มลง Google Calendar ได้ทันที",
   directory: "ค้นหาคณะกรรมการ ฝ่ายงาน และคณะสีประจำปีการศึกษา",
-  policies: "เลือกบริการที่สนใจจาก 5 นโยบายของสภานักเรียน",
+  policies: "เลือกเครื่องมือและกิจกรรมที่ต้องการได้จากที่เดียว",
   contact: "ช่องทางติดต่อโรงเรียนและคณะกรรมการสภานักเรียน",
   pdpa: "การใช้ข้อมูลส่วนบุคคลและสิทธิของนักเรียน",
 };
@@ -213,6 +215,24 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     ...copyLabels,
     ...rows.find((r) => r.id === "site")!.data,
   } as Data;
+  const discovery = useDiscovery(route);
+  const external = discovery?.rows || [];
+  const camps = [
+    ...rows.filter((r) => r.kind === "camp"),
+    ...external.filter(
+      (r) =>
+        r.kind === "camp" &&
+        !rows.some((x) => x.kind === "camp" && x.data.url === r.data.url),
+    ),
+  ];
+  const events = [
+    ...rows.filter((r) => r.kind === "event"),
+    ...external.filter((r) => r.kind === "event"),
+  ];
+  const todayDate = today();
+  const upcoming = events
+    .filter((r) => r.data.end >= todayDate)
+    .sort((a, b) => a.data.date.localeCompare(b.data.date));
   const isDoc = ["terms", "guide", "pdpa"].includes(route);
   const menuText = Object.fromEntries(
     Object.entries(nav).map(([k, v]) => [
@@ -221,7 +241,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     ]),
   );
   const theme =
-    (!site.start || today() >= site.start) && (!site.end || today() <= site.end)
+    (!site.start || todayDate >= site.start) &&
+    (!site.end || todayDate <= site.end)
       ? site.theme
       : "default";
   const get = (kind: string) => rows.filter((r) => r.kind === kind);
@@ -252,7 +273,12 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       .filter(Boolean)
       .join(" · ");
   }, [route, heading, site.webTitle, site.name, site.title]);
-  const counts = [news.length, get("event").length, get("camp").length];
+  const counts = [
+    news.length,
+    upcoming.filter((r) => r.data.date.slice(0, 4) === todayDate.slice(0, 4))
+      .length,
+    camps.length,
+  ];
   const shortcuts = [
     ["announcements", menuText.announcements, "ประกาศจากสภา", Megaphone],
     [
@@ -302,7 +328,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 <Icon />
               </i>
               <span className="chip">
-                นโยบายที่ {i + 1}
+                บริการ {String(i + 1).padStart(2, "0")}
                 <ArrowUpRight size={14} />
               </span>
             </div>
@@ -338,7 +364,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         <Icon size={16} />
         <span>{label}</span>
         <small>
-          {["หน้าแรก", "ข่าว", "ปฏิทิน", "ทำเนียบ", "แจ้งเรื่อง", "นโยบาย"][i]}
+          {["หน้าแรก", "ข่าว", "ปฏิทิน", "ทำเนียบ", "แจ้งเรื่อง", "บริการ"][i]}
         </small>
       </Link>
     );
@@ -359,7 +385,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     announcements: "สภานักเรียน",
     calendar: "การศึกษา",
     directory: "บุคลากร",
-    policies: "สภานักเรียน",
+    policies: "",
     contact: "",
     pdpa: " (PDPA)",
     admin: " SCNTUN",
@@ -376,6 +402,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       ].join(" ")}
       style={{ "--brand": accent } as React.CSSProperties}
     >
+      {route && <Sky theme={theme} dark={dark} compact />}
       <header>
         <div className="nav">
           {brand}
@@ -392,13 +419,18 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             <button
               className="mode"
               aria-label="เปลี่ยนโหมดสี"
+              aria-pressed={dark}
               onClick={() => {
-                localStorage.mode = dark ? "light" : "dark";
-                setDark(!dark);
+                toggleSky(!dark, theme, setDark);
               }}
             >
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
+            {!guest && role !== "student" && route !== "admin" && (
+              <Link href="/admin" className="staff-link" aria-label="แผงผู้ดูแล">
+                <ShieldCheck size={21} />
+              </Link>
+            )}
             {guest ? (
               <Link href="/admin" aria-label="เข้าสู่ระบบ" className="btn sign">
                 <LogIn size={17} />
@@ -430,10 +462,12 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 <Phone size={16} />
                 {site.contactLabel}
               </Link>
-              <Link href="/admin">
-                <ShieldCheck size={16} />
-                ระบบผู้ดูแล
-              </Link>
+              {role !== "student" && (
+                <Link href="/admin">
+                  <ShieldCheck size={16} />
+                  ระบบผู้ดูแล
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -452,13 +486,25 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 '")',
             }}
           >
+            <Sky theme={theme} dark={dark} />
             <div className="hero-wrap">
               <div className="split">
                 <div className="intro">
                   <h1>
                     {site.hero || site.title}
                     <br />
-                    <em>{site.name}</em>
+                    <em>
+                      {site.name}
+                      <svg viewBox="0 0 300 20" aria-hidden="true">
+                        <path
+                          d="M3 17 Q110 -1 295 8 Q160 6 56 18"
+                          stroke="currentColor"
+                          fill="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </em>
                   </h1>
                   <p>
                     {site.school}
@@ -572,9 +618,9 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   const items =
                     kind === "news"
                       ? news
-                      : get(kind).sort((a, b) =>
-                          a.data.date.localeCompare(b.data.date),
-                        );
+                      : kind === "event"
+                        ? upcoming
+                        : camps;
                   return (
                     <section className={"panel t" + [0, 2, 5][i]} key={kind}>
                       <div className="between">
@@ -594,13 +640,15 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                           className="listing"
                           key={id}
                           href={
-                            "/" +
-                            url +
-                            (kind === "news"
-                              ? "#" + id
-                              : kind === "event"
-                                ? "#" + d.date
-                                : "")
+                            kind === "camp"
+                              ? d.url
+                              : "/" +
+                                url +
+                                (kind === "news"
+                                  ? "#" + id
+                                  : kind === "event"
+                                    ? "#" + d.date
+                                    : "")
                           }
                         >
                           <i>
@@ -609,8 +657,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                           <div>
                             <b>{d.title}</b>
                             <small>
-                              {kind === "camp" ? "ปิดรับ " : ""}
-                              {dateText(d.date)} <span>{d.tag}</span>
+                              {kind === "camp"
+                                ? d.date
+                                  ? "ปิดรับ "
+                                  : "เผยแพร่ "
+                                : ""}
+                              {dateText(d.date || d.published)}{" "}
+                              <span>{d.tag}</span>
                             </small>
                           </div>
                           <ExternalLink size={15} />
@@ -742,21 +795,21 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <h1>เข้าสู่ระบบ</h1>
               <p>{site.school}</p>
               <button className="btn" onClick={() => login()}>
-                <strong>G</strong>เข้าสู่ระบบด้วย Google
+                <strong>G</strong>เข้าสู่แผงผู้ดูแลด้วย Google
                 <ArrowRight size={18} />
               </button>
               <small>
                 <ShieldCheck size={15} />
-                ใช้บัญชี Google เพื่อยืนยันตัวตน
+                สำหรับอีเมลที่เจ้าของเว็บกำหนดสิทธิ์ไว้เท่านั้น
               </small>
             </div>
           ) : (
             <>
-              {route !== "feedback" && (
+              {!["feedback", "admin"].includes(route) && (
                 <div className="page-title">
                   {current && (
                     <Link href="/policies" className="eyebrow">
-                      นโยบายที่ {ids.indexOf(current.id) + 1} / {site.name}
+                      บริการนักเรียน / {site.name}
                     </Link>
                   )}
                   <h1>
@@ -774,13 +827,26 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 />
               )}
               {route === "directory" && <Insignia site={site} />}
-              {route === "calendar" && <Calendar rows={get("event")} />}
+              {route === "calendar" && (
+                <Calendar rows={events} synced={discovery?.times.calendar} />
+              )}
               {route === "policies" && policyGrid}
               {[
                 "announcements",
                 "directory",
                 "policies/portfolio-camp",
-              ].includes(route) && <Browse {...{ route, rows, years }} />}
+              ].includes(route) && (
+                <Browse
+                  route={route}
+                  years={years}
+                  times={discovery?.times}
+                  rows={
+                    route.includes("portfolio")
+                      ? [...rows.filter((r) => r.kind !== "camp"), ...camps]
+                      : rows
+                  }
+                />
+              )}
               {current?.id === "academic" && <Academic rows={rows} />}
               {current?.id === "pm25" && (
                 <div className="gridcards">
@@ -853,7 +919,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   {data.title}
                 </Link>
               ))}
-              <Link href="/admin">ระบบผู้ดูแล</Link>
+              {role !== "student" && <Link href="/admin">ระบบผู้ดูแล</Link>}
             </div>
             <div>
               <h3>ติดต่อสภานักเรียน</h3>
@@ -875,7 +941,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           </small>
         </div>
       </footer>
-      {route !== "feedback" && (
+      {!["feedback", "admin"].includes(route) && (
         <Link className="floating" href="/feedback" aria-label="ส่งข้อเสนอแนะ">
           <span>
             {emblem}

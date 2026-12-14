@@ -1,7 +1,7 @@
 import { pageData } from "../page-data";
 import seed from "../seed.json";
 import Portal from "../portal";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { readFile } from "node:fs/promises";
 export const dynamic = "force-dynamic";
 export default async function Page({
@@ -28,6 +28,7 @@ export default async function Page({
   )
     notFound();
   const { ready, ...props } = await pageData(route);
+  if (route === "admin" && props.role === "student") redirect("/");
   if (route === "admin" && !ready)
     props.extra.sql = await readFile("supabase/schema.sql", "utf8");
   return <Portal {...props} />;

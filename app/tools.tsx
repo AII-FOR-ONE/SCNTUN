@@ -1,5 +1,8 @@
 "use client";
+import { ArrowUpRight } from "lucide-react";
 import { useState, useEffect } from "react";
+import { Sources } from "./discover";
+import { DirectoryGrid } from "./portrait";
 import { Reader } from "./reader";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -76,11 +79,13 @@ export function Browse({
   rows,
   years,
   subjects = [],
+  times,
 }: {
   route: string;
   rows: Row[];
   years?: number[];
   subjects?: string[];
+  times?: Record<string, number>;
 }) {
   const tabs =
     route === "directory"
@@ -144,8 +149,11 @@ export function Browse({
     .sort((x, y) =>
       kind === "person"
         ? Number(x.data.order || 99) - Number(y.data.order || 99)
-        : String(x.data.date).localeCompare(y.data.date) *
-          (kind === "news" ? -1 : 1),
+        : kind === "camp"
+          ? Number(!!x.data.source) - Number(!!y.data.source) ||
+            String(x.data.date || "9999").localeCompare(y.data.date || "9999")
+          : String(x.data.date).localeCompare(y.data.date) *
+            (kind === "news" ? -1 : 1),
     );
   const selected = filtered.find((r) => r.id === focus);
   const close = () => {
@@ -186,6 +194,7 @@ export function Browse({
           }}
         />
       )}
+      {kind === "camp" && <Sources times={times} />}
       <div className="tabs filter-line">
         <input
           aria-label="ค้นหา"
@@ -234,18 +243,28 @@ export function Browse({
               {selected.data.image && <img src={selected.data.image} alt="" />}
               <p>{selected.data.body}</p>
               {selected.data.url && (
-                <a href={selected.data.url}>ไปยังหน้าที่เกี่ยวข้อง ↗</a>
+                <a href={selected.data.url}>
+                  ไปยังหน้าที่เกี่ยวข้อง{" "}
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="inline"
+                    size={16}
+                  />
+                </a>
               )}
             </>
           ) : (
             <>
-              <a href={selected.data.url}>เปิด PDF เต็มจอ ↗</a>
+              <a href={selected.data.url}>
+                เปิด PDF เต็มจอ{" "}
+                <ArrowUpRight aria-hidden="true" className="inline" size={16} />
+              </a>
               <iframe title={selected.data.title} src={selected.data.url} />
             </>
           )}
         </article>
       )}
-      {!filtered.length && (
+      {!filtered.length && (kind !== "camp" || !!times) && (
         <section className="empty panel">
           <BookOpen />
           <h3>
@@ -280,274 +299,308 @@ export function Browse({
           )}
         </section>
       )}
-      <div
-        className={
-          "gridcards results " +
-          kind +
-          (filtered.length && ["person", "house"].includes(kind)
-            ? " portrait-wall"
-            : "")
-        }
-      >
-        {filtered.map(({ id, data: d }, idx) => {
-          if (kind === "person" || kind === "house")
-            return (
-              <article
-                key={id}
-                className={
-                  "portrait " +
-                  (kind === "person" && Number(d.order) === 1 ? "lead" : "")
-                }
-              >
-                <div className="portrait-frame">
-                  {d.image ? (
-                    <img
-                      alt={d.title}
-                      src={d.image}
-                      style={{
-                        transform:
-                          "scale(" +
-                          Math.min(1.8, Math.max(1, Number(d.zoom || 1))) +
-                          ")",
-                      }}
-                    />
-                  ) : (
-                    <UserRound />
-                  )}
-                </div>
-                <h3>{d.title}</h3>
-                <b>{d.position}</b>
-                <small>{d.dep}</small>
-                {d.body && <p>{d.body}</p>}
-              </article>
+      {kind === "house" || kind === "person" ? (
+        <DirectoryGrid list={filtered} house={kind === "house"} />
+      ) : (
+        <div className={"gridcards results " + kind}>
+          {filtered.map(({ id, data: d }) => {
+            const days = Math.ceil(
+              (Date.parse(d.date) - Date.parse(today())) / 86400000,
             );
-          const days = Math.ceil(
-            (Date.parse(d.date) - Date.parse(today())) / 86400000,
-          );
-          const deadline = new Date(Date.parse(d.end) + 86400000);
-          return (
-            <article key={id} className="panel">
-              {d.image && <img src={d.image} alt="" />}
-              {!d.image && (
-                <i
-                  className={
-                    kind === "camp" ? "t2" : kind === "news" ? "t0" : "t1"
-                  }
-                >
-                  {kind === "camp" ? (
-                    <TentTree />
-                  ) : kind === "news" ? (
-                    <Megaphone />
-                  ) : (
-                    <FileText />
-                  )}
-                </i>
-              )}
-              <small>
-                {[
-                  d.dep || d.tag,
-                  d.subject,
-                  d.grade,
-                  d.track,
-                  d.faculty,
-                  dateText(d.date),
-                  d.end && "– " + dateText(d.end),
-                ]
-                  .filter(Boolean)
-                  .join(" • ")}
-              </small>
-              <h3>
-                {kind === "sheet" ? (
-                  <button onClick={() => F(id)}>{d.title}</button>
-                ) : (
-                  d.title
+            const deadline = new Date(Date.parse(d.end) + 86400000);
+            return (
+              <article key={id} className="panel">
+                {d.image && <img src={d.image} alt="" />}
+                {!d.image && (
+                  <i
+                    className={
+                      kind === "camp" ? "t2" : kind === "news" ? "t0" : "t1"
+                    }
+                  >
+                    {kind === "camp" ? (
+                      <TentTree />
+                    ) : kind === "news" ? (
+                      <Megaphone />
+                    ) : (
+                      <FileText />
+                    )}
+                  </i>
                 )}
-              </h3>
-              {kind === "sheet" && (
-                <p>
-                  {1 + (d.more || "").split("\n").filter(Boolean).length} ไฟล์{" "}
-                  {rows.some((r) => r.kind === "quiz" && r.data.sheetId === id)
-                    ? " · มีแบบทดสอบท้ายชีท"
-                    : ""}
-                </p>
-              )}
-              {kind === "event" && (
-                <>
-                  <span className="badge">
-                    {today() < d.date
-                      ? "กำลังจะมาถึง"
-                      : today() > d.end
-                        ? "ผ่านแล้ว"
-                        : "กำลังดำเนินการ"}
-                  </span>
+                <small>
+                  {[
+                    d.dep || d.tag,
+                    d.subject,
+                    d.grade,
+                    d.track,
+                    d.faculty,
+                    d.source,
+                    kind === "camp"
+                      ? d.date
+                        ? "ปิดรับ " + dateText(d.date)
+                        : "เผยแพร่ " + dateText(d.published)
+                      : dateText(d.date),
+                    d.end && "– " + dateText(d.end),
+                  ]
+                    .filter(Boolean)
+                    .join(" • ")}
+                </small>
+                <h3>
+                  {kind === "sheet" ? (
+                    <button onClick={() => F(id)}>{d.title}</button>
+                  ) : (
+                    d.title
+                  )}
+                </h3>
+                {kind === "sheet" && (
                   <p>
-                    <a
-                      href={
-                        "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
-                        encodeURIComponent(d.title) +
-                        "&dates=" +
-                        (
-                          d.date +
-                          "/" +
-                          deadline.toISOString().slice(0, 10)
-                        ).replaceAll("-", "")
-                      }
-                    >
-                      + เพิ่มใน Google Calendar
-                    </a>
+                    {1 + (d.more || "").split("\n").filter(Boolean).length} ไฟล์{" "}
+                    {rows.some(
+                      (r) => r.kind === "quiz" && r.data.sheetId === id,
+                    )
+                      ? " · มีแบบทดสอบท้ายชีท"
+                      : ""}
                   </p>
-                </>
-              )}
-              {kind === "camp" && (
-                <>
-                  <span className="badge">
-                    {days < 0
-                      ? "ปิดรับแล้ว"
-                      : days
-                        ? "เหลือ " + days + " วัน"
-                        : "วันสุดท้าย"}
-                  </span>
-                  <QRCodeSVG size={128} marginSize={4} value={d.url} />
-                </>
-              )}
-              {d.body && (
-                <p>{kind === "news" ? d.body.slice(0, 80) + "…" : d.body}</p>
-              )}
-              {kind === "sheet" && (
-                <>
+                )}
+                {kind === "event" && (
+                  <>
+                    <span className="badge">
+                      {today() < d.date
+                        ? "กำลังจะมาถึง"
+                        : today() > d.end
+                          ? "ผ่านแล้ว"
+                          : "กำลังดำเนินการ"}
+                    </span>
+                    <p>
+                      <a
+                        href={
+                          "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
+                          encodeURIComponent(d.title) +
+                          "&dates=" +
+                          (
+                            d.date +
+                            "/" +
+                            deadline.toISOString().slice(0, 10)
+                          ).replaceAll("-", "")
+                        }
+                      >
+                        + เพิ่มใน Google Calendar
+                      </a>
+                    </p>
+                  </>
+                )}
+                {kind === "camp" && (
+                  <>
+                    <span className="badge">
+                      {!d.date
+                        ? "ตรวจวันปิดรับกับผู้จัด"
+                        : days < 0
+                          ? "ปิดรับแล้ว"
+                          : days
+                            ? "เหลือ " + days + " วัน"
+                            : "วันสุดท้าย"}
+                    </span>
+                    <QRCodeSVG size={128} marginSize={4} value={d.url} />
+                  </>
+                )}
+                {d.body && (
+                  <p>{kind === "news" ? d.body.slice(0, 80) + "…" : d.body}</p>
+                )}
+                {kind === "sheet" && (
+                  <>
+                    <button
+                      className="icon-action bookmark"
+                      aria-label="บันทึกชีท"
+                      aria-pressed={saved.includes(id)}
+                      onClick={() => {
+                        const next = saved.includes(id)
+                          ? saved.filter((x) => x !== id)
+                          : [...saved, id];
+                        S(next);
+                        localStorage.saved = JSON.stringify(next);
+                      }}
+                    >
+                      <Bookmark
+                        fill={saved.includes(id) ? "currentColor" : "none"}
+                      />
+                    </button>
+                    {d.certified && (
+                      <span className="badge">✓ วิชาการรับรอง</span>
+                    )}
+                  </>
+                )}
+                {["news", "sheet", "portfolio"].includes(kind) ? (
                   <button
-                    className="icon-action bookmark"
-                    aria-label="บันทึกชีท"
-                    aria-pressed={saved.includes(id)}
+                    className="btn m-2"
                     onClick={() => {
-                      const next = saved.includes(id)
-                        ? saved.filter((x) => x !== id)
-                        : [...saved, id];
-                      S(next);
-                      localStorage.saved = JSON.stringify(next);
+                      F(id);
+                      history.pushState(null, "", "#" + id);
+                      scrollTo(0, 0);
                     }}
                   >
-                    <Bookmark
-                      fill={saved.includes(id) ? "currentColor" : "none"}
-                    />
+                    {kind === "news" ? "อ่านต่อ" : "อ่าน PDF"}
                   </button>
-                  {d.certified && <span className="badge">✓ วิชาการรับรอง</span>}
-                </>
-              )}
-              {["news", "sheet", "portfolio"].includes(kind) ? (
-                <button
-                  className="btn m-2"
-                  onClick={() => {
-                    F(id);
-                    history.pushState(null, "", "#" + id);
-                    scrollTo(0, 0);
-                  }}
-                >
-                  {kind === "news" ? "อ่านต่อ" : "อ่าน PDF"}
-                </button>
-              ) : (
-                d.url && (
-                  <a href={d.url}>
-                    {kind === "camp" ? "สมัคร / ดูรายละเอียด" : "รายละเอียด"} ↗
-                  </a>
-                )
-              )}
-            </article>
-          );
-        })}
-      </div>
+                ) : (
+                  d.url && (
+                    <a href={d.url} target="_blank" rel="noopener noreferrer">
+                      {kind === "camp" ? "สมัคร / ดูรายละเอียด" : "รายละเอียด"}{" "}
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="inline"
+                        size={16}
+                      />
+                    </a>
+                  )
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
 function Calculator() {
-  const [weight, W] = useState(70),
-    [score, S] = useState(0),
-    [target, T] = useState(80),
-    [grades, G] = useState([[0, 0]]);
-  const need = target - score,
-    credits = grades.reduce((s, g) => s + g[1], 0);
-  function num(label: string, v: number, set: (v: number) => void, max = 100) {
+  const [weight, W] = useState("70"),
+    [score, S] = useState(""),
+    [target, T] = useState("80"),
+    [grades, G] = useState([["", ""]]);
+  const valid = (v: string, max: number, min = 0) =>
+    v !== "" && Number.isFinite(+v) && +v >= min && +v <= max;
+  const ready =
+    valid(weight, 99, 1) && valid(score, +weight) && valid(target, 100, 1);
+  const need = Math.max(0, Number((+target - +score).toFixed(2))),
+    remaining = 100 - +weight;
+  const courses = grades.filter(([g, c]) => valid(g, 4) && valid(c, 500, 0.01));
+  const credits = courses.reduce((s, g) => s + +g[1], 0);
+  function num(
+    label: string,
+    v: string,
+    set: (v: string) => void,
+    max = 100,
+    placeholder = "",
+    min = 0,
+  ) {
     return (
       <label>
         {label}
         <input
           type="number"
-          min={0}
+          inputMode="decimal"
+          min={min}
           max={max}
           step="any"
           value={v}
-          onChange={(e) => set(Math.min(max, Math.max(0, +e.target.value)))}
+          placeholder={placeholder}
+          onChange={(e) => set(e.target.value)}
         />
+        {v && !valid(v, max, min) && (
+          <small className="field-error">
+            กรอก {min} ถึง {max}
+          </small>
+        )}
       </label>
     );
   }
   return (
-    <div className="gridcards">
+    <div className="gridcards grade-panels">
       <section className="panel">
-        <h3>
-          คะแนนเป้าหมาย • {weight} : {100 - weight}
-        </h3>
-        {num(
-          "สัดส่วนคะแนนเก็บ (%)",
-          weight,
-          (n) => {
-            W(n);
-            S(Math.min(n, score));
-          },
-          99,
-        )}
-        {num("คะแนนเก็บที่ได้ (เต็ม " + weight + ")", score, S, weight)}
-        {num("เกณฑ์เกรดที่ต้องการ (%)", target, T)}
-        <b>
-          {need <= 0
-            ? "ถึงเป้าหมายแล้ว"
-            : need > 100 - weight
-              ? "คะแนนที่เหลือไม่พอสำหรับเป้าหมาย"
-              : "ต้องสอบให้ได้ " +
-                need.toFixed(2) +
-                " / " +
-                (100 - weight) +
-                " (" +
-                ((100 * need) / (100 - weight)).toFixed(2) +
-                "%)"}
-        </b>
+        <small className="eyebrow">คะแนนรายวิชา</small>
+        <h3>อีกกี่คะแนนจะได้เกรด 4?</h3>
+        <p>ดูคะแนนเก็บจากครู แล้วกรอกคะแนนที่ได้ก่อนสอบปลายภาค</p>
+        <div className="tabs">
+          {["70", "80", "60"].map((v) => (
+            <button
+              key={v}
+              className={v === weight ? "active" : ""}
+              onClick={() => W(v)}
+            >
+              {v} : {100 - +v}
+            </button>
+          ))}
+        </div>
+        <div className="input-pair">
+          {num("คะแนนเก็บเต็ม", weight, W, 99, "70", 1)}
+          {num("คะแนนเก็บที่ได้", score, S, +weight, "เช่น 60")}
+        </div>
+        <details>
+          <summary>ปรับเกณฑ์เกรด 4 · {target || "–"} คะแนน</summary>
+          {num("เกณฑ์จาก 100 คะแนน", target, T, 100, "80", 1)}
+        </details>
+        <output className="grade-output" aria-live="polite">
+          {!ready ? (
+            "กรอกคะแนนเพื่อดูผล"
+          ) : need === 0 ? (
+            "คะแนนถึงเกณฑ์แล้ว"
+          ) : need > remaining ? (
+            "แม้สอบเต็มจะได้ " +
+            Number((+score + remaining).toFixed(2)) +
+            " คะแนน ยังไม่ถึงเกณฑ์"
+          ) : (
+            <>
+              ต้องสอบอีก <strong>{need}</strong> จาก {remaining} คะแนน
+              <small>
+                {score} + {need} = {target} คะแนน
+              </small>
+            </>
+          )}
+        </output>
       </section>
       <section className="panel">
-        <h3>
-          GPAX •{" "}
-          {credits
-            ? (grades.reduce((s, g) => s + g[0] * g[1], 0) / credits).toFixed(2)
-            : "–"}
-        </h3>
+        <small className="eyebrow">เกรดเฉลี่ยสะสม</small>
+        <h3>คำนวณ GPAX</h3>
+        <p>เลือกเกรดกับหน่วยกิตของแต่ละวิชา หน่วยกิตมีผลกับเกรดเฉลี่ยเท่านั้น</p>
         {grades.map((g, i) => (
           <div className="grade-row" key={i}>
             {g.map((v, j) => (
               <div key={j}>
                 {num(
-                  j ? "หน่วยกิต" : "เกรด " + (i + 1),
+                  j ? "หน่วยกิต" : "เกรดวิชา " + (i + 1),
                   v,
                   (n) =>
                     G(
                       grades.map((r, t) =>
-                        i === t ? r.map((x, k) => (k === j ? n : x)) : r,
+                        t === i ? r.map((x, k) => (k === j ? n : x)) : r,
                       ),
                     ),
                   j ? 500 : 4,
+                  j ? "เช่น 1.5" : "เช่น 4",
+                  j ? 0.01 : 0,
                 )}
               </div>
             ))}
             <button
+              disabled={grades.length === 1 && !g.some(Boolean)}
               className="icon-action remove"
               aria-label={"ลบวิชา " + (i + 1)}
-              onClick={() => G(grades.filter((_, t) => i !== t))}
+              onClick={() =>
+                G(
+                  grades.length === 1
+                    ? [["", ""]]
+                    : grades.filter((_, t) => t !== i),
+                )
+              }
             >
               <X />
             </button>
           </div>
         ))}
-        <button className="btn" onClick={() => G([...grades, [0, 0]])}>
+        <button className="btn" onClick={() => G([...grades, ["", ""]])}>
           + เพิ่มวิชา
         </button>
+        <output className="grade-output">
+          เกรดเฉลี่ย{" "}
+          <strong>
+            {credits
+              ? (
+                  courses.reduce((s, g) => s + +g[0] * +g[1], 0) / credits
+                ).toFixed(2)
+              : "–"}
+          </strong>
+          <small>
+            รวม {courses.length} วิชาที่กรอกครบ · {Number(credits.toFixed(2))}{" "}
+            หน่วยกิต
+          </small>
+        </output>
       </section>
     </div>
   );
@@ -1000,7 +1053,7 @@ export function MapHub({ rows }: { rows: Row[] }) {
             <p>{g.body}</p>
             <a className="btn" href={g.url}>
               {g.url.includes("/discover/") ? "ค้นหาใน Roblox" : "เล่นบน Roblox"}{" "}
-              ↗
+              <ArrowUpRight aria-hidden="true" className="inline" size={16} />
             </a>
           </article>
         ))}

@@ -1,12 +1,16 @@
 import { PGlite } from "@electric-sql/pglite";
-import {createHash} from "node:crypto";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 const db = new PGlite(),
-  sql = fs.readFileSync("supabase/schema.sql", "utf8").replaceAll(
-    /'[a-f0-9]{64}'/g,
-    "'" + createHash("sha256").update("owner@example.com").digest("hex") + "'",
-  );
+  sql = fs
+    .readFileSync("supabase/schema.sql", "utf8")
+    .replaceAll(
+      /'[a-f0-9]{64}'/g,
+      "'" +
+        createHash("sha256").update("owner@example.com").digest("hex") +
+        "'",
+    );
 await db.exec(
   "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid default gen_random_uuid() primary key,email text,raw_app_meta_data jsonb,email_confirmed_at timestamptz);",
 );
@@ -28,7 +32,37 @@ await assert.rejects(db.query("delete from activity_logs"));
 await assert.rejects(
   db.query("insert into content(kind,data) values ('portfolio','{}')"),
 );
+await db.exec(`set role service_role;
+select set_staff_email((select id from profiles where role='super_admin'),' Staff@example.com ','pr_admin');
+reset role;
+insert into auth.users(email,raw_app_meta_data,email_confirmed_at) values ('staff@example.com','{"provider":"google"}',now());
+`);
+assert.equal(
+  (await db.query("select role from profiles where email='staff@example.com'"))
+    .rows[0].role,
+  "pr_admin",
+);
+assert.equal((await db.query("select * from staff_invites")).rows.length, 0);
+await assert.rejects(
+  db.query(
+    "select set_staff_email((select id from profiles where role='pr_admin'),'a@example.com','advisor')",
+  ),
+);
+await assert.rejects(
+  db.query(
+    "select set_staff_email((select id from profiles where role='super_admin'),'a@example.com','super_admin')",
+  ),
+);
+await db.exec(
+  "select set_staff_email((select id from profiles where role='super_admin'),'staff@example.com','student')",
+);
+assert.equal(
+  (await db.query("select role from profiles where email='staff@example.com'"))
+    .rows[0].role,
+  "student",
+);
 await db.exec("set role anon");
+await assert.rejects(db.query("select * from staff_invites"));
 await assert.rejects(db.query("select * from tickets"));
 await assert.rejects(db.query("delete from content"));
 console.log("schema OK");

@@ -9,6 +9,7 @@ try {
   const page = await browser.newPage();
   const host = "https://test.invalid";
   const base = JSON.parse(fs.readFileSync("app/seed.json"));
+  let approved = true;
   let exchanges = 0,
     codeVerifier = false,
     returned = false,
@@ -52,14 +53,30 @@ try {
         },
       });
     }
+    if (path === "/auth/v1/logout")
+      return route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": host,
+          "access-control-allow-methods": "POST",
+          "access-control-allow-headers":
+            request.headers()["access-control-request-headers"] || "*",
+        },
+      });
+    if (path === "/api/staff") {
+      assert.equal(request.headers().authorization, "Bearer fake-token");
+      return route.fulfill({ status: approved ? 204 : 403 });
+    }
+    if (["/api/discover", "/api/conditions"].includes(path))
+      return route.fulfill({ json: { rows: [], times: {} } });
     if (url.origin !== host) return route.abort();
     if (path === "/api/page") {
       returned = request.headers()["authorization"] === "Bearer fake-token";
       return route.fulfill({
         json: {
-          role: returned ? "student" : "guest",
+          role: returned ? "pr_admin" : "guest",
           years: [2569],
-          route: "admin",
+          route: request.headers()["x-route"].slice(1),
           rows: base,
           extra: { board: [] },
           pm: null,
@@ -75,10 +92,17 @@ try {
   });
   await page.goto(host + "/admin");
   await page.locator(".auth-card button").click();
-  await page.getByText("บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล").waitFor();
+  await page.locator(".command").waitFor();
   assert.equal(redirect, host + "/auth/callback?admin=1");
   assert.equal(exchanges, 1);
   assert.ok(codeVerifier && returned);
+  approved = false;
+  await page.context().clearCookies();
+  await page.goto(host + "/admin");
+  await page.locator(".auth-card button").click();
+  await page.locator(".hero").waitFor();
+  assert.equal(page.url(), host + "/");
+  assert.equal(returned, false);
   console.log("Simulated callback redirect, PKCE and session OK");
 } finally {
   await browser.close();

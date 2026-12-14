@@ -57,10 +57,12 @@ export async function identity() {
       return null;
     const { data } = await db()
       .from("profiles")
-      .select("id,role")
+      .select("id,role,email")
       .eq("id", user.id)
       .single();
-    return data as { id: string; role: string } | null;
+    if (!user.email || data?.email?.toLowerCase() !== user.email.toLowerCase())
+      return null;
+    return { id: data.id as string, role: data.role as string };
   } catch {
     return null;
   }

@@ -1,28 +1,44 @@
 "use client";
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, CalendarPlus } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  CalendarPlus,
+} from "lucide-react";
 import { Row, today } from "./model";
 import { dateText } from "./client";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const labels = ["กำลังจะมาถึง", "กำลังดำเนินการ", "ผ่านแล้ว"];
-function status({ data: d }: Row) {
-  return today() < d.date ? 0 : today() > d.end ? 2 : 1;
-}
-export function Calendar({ rows }: { rows: Row[] }) {
-  const [day, setDay] = useState(today()),
+export function Calendar({ rows, synced }: { rows: Row[]; synced?: number }) {
+  const now = today();
+  const status = ({ data: d }: Row) => (now < d.date ? 0 : now > d.end ? 2 : 1);
+  const [day, setDay] = useState(now),
     [q, Q] = useState(""),
     [cat, C] = useState("ทุกหมวด"),
     [phase, P] = useState("ทุกสถานะ");
   useEffect(() => {
     const v = location.hash.slice(1);
-    if (rows.some((r) => r.data.date === v)) setDay(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)))
+      setDay(v);
   }, []);
   const month = new Date(day.slice(0, 7) + "-01T00:00:00Z");
   const move = (n: number) => {
     month.setUTCMonth(month.getUTCMonth() + n);
     setDay(iso(month));
   };
-  const list = rows
+  const period = day.slice(0, 7);
+  const within = rows.filter(
+    (r) =>
+      r.data.date.slice(0, 7) <= period && r.data.end.slice(0, 7) >= period,
+  );
+  const list = (
+    q.trim()
+      ? rows.filter(
+          (r) => !r.data.source || r.data.date.startsWith(day.slice(0, 4)),
+        )
+      : within
+  )
     .filter(
       (r) =>
         (cat === "ทุกหมวด" || r.data.tag === cat) &&
@@ -36,11 +52,13 @@ export function Calendar({ rows }: { rows: Row[] }) {
   const matches = (v: string) =>
     list.filter((r) => r.data.date <= v && v <= r.data.end);
   const chosen = matches(day);
-  function card({ id, data: d }: Row) {
+  function card(row: Row) {
+    const { id, data: d } = row;
     const end = iso(new Date(Date.parse(d.end) + 86400000));
     return (
       <article key={id} className="panel event">
-        <span className="badge">{d.tag}</span>
+        <span className="badge">{d.tag}</span>{" "}
+        <span className="badge">{labels[status(row)]}</span>
         <h3>{d.title}</h3>
         <p>
           {dateText(d.date)}
@@ -58,15 +76,34 @@ export function Calendar({ rows }: { rows: Row[] }) {
           >
             <CalendarPlus size={16} /> เพิ่มใน Google Calendar
           </a>
-          {d.url && <a href={d.url}>รายละเอียด ↗</a>}
+          {d.url && (
+            <a href={d.url}>
+              รายละเอียด{" "}
+              <ArrowUpRight aria-hidden="true" className="inline" size={16} />
+            </a>
+          )}
         </div>
       </article>
     );
   }
   return (
     <>
+      <div className="between calendar-note">
+        <p>
+          วันหยุดไทยจาก{" "}
+          <a href="https://calendar.google.com/calendar/ical/th.th%23holiday%40group.v.calendar.google.com/public/basic.ics">
+            Google Calendar
+          </a>{" "}
+          รวมวันชดเชย กำหนดหยุดเรียนให้ยึดประกาศโรงเรียน
+        </p>
+        {synced && (
+          <small>
+            อัปเดต {dateText(new Date(synced + 25200000).toISOString())}
+          </small>
+        )}
+      </div>
       <div className="stats">
-        {["ทั้งหมด", ...labels].map((name, i) => (
+        {["เดือนนี้", ...labels].map((name, i) => (
           <button
             key={name}
             className="panel"
@@ -74,7 +111,9 @@ export function Calendar({ rows }: { rows: Row[] }) {
           >
             <small>{name}</small>
             <b>
-              {i ? rows.filter((r) => status(r) === i - 1).length : rows.length}
+              {i
+                ? within.filter((r) => status(r) === i - 1).length
+                : within.length}
             </b>
           </button>
         ))}
@@ -166,9 +205,13 @@ export function Calendar({ rows }: { rows: Row[] }) {
                   <button
                     key={date}
                     aria-label={
-                      dateText(date) + " " + events.length + " รายการ"
+                      dateText(date) +
+                      " " +
+                      events.map((r) => r.data.title).join(" ")
                     }
                     className={
+                      (events.some((r) => r.data.source) ? "holiday " : "") +
+                      (date === now ? "today " : "") +
                       (date === day ? "selected " : "") +
                       (date.slice(0, 7) !== day.slice(0, 7) ? "faded" : "")
                     }
@@ -191,9 +234,13 @@ export function Calendar({ rows }: { rows: Row[] }) {
             <p>ไม่มีรายการในวันนี้ เลือกวันที่มีจุดสีเพื่อดูรายละเอียด</p>
           )}
           <hr />
-          <h3>กำหนดการทั้งหมด</h3>
+          <h3>{q.trim() ? "ผลการค้นหา" : "กำหนดการเดือนนี้"}</h3>
           {list.map(({ id, data: d }) => (
-            <button key={id} className="listing" onClick={() => setDay(d.date)}>
+            <button
+              key={id}
+              className={d.source ? "listing holiday" : "listing"}
+              onClick={() => setDay(d.date)}
+            >
               <div>
                 {d.title}
                 <small>{dateText(d.date)}</small>
@@ -204,7 +251,7 @@ export function Calendar({ rows }: { rows: Row[] }) {
         </section>
       </div>
       {labels.map((v, i) => {
-        const items = list.filter((r) => status(r) === i);
+        const items = list.filter((r) => !r.data.source && status(r) === i);
         return (
           items.length > 0 && (
             <section key={v} className="event-list">
@@ -214,7 +261,7 @@ export function Calendar({ rows }: { rows: Row[] }) {
           )
         );
       })}
-      {!list.length && <p>ไม่พบกำหนดการที่ตรงกับเงื่อนไข</p>}
+      {!list.length && <p>ไม่มีรายการในเดือนนี้</p>}
     </>
   );
 }

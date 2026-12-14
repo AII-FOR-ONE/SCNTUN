@@ -5,7 +5,7 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "node --experimental-strip-types scripts/roles.mjs && node scripts/check.mjs",
+    "test": "node --experimental-strip-types scripts/roles.mjs && node --experimental-strip-types scripts/feeds-check.mjs && node scripts/check.mjs",
     "smoke": "node scripts/smoke.mjs",
     "r2": "node scripts/setup-r2.mjs",
     "prebuild": "node scripts/pdf-assets.mjs",

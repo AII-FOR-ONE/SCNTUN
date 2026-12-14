@@ -79,6 +79,7 @@ function valid(k: string, d: Data) {
   if (k === "social" && !/^https:\/\//.test(d.url)) return false;
   if (
     (d.zoom && !(+d.zoom >= 1 && +d.zoom <= 1.8)) ||
+    (d.houseOrder && !(Number.isInteger(+d.houseOrder) && +d.houseOrder > 0)) ||
     (d.order && !(+d.order > 0))
   )
     return false;
@@ -173,6 +174,24 @@ export async function POST(req: Request) {
     const actor = await identity();
     if (!actor || !can(actor.role, k)) return bad(undefined, 403);
     if (k === "profiles") {
+      if (op === "staff") {
+        const address = String(d.email || "")
+          .trim()
+          .toLowerCase();
+        if (
+          !roles.includes(d.role) ||
+          d.role === "super_admin" ||
+          !/^\S+@\S+\.\S+$/.test(address)
+        )
+          return bad();
+        const { error } = await client.rpc("set_staff_email", {
+          actor_id: actor.id,
+          address,
+          new_role: d.role,
+        });
+        if (error) return bad("ตรวจอีเมลอีกครั้ง ห้ามเปลี่ยนสิทธิ์เจ้าของจากช่องนี้");
+        return done();
+      }
       if (!roles.includes(d.role) && d.role !== "rollover") return bad();
       await client
         .rpc("owner_change", {

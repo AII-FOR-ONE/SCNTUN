@@ -1,5 +1,21 @@
 "use client";
-import { useState, useEffect } from "react";
+import {
+  Trash2,
+  Save,
+  UserPlus,
+  ShieldCheck,
+  Palette,
+  CalendarDays,
+  UsersRound,
+  BookOpen,
+  MapPinned,
+  MessagesSquare,
+  CircleHelp,
+  LayoutDashboard,
+  UploadCloud,
+} from "lucide-react";
+import { Portrait } from "./portrait";
+import { useState, useEffect, useRef } from "react";
 import {
   Row,
   Data,
@@ -25,7 +41,9 @@ const labels: Data = {
   guide: "คู่มือการใช้งาน",
   sheetId: "ชีทที่ใช้กับข้อนี้",
   more: "PDF เพิ่มเติม เรียงตามลำดับการอ่าน",
-  order: "ลำดับแสดงผล ใส่ 1 สำหรับหัวหน้าทำเนียบ",
+  order: "ลำดับคน · เลข 1 อยู่บนสุด",
+  room: "ชั้น / ห้อง",
+  houseOrder: "ลำดับคณะสี",
   zoom: "ขยายภาพจากด้านบน 1 ถึง 1.8 เท่า",
   position: "ตำแหน่ง",
   benefits: "รายการบริการ แยกบรรทัดละข้อ",
@@ -83,9 +101,161 @@ function backup(obj: Data, csv: boolean) {
 async function change(payload: Data) {
   if (await api(payload)) location.reload();
 }
+const ranks: Record<string, string> = {
+  super_admin: "เจ้าของเว็บ",
+  president: "ประธานสภา",
+  pr_admin: "ประชาสัมพันธ์",
+  academic_admin: "วิชาการ",
+  activity_admin: "กิจกรรม",
+  board_mod: "ผู้ดูแลบอร์ด",
+  advisor: "ครูที่ปรึกษา",
+  student: "นักเรียน",
+};
+const modules = [
+  ["เว็บไซต์", Palette, ["site", "social", "policy"]],
+  ["ข่าวและกิจกรรม", CalendarDays, ["news", "event", "camp"]],
+  ["ทำเนียบ", UsersRound, ["person", "house"]],
+  ["ห้องเรียน", BookOpen, ["sheet", "quiz", "subject", "portfolio"]],
+  ["แผนที่และเกม", MapPinned, ["plan", "pin", "game"]],
+  ["รับฟังนักเรียน", MessagesSquare, ["posts", "tickets"]],
+  ["ข้อมูลและสิทธิ์", ShieldCheck, ["profiles", "analytics", "activity_logs"]],
+] as const;
+const tips: Record<string, string> = {
+  site: "เลือกส่วนที่จะแก้ เปลี่ยนรูปหรือพิมพ์ข้อความใหม่ เลือกธีมและวันที่ถ้าต้องการตั้งเวลาล่วงหน้า",
+  social: "ใส่ชื่อช่องทางและลิงก์ HTTPS ของสภา รายการจะอยู่ท้ายเว็บและหน้าติดต่อ",
+  policy: "เลือกบริการจากรายการ แก้ชื่อ คำอธิบาย และภาพได้โดยลิงก์เดิมยังใช้ได้",
+  person:
+    "เลือกกลุ่มและปี ใส่ลำดับ 1 ให้คนที่อยู่บนสุด ตามด้วย 2 และ 3 ในแถวถัดไป ใช้ภาพโปร่งใสที่ได้รับอนุญาต",
+  house:
+    "ใช้ชื่อสีเดียวกันทั้งกลุ่ม ใส่ลำดับคณะสีที่ประธานเพื่อเรียงกลุ่ม ใส่ลำดับคนเป็น 1 ให้ประธาน ตามด้วยสมาชิกแถวละสามคน",
+  sheet:
+    "เลือกวิชาและระดับชั้น เลือก PDF หลายไฟล์พร้อมกันได้ ไฟล์แรกจะแสดงก่อน แล้วจึงไปหน้าเพิ่มข้อสอบ",
+  quiz: "เลือกชีท พิมพ์ตัวเลือกแยกบรรทัด ใส่เลขตัวเลือกที่ถูก เริ่มที่ 1 แล้วใส่เฉลย",
+  subject: "เพิ่มวิชาที่ต้องใช้ ชื่อจะแสดงในตัวเลือกตอนลงชีท",
+  portfolio:
+    "ตรวจสิทธิ์เผยแพร่และปิดข้อมูลส่วนตัวก่อนเลือกไฟล์ เพราะไฟล์ที่อัปโหลดเปิดผ่านลิงก์ได้ทันที",
+  profiles:
+    "เพิ่มอีเมลที่ใช้กับ Google และเลือกบทบาทได้ล่วงหน้า เมื่อเข้าสู่ระบบครั้งแรกบัญชีจะได้รับสิทธิ์ เลือกนักเรียนเพื่อถอดสิทธิ์ โอนเจ้าของได้เฉพาะบัญชีที่เคยเข้าใช้แล้ว",
+  analytics: "ดูจำนวนรายการและบัญชีที่ระบบบันทึกไว้",
+  activity_logs: "ดูประวัติการจัดการข้อมูล เรียงจากล่าสุด รายการแก้ไขไม่ได้",
+  tickets:
+    "เก็บรายละเอียดไว้เฉพาะผู้รับผิดชอบ ตรวจสอบก่อนเปลี่ยนสถานะ ผู้ส่งอ่านคำตอบด้วยรหัสติดตาม",
+  posts:
+    "ตรวจคำหยาบ ข้อมูลส่วนตัว และความปลอดภัยก่อนอนุมัติ รายการที่มีคนรายงานจะถูกซ่อนไว้ก่อน",
+  plan: "ใส่ชื่ออาคารและชั้น อัปโหลดแผนผังแล้วบันทึกก่อนเพิ่มหมุด",
+  pin: "ใส่อาคารและชั้นให้ตรงกับผัง แตะตำแหน่งห้องในภาพ แล้วตรวจเลขห้องก่อนบันทึก",
+  game: "ใส่ลิงก์สถานที่ในเกมพร้อมภาพและคำแนะนำ",
+  news: "ตั้งหัวข้อ วันที่ หมวด และเพิ่มรายละเอียด เลือกรายการทางซ้ายเพื่อแก้ไขข่าวเก่า",
+  event:
+    "เพิ่มเฉพาะกิจกรรมของโรงเรียน หากจัดวันเดียวเลือกวันเริ่มและวันจบเป็นวันเดียวกัน ระบบดึงวันหยุดไทยให้แล้ว",
+  camp: "เพิ่มกิจกรรมของสภาได้ที่นี่ ข่าวจากภายนอกแสดงแยกตามแหล่งข้อมูลและอัปเดตอัตโนมัติ",
+};
+function Staff({ invites }: { invites: Data[] }) {
+  return (
+    <div className="panel">
+      <h3>ให้สิทธิ์ด้วยอีเมล Google</h3>
+      <p>เพิ่มได้ก่อนเจ้าตัวเข้าสู่ระบบ ไม่ส่งอีเมลเชิญ</p>
+      <form
+        className="staff-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const d = Object.fromEntries(new FormData(e.currentTarget));
+          if (
+            confirm(
+              "ยืนยันเปลี่ยนสิทธิ์ " + d.email + " เป็น " + ranks[String(d.role)] + "?",
+            )
+          )
+            change({ op: "staff", k: "profiles", d });
+        }}
+      >
+        <label>
+          อีเมล
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="off"
+            placeholder="name@example.com"
+          />
+        </label>
+        <label>
+          บทบาท
+          <select name="role" required defaultValue="">
+            <option value="">เลือกบทบาท</option>
+            {roles
+              .filter((r) => r !== "super_admin")
+              .map((r) => (
+                <option key={r} value={r}>
+                  {ranks[r]}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button className="btn">
+          <UserPlus size={17} /> บันทึกสิทธิ์
+        </button>
+      </form>
+      {invites.map((inv) => (
+        <div key={inv.email} className="between pending-staff">
+          <div>
+            {inv.email}
+            <small>{ranks[inv.role]} · รอเข้าสู่ระบบครั้งแรก</small>
+          </div>
+          <button
+            className="danger"
+            onClick={() =>
+              confirm("ยกเลิกสิทธิ์ของ " + inv.email + "?") &&
+              change({
+                op: "staff",
+                k: "profiles",
+                d: { email: inv.email, role: "student" },
+              })
+            }
+          >
+            <Trash2 size={16} />
+            ยกเลิก
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+const siteParts = [
+  [
+    "ชื่อและรูปภาพ",
+    "title name school body hero webTitle subtitle image logo crest crown",
+  ],
+  ["ธีมและสี", "theme color start end"],
+  ["ติดต่อ", "contact url"],
+  ["ข้อความในเมนู", Object.keys(copyLabels).join(" ")],
+  ["คู่มือและข้อตกลง", "guide privacy terms"],
+];
+const rooms = Array.from(
+  { length: 120 },
+  (_, i) => "ม." + (1 + Math.floor(i / 20)) + "/" + (1 + (i % 20)),
+);
+const exams = [
+  "สอวน.คอม",
+  "สอวน.คณิต",
+  "สอวน.ฟิสิกส์",
+  "สอวน.เคมี",
+  "สอวน.ชีววิทยา",
+  "TGAT",
+  "TPAT",
+  "A-Level",
+];
 function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
-  const [id, I] = useState(""),
-    [d, D] = useState<Data>({ year: String(year) }),
+  const first = rows.find((r) => r.kind === k);
+  const defaults =
+    k === "site"
+      ? { ...copyLabels, ...docs, ...first?.data }
+      : { year: String(year) };
+  const form = useRef<HTMLFormElement>(null);
+  const [part, section] = useState(0),
+    [invalid, mark] = useState(false),
+    [search, query] = useState("");
+  const [id, I] = useState(k === "site" ? first?.id || "" : ""),
+    [d, D] = useState<Data>(defaults),
     [busy, B] = useState(false);
   const list = rows.filter((r) => r.kind === k),
     keys = fields[k].split(" ");
@@ -93,30 +263,82 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     theme: ["default", "songkran", "loykrathong", "mourning"],
     ...(k === "person" ? { tag: ["สภา", "บริหาร"] } : {}),
   };
-  async function upload(file: File, key: string) {
+  function edit(data: Data, id = "") {
+    if (busy) return;
+    I(id);
+    D(data);
+    mark(false);
+    section(0);
+    requestAnimationFrame(() =>
+      form.current?.scrollIntoView({ block: "start", behavior: "smooth" }),
+    );
+  }
+  const choices: Record<string, string[]> = {
+    room: rooms,
+    grade: [
+      "ทุกชั้น",
+      ...Array.from({ length: 6 }, (_, i) => "ม." + (i + 1)),
+      "ม.ต้น",
+      "ม.ปลาย",
+      ...rooms,
+    ],
+    subject: [
+      ...rows.filter((r) => r.kind === "subject").map((r) => r.data.title),
+      ...exams,
+    ],
+    dep: rows.filter((r) => r.kind === k).map((r) => r.data.dep),
+    tag:
+      k === "event"
+        ? ["กิจกรรมโรงเรียน", "กีฬาสี", "สอบ", "TCAS"]
+        : ["ข่าวสภา", "ประกาศ", "กิจกรรม"],
+    building: rows.filter((r) => r.kind === "plan").map((r) => r.data.building),
+    floor: rows.filter((r) => r.kind === "plan").map((r) => r.data.floor),
+    position:
+      k === "house"
+        ? ["ประธานสี", "รองประธานสี", "ประธานฟุตบอล", "เลขานุการ", "สมาชิก"]
+        : ["ผู้อำนวยการ", "รองผู้อำนวยการ", "ประธานสภา", "รองประธานสภา", "กรรมการ"],
+    year: [String(year), String(year - 1), String(year - 2)],
+  };
+  async function send(file: File) {
+    const res = await fetch("/api/upload/presign", {
+      method: "POST",
+      body: JSON.stringify({ kind: k, size: file.size, type: file.type }),
+    });
+    if (!res.ok) throw Error();
+    const { signed, url } = await res.json();
+    if (
+      !(
+        await fetch(signed, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        })
+      ).ok
+    )
+      throw Error();
+    return url;
+  }
+  async function upload(files: File[], key: string) {
     B(true);
     try {
-      const res = await fetch("/api/upload/presign", {
-        method: "POST",
-        body: JSON.stringify({ kind: k, size: file.size, type: file.type }),
-      });
-      if (!res.ok) throw Error();
-      const { signed, url } = await res.json();
-      if (
-        !(
-          await fetch(signed, {
-            method: "PUT",
-            headers: { "Content-Type": file.type },
-            body: file,
-          })
-        ).ok
-      )
-        throw Error();
-      D((prev) => ({
-        ...prev,
-        [key]:
-          key === "more" ? [prev.more, url].filter(Boolean).join("\n") : url,
-      }));
+      const urls: string[] = [];
+      for (let n = 0; n < files.length; n += 3)
+        urls.push(...(await Promise.all(files.slice(n, n + 3).map(send))));
+      D((prev) =>
+        key === "more"
+          ? { ...prev, more: [prev.more, ...urls].filter(Boolean).join("\n") }
+          : {
+              ...prev,
+              [key]: urls[0],
+              ...(urls.length > 1
+                ? {
+                    more: [...urls.slice(1), prev.more]
+                      .filter(Boolean)
+                      .join("\n"),
+                  }
+                : {}),
+            },
+      );
     } catch {
       alert("อัปโหลดไม่ได้ ตรวจชนิดไฟล์ ขนาดไม่เกิน 100 MB และ CORS ของ R2");
     } finally {
@@ -124,42 +346,80 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     }
   }
   return (
-    <div className="gridcards">
-      <div className="panel">
-        <h3>{editors[k]}</h3>
-        {!["site", "policy"].includes(k) && (
-          <button
-            className="btn my-3"
-            onClick={() => {
-              I("");
-              D({ year: String(year) });
-            }}
-          >
-            + เพิ่มรายการ
-          </button>
-        )}
-        {list.map((r) => (
-          <button
-            key={r.id}
-            className={
-              "block p-3 rounded-2xl w-full text-left " +
-              (id === r.id ? "active" : "")
-            }
-            onClick={() => {
-              I(r.id);
-              D(k === "site" ? { ...copyLabels, ...docs, ...r.data } : r.data);
-            }}
-          >
-            {r.data.title} {r.data.year}
-          </button>
-        ))}
-      </div>
+    <div className={"edit-work " + k}>
+      {k !== "site" && (
+        <div className="panel records">
+          <h3>
+            {editors[k]} · {list.length}
+          </h3>
+          {list.length > 4 && (
+            <input
+              type="search"
+              aria-label="ค้นหารายการ"
+              placeholder="ค้นหารายการ"
+              value={search}
+              onChange={(e) => query(e.target.value)}
+            />
+          )}
+          {!["site", "policy"].includes(k) && (
+            <button
+              className="btn my-3"
+              onClick={() => {
+                edit(defaults);
+              }}
+            >
+              + เพิ่มรายการ
+            </button>
+          )}
+          {list
+            .filter((r) =>
+              r.data.title.toLowerCase().includes(search.toLowerCase()),
+            )
+            .map((r) => (
+              <button
+                key={r.id}
+                className={
+                  "block p-3 rounded-2xl w-full text-left " +
+                  (id === r.id ? "active" : "")
+                }
+                onClick={() => {
+                  edit(r.data, r.id);
+                }}
+              >
+                {r.data.title} {r.data.year}
+              </button>
+            ))}
+        </div>
+      )}
+      {!id && k === "policy" && <p className="panel">เลือกบริการเพื่อแก้ไข</p>}
       {(id || !["site", "policy"].includes(k)) && (
         <form
+          ref={form}
+          noValidate
           key={id}
-          className="panel"
+          className={"panel edit-form " + (invalid ? "validated" : "")}
           onSubmit={(e) => {
             e.preventDefault();
+            for (const area of e.currentTarget.querySelectorAll(
+              "textarea[required]",
+            )) {
+              if (area instanceof HTMLTextAreaElement)
+                area.setCustomValidity(area.value.trim() ? "" : "กรุณากรอกข้อมูล");
+            }
+            const el = e.currentTarget.querySelector<HTMLElement>(
+              ":invalid:not(fieldset)",
+            );
+            if (el) {
+              mark(true);
+              const parent = el.closest<HTMLElement>("[data-section]");
+              if (parent) section(Number(parent.dataset.section));
+              requestAnimationFrame(() => {
+                el.focus({ preventScroll: true });
+                el.scrollIntoView({ block: "center", behavior: "smooth" });
+              });
+              return;
+            }
+            B(true);
             change({
               op: "save",
               k,
@@ -167,21 +427,45 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               d: Object.fromEntries(
                 keys.filter((f) => d[f] !== undefined).map((f) => [f, d[f]]),
               ),
-            });
+            }).finally(() => B(false));
           }}
         >
           <fieldset disabled={busy}>
             {k === "site" && (
+              <div className="tabs sub-tabs">
+                {siteParts.map(([title], i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    className={part === i ? "active" : ""}
+                    onClick={() => section(i)}
+                  >
+                    {title}
+                  </button>
+                ))}
+              </div>
+            )}
+            {k !== "site" && (
+              <h3>
+                {id ? "แก้ไข" : "เพิ่ม"}
+                {editors[k]}
+              </h3>
+            )}
+            {invalid && (
+              <p role="alert" className="field-error">
+                ตรวจช่องที่มีขอบสีแดง แล้วกดบันทึกอีกครั้ง
+              </p>
+            )}
+            {k === "site" && (
               <p>
                 เปลี่ยนภาพหรือใส่ลิงก์ HTTPS ได้โดยตรง
-                ในคู่มือและนโยบายให้พิมพ์หัวข้อแล้วขึ้นบรรทัดใหม่เพื่อเขียนเนื้อหา
+                ในคู่มือและข้อตกลงให้พิมพ์หัวข้อแล้วขึ้นบรรทัดใหม่เพื่อเขียนเนื้อหา
                 เว้นหนึ่งบรรทัดเมื่อเริ่มหัวข้อถัดไป
               </p>
             )}
             {k === "sheet" && (
               <p>
-                อัปโหลดไฟล์แรกในช่องลิงก์ เพิ่ม PDF ต่อท้ายได้ทีละไฟล์
-                บันทึกแล้วไปที่ข้อสอบเพื่อเลือกชีทนี้
+                เลือก PDF หลายไฟล์ได้ในครั้งเดียวที่ช่องลิงก์ บันทึกแล้วไปที่ข้อสอบเพื่อเลือกชีทนี้
               </p>
             )}
             {k === "quiz" && (
@@ -197,7 +481,22 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               <p>ไฟล์ R2 เป็นสาธารณะทันที ตรวจเอกสารและยืนยันทั้งสองข้อก่อนเลือกไฟล์</p>
             )}
             {keys.map((f) => {
-              const set = (v: any) => D({ ...d, [f]: v });
+              const set = (v: any) =>
+                D({
+                  ...d,
+                  [f]: v,
+                  ...(k === "event" &&
+                  f === "date" &&
+                  (!d.end || d.end === d.date)
+                    ? { end: v }
+                    : {}),
+                });
+              const group =
+                k === "site"
+                  ? siteParts.findIndex(([, names]) =>
+                      names.split(" ").includes(f),
+                    )
+                  : 0;
               const props = {
                 value: d[f] ?? "",
                 required: required(k, f),
@@ -219,15 +518,30 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                   </label>
                 );
               return (
-                <div key={f}>
+                <div
+                  key={f}
+                  hidden={k === "site" && part !== group}
+                  data-section={group}
+                >
                   <label>
-                    {k === "site" && f === "body"
-                      ? "สโลแกน"
-                      : k === "site" && f === "image"
-                        ? "ภาพปกหน้าแรก"
-                        : k === "site" && f === "title"
-                          ? "ชื่อสภา"
-                          : labels[f]}
+                    {props.required && (
+                      <span className="req" aria-hidden="true">
+                        *{" "}
+                      </span>
+                    )}
+                    {k === "house" && f === "dep"
+                      ? "ชื่อคณะสี"
+                      : k === "event" && f === "date"
+                        ? "วันที่เริ่ม"
+                        : k === "person" && f === "tag"
+                          ? "กลุ่มบุคลากร"
+                          : k === "site" && f === "body"
+                            ? "สโลแกน"
+                            : k === "site" && f === "image"
+                              ? "ภาพปกหน้าแรก"
+                              : k === "site" && f === "title"
+                                ? "ชื่อสภา"
+                                : labels[f]}
                     {f === "sheetId" ? (
                       <select {...props}>
                         <option value="">เลือกชีทเรียน</option>
@@ -243,7 +557,18 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       <select {...props}>
                         <option value="">เลือก</option>
                         {options[f].map((o: string) => (
-                          <option key={o}>{o}</option>
+                          <option key={o} value={o}>
+                            {f === "theme"
+                              ? (
+                                  {
+                                    default: "ปกติ",
+                                    songkran: "สงกรานต์",
+                                    loykrathong: "ลอยกระทง",
+                                    mourning: "ไว้อาลัย",
+                                  } as Record<string, string>
+                                )[o]
+                              : o}
+                          </option>
                         ))}
                       </select>
                     ) : [
@@ -257,21 +582,65 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                         "contact",
                         "explain",
                       ].includes(f) ? (
-                      <textarea {...props} />
+                      <textarea
+                        {...props}
+                        onInput={(e) => e.currentTarget.setCustomValidity("")}
+                      />
                     ) : (
                       <input
                         {...props}
-                        list={f === "subject" ? "subjects" : undefined}
+                        list={choices[f] ? "choices-" + f : undefined}
+                        placeholder={
+                          f === "room"
+                            ? "เลือกชั้น / ห้อง หรือพิมพ์เอง"
+                            : choices[f]
+                              ? "เลือกหรือพิมพ์เอง"
+                              : undefined
+                        }
+                        pattern={
+                          props.required &&
+                          ![
+                            "date",
+                            "start",
+                            "end",
+                            "color",
+                            "order",
+                            "zoom",
+                            "houseOrder",
+                          ].includes(f)
+                            ? ".*\\S.*"
+                            : undefined
+                        }
+                        min={
+                          ["order", "zoom", "houseOrder"].includes(f)
+                            ? 1
+                            : f === "end"
+                              ? d.date || d.start
+                              : undefined
+                        }
+                        step={f === "zoom" ? 0.05 : undefined}
+                        max={f === "zoom" ? 1.8 : undefined}
                         type={
-                          ["date", "start", "end"].includes(f)
-                            ? "date"
-                            : f === "color"
-                              ? "color"
-                              : "text"
+                          ["order", "zoom", "houseOrder"].includes(f)
+                            ? "number"
+                            : ["date", "start", "end"].includes(f)
+                              ? "date"
+                              : f === "color"
+                                ? "color"
+                                : "text"
                         }
                       />
                     )}
                   </label>
+                  {choices[f] && (
+                    <datalist id={"choices-" + f}>
+                      {Array.from(new Set(choices[f].filter(Boolean))).map(
+                        (v) => (
+                          <option key={v} value={v} />
+                        ),
+                      )}
+                    </datalist>
+                  )}
                   {file && d[f] && !["url", "more"].includes(f) && (
                     <div
                       className={
@@ -280,46 +649,45 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                           : "media-preview"
                       }
                     >
-                      <div className="portrait-frame">
-                        <img
+                      {["house", "person"].includes(k) ? (
+                        <Portrait
+                          key={d[f]}
                           src={d[f]}
-                          alt="ตัวอย่างก่อนบันทึก"
-                          style={{
-                            transform:
-                              "scale(" +
-                              Math.min(1.8, Math.max(1, Number(d.zoom || 1))) +
-                              ")",
-                          }}
+                          name="ตัวอย่างก่อนบันทึก"
+                          zoom={d.zoom}
                         />
-                      </div>
+                      ) : (
+                        <img src={d[f]} alt="ตัวอย่างก่อนบันทึก" />
+                      )}
                     </div>
                   )}
                   {file && (
-                    <input
-                      type="file"
-                      aria-label={"อัปโหลด" + labels[f]}
-                      disabled={k === "portfolio" && !(d.consent && d.redacted)}
-                      accept={
-                        ["url", "more"].includes(f)
-                          ? "application/pdf"
-                          : "image/png,image/jpeg,image/webp"
-                      }
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) upload(file, f);
-                      }}
-                    />
+                    <label className="file-picker">
+                      <UploadCloud size={18} />
+                      {["url", "more"].includes(f) ? "เลือก PDF" : "เลือกรูป"}
+                      <input
+                        multiple={k === "sheet"}
+                        type="file"
+                        aria-label={"อัปโหลด" + labels[f]}
+                        disabled={
+                          k === "portfolio" && !(d.consent && d.redacted)
+                        }
+                        accept={
+                          ["url", "more"].includes(f)
+                            ? "application/pdf"
+                            : "image/png,image/jpeg,image/webp"
+                        }
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length) upload(files, f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
                   )}
                 </div>
               );
             })}
-            <datalist id="subjects">
-              {rows
-                .filter((r) => r.kind === "subject")
-                .map((r) => (
-                  <option key={r.id}>{r.data.title}</option>
-                ))}
-            </datalist>
             {k === "pin" && (
               <>
                 <p>แตะบนผังเพื่อวางหมุด</p>
@@ -338,17 +706,23 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                 />
               </>
             )}
-            <button className="btn mt-4">{busy ? "กำลังอัปโหลด" : "บันทึก"}</button>{" "}
-            {id && !["site", "policy"].includes(k) && (
-              <button
-                type="button"
-                onClick={() =>
-                  confirm("ลบรายการนี้?") && change({ op: "delete", k, id })
-                }
-              >
-                ลบ
+            <div className="save-bar">
+              <button className="btn">
+                <Save size={17} />
+                {busy ? "กำลังบันทึก…" : "บันทึก"}
               </button>
-            )}
+              {id && !["site", "policy"].includes(k) && (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() =>
+                    confirm("ลบรายการนี้?") && change({ op: "delete", k, id })
+                  }
+                >
+                  <Trash2 size={17} /> ลบรายการ
+                </button>
+              )}
+            </div>
           </fieldset>
         </form>
       )}
@@ -367,6 +741,13 @@ export default function Admin({
   role: string;
 }) {
   const available = Object.keys(editors).filter((key) => can(role, key));
+  const groups = modules
+    .map(([name, Icon, keys]) => ({
+      name,
+      Icon,
+      keys: keys.filter((v) => available.includes(v)),
+    }))
+    .filter((g) => g.keys.length);
   const [k, K] = useState(available[0]),
     [copied, C] = useState(false);
   useEffect(() => {
@@ -402,163 +783,220 @@ export default function Admin({
     ) : (
       <p>บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล</p>
     );
+  const active =
+    groups.find((g) => g.keys.some((key) => key === k)) || groups[0];
+  const select = (key: string) => {
+    K(key);
+    history.replaceState(null, "", "#" + key);
+    window.scrollTo({ top: 0 });
+  };
   return (
-    <>
-      <p>
-        {role} • ปีการศึกษา {years[0]}
-      </p>
+    <div className="command">
+      <div className="console-banner">
+        <div>
+          <small>
+            <LayoutDashboard size={16} /> SCNTUN · {years[0]}
+          </small>
+          <h1>แผงผู้ดูแล</h1>
+        </div>
+        <span>
+          <ShieldCheck size={17} />
+          {ranks[role]}
+        </span>
+      </div>
       {extra.error && <p>โหลดข้อมูลบางส่วนไม่สำเร็จ</p>}
-      {role === "super_admin" && (
-        <div className="tabs">
-          <button
-            onClick={() =>
-              confirm("เก็บทำเนียบปีนี้และเริ่มปี " + (years[0] + 1) + "?") &&
-              change({ op: "owner", k: "profiles", d: { role: "rollover" } })
-            }
-          >
-            เปิดปีการศึกษาใหม่
-          </button>
-          {[true, false].map((csv) => (
+      <div className="console-grid">
+        <div className="rail">
+          {groups.map(({ name, Icon, keys }) => (
             <button
-              key={String(csv)}
-              disabled={extra.error}
-              onClick={() =>
-                backup(
-                  {
-                    content: rows,
-                    years,
-                    profiles: extra.profiles,
-                    posts: extra.posts,
-                    tickets: extra.tickets,
-                    activity_logs: extra.activity_logs,
-                  },
-                  csv,
-                )
-              }
+              key={name}
+              className={active.name === name ? "chosen" : ""}
+              onClick={() => select(keys[0])}
             >
-              สำรอง {csv ? "CSV" : "JSON"}
+              <Icon size={19} />
+              {name}
             </button>
           ))}
         </div>
-      )}
-      <div className="tabs">
-        {available.map((key) => (
-          <button
-            className={k === key ? "active" : ""}
-            key={key}
-            onClick={() => {
-              K(key);
-              history.replaceState(null, "", "#" + key);
-            }}
-          >
-            {editors[key]}
-          </button>
-        ))}
-      </div>
-      {fields[k] ? (
-        <Editor key={k} k={k} rows={rows} year={years[0]} />
-      ) : k === "analytics" ? (
-        <div className="gridcards">
-          {Object.keys(fields).map((f) => (
-            <article key={f} className="panel">
-              {editors[f]} • {rows.filter((r) => r.kind === f).length}
-            </article>
-          ))}
-          <article className="panel">
-            ผู้ใช้ {extra.students} • เรื่องร้องเรียน {extra.tickets?.length} •
-            โพสต์เผยแพร่ {extra.board.length}
-          </article>
-        </div>
-      ) : (
-        <>
-          {!extra[k]?.length && <p>ไม่มีรายการ</p>}
-          {extra[k]?.map((item: Data) => (
-            <article key={item.id} className="panel">
-              <small>
-                {item.created} {item.status} {item.tag}
-              </small>
-              {k === "profiles" ? (
-                <label>
-                  {item.email}
-                  <select
-                    disabled={item.role === "super_admin"}
-                    value={item.role}
-                    onChange={(e) => {
-                      const role = e.target.value;
-                      if (
-                        confirm(
-                          role === "super_admin"
-                            ? "โอนสิทธิ์เจ้าของและลดสิทธิ์ของคุณเป็นนักเรียน?"
-                            : "เปลี่ยนบทบาท?",
-                        )
-                      )
-                        change({ op: "owner", k, id: item.id, d: { role } });
-                    }}
+        <div className="workspace">
+          <div className="tabs sub-tabs">
+            {active.keys.map((key) => (
+              <button
+                key={key}
+                className={k === key ? "active" : ""}
+                onClick={() => select(key)}
+              >
+                {editors[key]}
+              </button>
+            ))}
+          </div>
+          <details className="instructions" key={k}>
+            <summary>
+              <CircleHelp size={17} /> วิธีใช้ · {editors[k]}
+            </summary>
+            <p>{tips[k]}</p>
+          </details>
+          {role === "super_admin" && k === "profiles" && (
+            <>
+              <Staff invites={extra.invites || []} />
+              <details className="instructions">
+                <summary>สำรองข้อมูลและเปลี่ยนปีการศึกษา</summary>
+                <div className="tabs">
+                  <button
+                    onClick={() =>
+                      confirm("เก็บทำเนียบปีนี้และเริ่มปี " + (years[0] + 1) + "?") &&
+                      change({
+                        op: "owner",
+                        k: "profiles",
+                        d: { role: "rollover" },
+                      })
+                    }
                   >
-                    {roles.map((r) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </select>
-                </label>
-              ) : k === "activity_logs" ? (
-                <p>
-                  {item.actor} • {item.action} • {item.target}
-                </p>
-              ) : (
-                <>
-                  <p>{item.body}</p>
-                  {k === "tickets" ? (
-                    role === "advisor" ? (
-                      <p>{item.reply}</p>
-                    ) : (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          change({
-                            op: "reply",
-                            k,
-                            id: item.id,
-                            d: Object.fromEntries(
-                              new FormData(e.currentTarget),
-                            ),
-                          });
+                    เปิดปีการศึกษาใหม่
+                  </button>
+                  {[true, false].map((csv) => (
+                    <button
+                      key={String(csv)}
+                      disabled={extra.error}
+                      onClick={() =>
+                        backup(
+                          {
+                            content: rows,
+                            years,
+                            profiles: extra.profiles,
+                            invites: extra.invites || [],
+                            posts: extra.posts,
+                            tickets: extra.tickets,
+                            activity_logs: extra.activity_logs,
+                          },
+                          csv,
+                        )
+                      }
+                    >
+                      สำรอง {csv ? "CSV" : "JSON"}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </>
+          )}
+          {fields[k] ? (
+            <Editor key={k} k={k} rows={rows} year={years[0]} />
+          ) : k === "analytics" ? (
+            <div className="gridcards">
+              {Object.keys(fields).map((f) => (
+                <article key={f} className="panel">
+                  {editors[f]} • {rows.filter((r) => r.kind === f).length}
+                </article>
+              ))}
+              <article className="panel">
+                ผู้ใช้ {extra.students} • เรื่องร้องเรียน {extra.tickets?.length} •
+                โพสต์เผยแพร่ {extra.board.length}
+              </article>
+            </div>
+          ) : (
+            <>
+              {!extra[k]?.length && <p>ไม่มีรายการ</p>}
+              {extra[k]?.map((item: Data) => (
+                <article key={item.id} className="panel">
+                  <small>
+                    {item.created} {item.status} {item.tag}
+                  </small>
+                  {k === "profiles" ? (
+                    <label>
+                      {item.email}
+                      <select
+                        disabled={item.role === "super_admin"}
+                        value={item.role}
+                        onChange={(e) => {
+                          const role = e.target.value;
+                          if (
+                            confirm(
+                              role === "super_admin"
+                                ? "โอนสิทธิ์เจ้าของและลดสิทธิ์ของคุณเป็นนักเรียน?"
+                                : "เปลี่ยนบทบาท?",
+                            )
+                          )
+                            change({
+                              op: "owner",
+                              k,
+                              id: item.id,
+                              d: { role },
+                            });
                         }}
                       >
-                        <select name="status" defaultValue={item.status}>
-                          {statuses.map((v) => (
-                            <option key={v}>{v}</option>
-                          ))}
-                        </select>
-                        <textarea name="reply" defaultValue={item.reply} />
-                        <button className="btn">บันทึกสถานะและคำตอบ</button>
-                      </form>
-                    )
+                        {roles.map((r) => (
+                          <option key={r} value={r}>
+                            {ranks[r]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : k === "activity_logs" ? (
+                    <p>
+                      {item.actor} • {item.action} • {item.target}
+                    </p>
                   ) : (
-                    <div className="tabs">
-                      {["approved", "rejected", "delete"].map((status, i) => (
-                        <button
-                          key={status}
-                          onClick={() => {
-                            if (i !== 2 || confirm("ลบโพสต์?"))
+                    <>
+                      <p>{item.body}</p>
+                      {k === "tickets" ? (
+                        role === "advisor" ? (
+                          <p>{item.reply}</p>
+                        ) : (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
                               change({
-                                op: i === 2 ? "delete" : "moderate",
+                                op: "reply",
                                 k,
                                 id: item.id,
-                                d: { status },
+                                d: Object.fromEntries(
+                                  new FormData(e.currentTarget),
+                                ),
                               });
-                          }}
-                        >
-                          {["อนุมัติ", "ปฏิเสธ", "ลบ"][i]}
-                        </button>
-                      ))}
-                    </div>
+                            }}
+                          >
+                            <select name="status" defaultValue={item.status}>
+                              {statuses.map((v) => (
+                                <option key={v}>{v}</option>
+                              ))}
+                            </select>
+                            <textarea name="reply" defaultValue={item.reply} />
+                            <button className="btn">บันทึกสถานะและคำตอบ</button>
+                          </form>
+                        )
+                      ) : (
+                        <div className="tabs">
+                          {["approved", "rejected", "delete"].map(
+                            (status, i) => (
+                              <button
+                                key={status}
+                                className={i === 2 ? "danger" : ""}
+                                onClick={() => {
+                                  if (i !== 2 || confirm("ลบโพสต์?"))
+                                    change({
+                                      op: i === 2 ? "delete" : "moderate",
+                                      k,
+                                      id: item.id,
+                                      d: { status },
+                                    });
+                                }}
+                              >
+                                {i === 2 && <Trash2 size={16} />}
+                                {["อนุมัติ", "ปฏิเสธ", "ลบโพสต์"][i]}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-            </article>
-          ))}
-        </>
-      )}
-    </>
+                </article>
+              ))}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
