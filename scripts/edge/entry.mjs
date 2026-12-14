@@ -2,26 +2,10 @@ import { shell } from "./shell.mjs";
 import { scope, db } from "./server";
 import { POST as manage } from "../../app/api/manage/route";
 import { POST as sign } from "../../app/api/upload/presign/route";
-import page from "../../app/[[...path]]/page";
-const routes = [
-  "/",
-  "/calendar",
-  "/announcements",
-  "/admin",
-  "/directory",
-  "/contact",
-  "/feedback",
-  "/pdpa",
-  "/guide",
-  "/terms",
-  "/policies",
-  "/policies/community",
-  "/policies/school-map",
-  "/policies/academic",
-  "/policies/portfolio-camp",
-  "/policies/pm25",
-  "/auth/callback",
-];
+import { routes } from "./routes.mjs";
+import { pageData } from "../../app/page-data";
+import { conditions } from "../../app/weather";
+import schema from "../../supabase/schema.sql";
 const headers = {
   "cache-control": "private,no-store",
   "x-content-type-options": "nosniff",
@@ -58,15 +42,19 @@ async function handle(req, env) {
       { status: error ? 503 : 200, headers },
     );
   }
+  if (path === "/api/conditions")
+    return Response.json(await conditions(), { headers });
   if (path === "/api/page") {
     const route = (req.headers.get("x-route") || "/").replace(/\/$/, "") || "/";
     if (!routes.includes(route)) return new Response(null, { status: 404 });
-    const props = await page({
-      params: Promise.resolve({ path: route.slice(1).split("/") }),
-    });
+    const { ready, ...props } = await pageData(
+      route.slice(1),
+      req.headers.get("x-weather") !== "separate",
+    );
+    if (route === "/admin" && !ready) props.extra.sql = schema;
     return Response.json(props, { headers });
   }
-  if (routes.includes(path)) {
+  if (routes.includes(path) || path === "/auth/callback") {
     return new Response(
       '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สภานักเรียน SCNTUN</title><link rel="stylesheet" href="/app.css?v=' +
         release +

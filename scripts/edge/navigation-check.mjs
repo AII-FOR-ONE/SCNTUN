@@ -1,0 +1,146 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { shell } from "./shell.mjs";
+
+const live = process.env.TEST_URL;
+const host = live || "https://test.invalid";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+  proxy:
+    live && process.env.HTTPS_PROXY
+      ? { server: process.env.HTTPS_PROXY }
+      : undefined,
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 900 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const cdp = await page.context().newCDPSession(page);
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  let documents = 0,
+    reads = 0,
+    waitForRefresh;
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
+  page.on("request", (req) => {
+    if (req.resourceType() === "document") documents++;
+    if (req.url() === host + "/api/page") reads++;
+  });
+  if (!live) {
+    const rows = JSON.parse(fs.readFileSync("app/seed.json"));
+    await page.route("**/*", async (route) => {
+      const req = route.request(),
+        url = new URL(req.url());
+      if (url.origin !== host) return route.abort();
+      if (url.pathname === "/api/page") {
+        if (waitForRefresh) await waitForRefresh;
+        return route.fulfill({
+          json: {
+            role: "guest",
+            years: [2569],
+            route: req.headers()["x-route"].slice(1),
+            rows,
+            extra: { board: [] },
+            pm: null,
+          },
+        });
+      }
+      if (url.pathname === "/api/conditions")
+        return route.fulfill({ json: { pm: null, weather: null } });
+      if (req.resourceType() === "document")
+        return route.fulfill({
+          contentType: "text/html",
+          body:
+            '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css">' +
+            shell +
+            '<script type="module" src="/app.js"></script>',
+        });
+      return route.fulfill({ path: "scripts/edge/static" + url.pathname });
+    });
+  }
+  await page.goto(host, { waitUntil: "networkidle" });
+  await page.locator(".hero").waitFor();
+  assert.equal(await page.locator(".skeleton").count(), 0);
+  const link = async (path) =>
+    page
+      .locator('a[href="' + path + '"]:visible')
+      .first()
+      .click();
+  await link("/calendar");
+  await page.locator(".month").waitFor();
+  await link("/directory");
+  await page.locator(".filter-line").waitFor();
+  await link("/policies");
+  await link("/policies/academic");
+  await page.getByText("เพิ่มวิชา", { exact: false }).first().waitFor();
+  await page.goBack();
+  await page.waitForURL(host + "/policies");
+  await page.goForward();
+  await page.waitForURL(host + "/policies/academic");
+  await link("/");
+  await page.locator(".hero").waitFor();
+  assert.equal(reads, 1);
+  const hero = await page.locator(".hero").elementHandle();
+  async function drag(length) {
+    for (const offset of [0, 12, 24, length]) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: offset ? "touchMove" : "touchStart",
+        touchPoints: [{ x: 665, y: 215 + offset }],
+      });
+      await page.waitForTimeout(25);
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  }
+  await drag(40);
+  await page.waitForTimeout(250);
+  assert.equal(reads, 1);
+  await page.evaluate(() => scrollTo(0, 500));
+  await drag(135);
+  assert.equal(reads, 1);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(250);
+  let release;
+  waitForRefresh = new Promise((resolve) => (release = resolve));
+  const again = page.waitForRequest(host + "/api/page");
+  await drag(154);
+  await again;
+  assert.equal(await hero.evaluate((el) => el.isConnected), true);
+  if (!live) {
+    assert.equal(
+      await page.locator("#refresh").getAttribute("aria-busy"),
+      "true",
+    );
+    assert.ok((await page.locator("#refresh").boundingBox()).height > 20);
+  }
+  release();
+  await page
+    .locator("#refresh[aria-busy=false]")
+    .waitFor({ state: "attached" });
+  await page.waitForTimeout(300);
+  assert.equal((await page.locator("#refresh").boundingBox())?.height || 0, 0);
+  assert.equal(await hero.evaluate((el) => el.isConnected), true);
+  assert.equal(reads, 2);
+  await link("/admin");
+  await page.locator(".auth-card").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('nav.bottom a[href="/announcements"]').tap();
+  await page.waitForURL(host + "/announcements");
+  await page.locator(".filter-line").waitFor();
+  assert.equal(documents, 1);
+  assert.deepEqual(errors, []);
+  console.log(
+    "Navigation, history, mobile tabs and refresh passed with one document",
+  );
+} finally {
+  await browser.close();
+}

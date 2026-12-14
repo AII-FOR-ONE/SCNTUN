@@ -1,18 +1,18 @@
-// Inline styles keep the first paint useful while the Worker fetches live content.
-export const shell = `<div id="app"><div class="skeleton" role="status" aria-label="กำลังเปิดเว็บไซต์">
-<style>
-body{margin:0;background:#f7f9fd}
-.skeleton{width:min(92%,1152px);margin:16px auto;font:600 16px system-ui;color:#0e2852}
-.skeleton section{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border:1px solid #e4edf9;box-shadow:0 8px 28px #2243750e;border-radius:20px}
-.skeleton section img{height:40px;width:36px;object-fit:contain}
-.skeleton section span{height:12px;flex:1;max-width:26%;margin-left:auto;border-radius:30px;background:#eff4fa}
-.skeleton article{background:linear-gradient(120deg,#0b2458,#225ace 68%,#34b8da);border-radius:26px;padding:clamp(26px,6vw,75px);margin:32px 0;color:#fff}
-.skeleton b{font-size:clamp(32px,6vw,62px);line-height:1.1}
-.skeleton aside{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.skeleton i{background:linear-gradient(105deg,#e9eff9 25%,#f9fcff 45%,#e9eff9 65%);background-size:250% 100%;animation:sweep 1.5s linear infinite;display:block;width:100%;height:145px;border-radius:20px}
-.skeleton article i{width:55%;height:8px;margin-top:22px;opacity:.56}
-@keyframes sweep{from{background-position:100%}to{background-position:-60%}}
-@media(prefers-reduced-motion:reduce){.skeleton i{animation:none}}
+// The page stays mounted during navigation and pull-to-refresh.
+export const shell = `<style>
+html {overscroll-behavior-y:none}
+body {margin:0;background:#f8fafc}
+body:has(.page.dark) {background:#0b1221}
+#refresh {height:var(--pull,0px);display:grid;place-items:center;overflow:hidden;pointer-events:none}
+body:not(.pulling) #refresh {transition:height .18s ease-out}
+#app header {translate:0 var(--pull,0px)}
+body:not(.pulling) #app header {transition:translate .18s ease-out}
+#refresh::after {content:"";width:22px;height:22px;border-radius:50%;background:conic-gradient(transparent,#8994a5);mask:radial-gradient(transparent 46%,black 50%);-webkit-mask:radial-gradient(transparent 46%,black 50%);animation:turn .8s linear infinite}
+#refresh:not([aria-busy=true])::after {animation-play-state:paused;transform:rotate(var(--angle,0deg));animation:none}
+@keyframes turn {to {transform:rotate(360deg)}}
+#notice {position:fixed;inset:12px 0 auto;z-index:99;text-align:center;margin:auto;width:fit-content;max-width:95%;padding:12px 18px;border-radius:18px;background:#152749;color:white}
+@media(prefers-reduced-motion:reduce){#refresh,#app header {transition:none!important}#refresh::after{animation:none}}
 </style>
-<section><img alt="" src="/school-crest.png">สภานักเรียน<span></span></section>
-<article><b>SCNTUN</b><i></i></article><aside><i></i><i></i><i></i></aside></div></div>`;
+<div id="refresh" role="status" aria-busy="true" aria-label="กำลังอัปเดตข้อมูล"></div>
+<div id="app"></div>
+<button id="notice" hidden>โหลดข้อมูลไม่สำเร็จ แตะเพื่อลองอีกครั้ง</button>`;

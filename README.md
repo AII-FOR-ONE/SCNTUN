@@ -18,6 +18,7 @@ Next.js App Router, TypeScript, Tailwind, Supabase Auth และ Cloudflare R2 
 - `npm run smoke` หลังเปิด production server ที่ localhost:3000 ตั้ง CHROMIUM_PATH หาก Chromium อยู่ที่อื่น
 - `node scripts/ticket-check.mjs` ส่งเรื่องทดสอบที่มี UUID ไปยังเซิร์ฟเวอร์ในเครื่องและตรวจจากฐานจริงที่ตั้งค่าไว้ สคริปต์ลบเฉพาะเรื่องทดสอบของตัวเองเมื่อจบ
 - สร้าง Worker ด้วย `npm ci --prefix scripts/edge` ตามด้วย `npm run build && node scripts/edge/build.mjs` แล้วใช้ `node scripts/edge/assets.mjs` อัปโหลดไฟล์สาธารณะไปยัง R2 เท่านั้น ใช้ไฟล์ scripts/edge/worker.mjs เป็นโมดูลของ Worker เปิด nodejs_compat ผูก bucket ชื่อ FILES และตั้งค่าคีย์ลับใน Cloudflare Secrets
+- หลังสร้าง Worker ให้รัน `node scripts/edge/navigation-check.mjs` เพื่อตรวจเมนู การย้อนกลับและการดึงลงเพื่อรีเฟรช กำหนด TEST_URL เป็นโดเมน Cloudflare หากต้องการทดสอบเว็บจริง ส่วน `node scripts/edge/callback-check.mjs` จำลองการแลกรหัสเข้าสู่ระบบเฉพาะในเครื่อง
 
 ## ข้อมูลส่วนบุคคล
 

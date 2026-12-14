@@ -439,7 +439,7 @@ export function Browse({
                   className="btn m-2"
                   onClick={() => {
                     F(id);
-                    location.hash = id;
+                    history.pushState(null, "", "#" + id);
                     scrollTo(0, 0);
                   }}
                 >
@@ -625,7 +625,11 @@ export function Academic({ rows }: { rows: Row[] }) {
     [tab, set] = useState(tabs[0]);
   useEffect(() => {
     if (location.hash === "#quiz") set(tabs[1]);
-    if (location.hash === "#sheets") set(tabs[1]);
+    if (
+      location.hash === "#sheets" ||
+      rows.some((r) => r.kind === "sheet" && r.id === location.hash.slice(1))
+    )
+      set(tabs[1]);
   }, []);
   return (
     <>

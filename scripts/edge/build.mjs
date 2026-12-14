@@ -69,33 +69,13 @@ await build({
   outfile: out + "worker.mjs",
   define: { release: JSON.stringify(release) },
   external: ["node:*"],
+  loader: { ".sql": "text" },
   plugins: [
     {
       name: "edge",
       setup(b) {
         b.onResolve({ filter: /\/server$/ }, () => ({
           path: path.resolve(out + "server.mjs"),
-        }));
-        b.onLoad({ filter: /page\.tsx$/ }, (a) => ({
-          loader: "tsx",
-          contents: fs
-            .readFileSync(a.path, "utf8")
-            .replace('import Portal from "../portal";', "")
-            .replace(
-              'import { notFound } from "next/navigation";',
-              "function notFound(){throw Error()}",
-            )
-            .replace(
-              'import { readFile } from "node:fs/promises";',
-              () =>
-                "async function readFile(){return " +
-                JSON.stringify(fs.readFileSync("supabase/schema.sql", "utf8")) +
-                "}",
-            )
-            .replace(
-              /return <Portal.*;/,
-              "return {route,rows,extra,role,years,pm};",
-            ),
         }));
         b.onLoad({ filter: /manage\/route\.ts$/ }, (a) => ({
           loader: "ts",

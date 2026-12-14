@@ -1,9 +1,15 @@
+import { flushSync } from "react-dom";
+import { installPull } from "./pull.mjs";
+import { routes } from "./routes.mjs";
+
 import { createRoot } from "react-dom/client";
 import { createBrowserClient } from "@supabase/ssr";
 import Portal from "../../app/portal";
 const auth = createBrowserClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  // The callback below performs the PKCE exchange exactly once.
+  { auth: { detectSessionInUrl: false } },
 ).auth;
 const raw = window.fetch.bind(window);
 window.fetch = async (input, init = {}) => {
@@ -24,27 +30,157 @@ window.fetch = async (input, init = {}) => {
   }
   return raw(input, init);
 };
+
+const root = createRoot(document.getElementById("app"));
+const notice = document.getElementById("notice");
+const indicator = document.getElementById("refresh");
+const path = () => location.pathname.replace(/\/$/, "") || "/";
+const showsWeather = () => ["/", "/policies/pm25"].includes(path());
+let snapshot, current, pending, sky, weatherRequest;
+let readAt = 0,
+  skyAt = 0,
+  view = 0;
+
+function paint() {
+  if (!current) return;
+  const props =
+    showsWeather() && sky
+      ? {
+          ...current,
+          pm: sky.pm,
+          extra: { ...current.extra, weather: sky.weather },
+        }
+      : current;
+  flushSync(() => root.render(<Portal key={view} {...props} />));
+}
+
+// Weather has its own freshness interval. It never blocks the main page.
+async function updateWeather(force) {
+  if (!showsWeather() || (!force && Date.now() - skyAt < 900000)) return;
+  if (weatherRequest) return weatherRequest;
+  weatherRequest = (async () => {
+    try {
+      const res = await raw("/api/conditions", {
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!res.ok) return;
+      sky = await res.json();
+      skyAt = Date.now();
+      if (showsWeather()) paint();
+    } catch {
+      // Keep the last observation and its timestamp when offline.
+    } finally {
+      weatherRequest = undefined;
+    }
+  })();
+  return weatherRequest;
+}
+
+async function load(force = false) {
+  const target = path();
+  const admin = target === "/admin";
+  pending?.abort();
+  const controller = new AbortController();
+  pending = controller;
+  if (notice) notice.hidden = true;
+  const weather = updateWeather(force);
+  // The public route payload is shared. Never reuse private admin fields.
+  if (
+    !force &&
+    snapshot &&
+    (!admin || (snapshot.role === "guest" && !snapshot.extra.error))
+  ) {
+    current = { ...snapshot, route: target.slice(1) };
+    paint();
+    if (Date.now() - readAt < 30000 && !admin) return;
+  }
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const result = await fetch("/api/page", {
+      headers: { "x-route": target, "x-weather": "separate" },
+      signal: controller.signal,
+    });
+    if (!result.ok) throw new Error();
+    const data = await result.json();
+    if (pending !== controller || target !== path()) return;
+    if (data.extra.error && snapshot && !admin) throw new Error();
+    snapshot = {
+      rows: data.rows,
+      years: data.years,
+      role: data.role,
+      extra: { board: data.extra.board || [], error: data.extra.error },
+    };
+    readAt = Date.now();
+    current = data;
+    paint();
+    if (force) await weather;
+  } catch {
+    if (pending === controller && notice) notice.hidden = false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function navigate(y = 0) {
+  view++;
+  current = undefined;
+  void load();
+  window.scrollTo({ top: y, behavior: "instant" });
+}
 async function start() {
-  if (location.pathname === "/auth/callback") {
+  if (path() === "/auth/callback") {
     const params = new URLSearchParams(location.search);
-    const { data } = await auth.getSession();
-    if (!data.session && params.get("code"))
-      await auth.exchangeCodeForSession(params.get("code"));
-    const logged = (await auth.getSession()).data.session;
-    location.replace(
-      logged ? (params.has("admin") ? "/admin" : "/") : "/?auth=failed",
-    );
+    const code = params.get("code");
+    if (code) {
+      const { error } = await auth.exchangeCodeForSession(code);
+      if (!error) {
+        location.replace(params.has("admin") ? "/admin" : "/");
+        return;
+      }
+    }
+    location.replace("/?auth=failed");
     return;
   }
-  const result = await fetch("/api/page", {
-    headers: { "x-route": location.pathname },
+  history.scrollRestoration = "manual";
+  const initial = setTimeout(() => {
+    if (indicator && !current)
+      document.body.style.setProperty("--pull", "52px");
+  }, 220);
+  if (notice) notice.onclick = () => void load(true);
+  await load();
+  clearTimeout(initial);
+  document.body.style.removeProperty("--pull");
+  indicator?.setAttribute("aria-busy", "false");
+  installPull(() => load(true));
+  document.addEventListener("click", (event) => {
+    const a = event.target.closest?.("a[href]");
+    if (
+      !a ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      a.hasAttribute("download") ||
+      (a.target && a.target !== "_self")
+    )
+      return;
+    const url = new URL(a.href);
+    if (url.origin !== location.origin || !routes.includes(url.pathname))
+      return;
+    event.preventDefault();
+    if (location.href !== url.href) {
+      history.replaceState({ ...history.state, y: scrollY }, "");
+      history.pushState(null, "", url);
+    }
+    navigate();
   });
-  if (!result.ok) throw new Error();
-  createRoot(document.getElementById("app")).render(
-    <Portal {...await result.json()} />,
-  );
+  window.addEventListener("popstate", (e) => navigate(e.state?.y || 0));
 }
 start().catch(() => {
-  document.getElementById("app").innerText =
-    "โหลดหน้าเว็บไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+  if (notice) {
+    notice.hidden = false;
+    notice.onclick = () => location.reload();
+  }
 });

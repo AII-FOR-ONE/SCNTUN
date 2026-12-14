@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import {
   Moon,
@@ -205,7 +205,7 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
 export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   const [dark, setDark] = useState(false),
     [menu, open] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setDark(localStorage.mode === "dark");
     if (location.search.includes("auth=failed")) alert("เข้าสู่ระบบไม่สำเร็จ");
   }, []);
