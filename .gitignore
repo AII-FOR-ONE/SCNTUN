@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.env.local
+*.tsbuildinfo
+library-files/
+scratch/
+shared/
+generated_images/
+next-env.d.ts

@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { can, clean, roles, editors } from "../app/model.ts";
+const access = {
+  student: [],
+  super_admin: Object.keys(editors),
+  president: Object.keys(editors).filter(
+    (k) => !["profiles", "activity_logs"].includes(k),
+  ),
+  pr_admin: ["news", "event", "site"],
+  academic_admin: ["subject", "sheet", "quiz", "portfolio"],
+  activity_admin: ["house", "camp"],
+  board_mod: ["posts"],
+  advisor: ["analytics", "tickets"],
+};
+for (const role of roles)
+  for (const key of Object.keys(editors)) {
+    assert.equal(
+      can(role, key),
+      access[role].includes(key),
+      role + " / " + key,
+    );
+    assert.equal(can("guest", key), false);
+  }
+for (const v of [
+  "089-123-4567",
+  "๐๘๙๑๒๓๔๕๖๗",
+  "LINE: contact",
+  "ไลน์ hello",
+  "fuck",
+  "ควย",
+  "name@gmail.com",
+])
+  assert.equal(clean(v), false, v);
+assert.ok(clean("เจอกล่องดินสอสีน้ำเงินที่ห้อง 210"));
+console.log("8 roles and text filters OK");
