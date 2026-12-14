@@ -1,48 +1,140 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Menu,
-  X,
   Moon,
   Sun,
-  GraduationCap,
+  Menu,
+  X,
+  Home,
   Megaphone,
+  CalendarDays,
+  TentTree,
+  MessageSquareText,
+  BookOpen,
+  UsersRound,
+  LogIn,
+  LogOut,
   ArrowRight,
   ArrowUpRight,
-  ChevronRight,
-  CalendarDays,
-  MapPinned,
-  MessagesSquare,
-  BookOpen,
+  ExternalLink,
+  GraduationCap,
+  HandHeart,
   Wind,
-  UsersRound,
+  MapPinned,
   Backpack,
-  LayoutGrid,
-  MessageSquareHeart,
   CloudSun,
+  MessageCircle,
+  CheckCircle2,
+  ShieldCheck,
+  Files,
+  Calculator,
+  ListChecks,
+  Search,
+  Phone,
+  School,
+  Mail,
+  Compass,
   Sparkles,
+  ChevronRight,
 } from "lucide-react";
 import { Row, Data, today, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, Community, MapHub, Feedback } from "./tools";
+import { Calendar } from "./calendar";
 import Admin from "./admin";
+const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
+const icons = [BookOpen, Backpack, UsersRound, Wind, MapPinned];
 const nav = {
   "": "หน้าแรก",
-  announcements: "ข่าวสาร",
+  announcements: "ข่าวสภา",
   calendar: "ปฏิทิน",
   directory: "ทำเนียบ",
+  feedback: "เสนอแนะ",
   policies: "นโยบาย",
-  contact: "ติดต่อเรา",
 };
-const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
-const icons = [GraduationCap, Backpack, UsersRound, Wind, MapPinned];
-const quick = [
-  ["policies/academic", "คลังวิชาการ", "ชีทและแบบทดสอบ", BookOpen],
-  ["calendar", "ปฏิทินกิจกรรม", "กิจกรรม", CalendarDays],
-  ["policies/community", "คอมมูนิตี้", "โพสต์", MessagesSquare],
-  ["policies/school-map", "แผนที่โรงเรียน", "ห้องเรียน", MapPinned],
+const navIcons = [
+  Home,
+  Megaphone,
+  CalendarDays,
+  UsersRound,
+  MessageSquareText,
+  BookOpen,
+];
+const descriptions: Record<string, string> = {
+  announcements: "ติดตามข่าวสาร ประกาศ และกิจกรรมจากคณะกรรมการสภานักเรียน",
+  calendar: "ค้นหาวันสอบ กิจกรรมโรงเรียน และกำหนดการ TCAS แล้วบันทึกลงปฏิทินของคุณ",
+  directory: "ค้นหาคณะกรรมการ ฝ่ายงาน และคณะสีประจำปีการศึกษา",
+  policies: "เลือกบริการที่สนใจจาก 5 นโยบายของสภานักเรียน",
+  contact: "ช่องทางติดต่อโรงเรียนและคณะกรรมการสภานักเรียน",
+  pdpa: "การใช้ข้อมูลส่วนบุคคลและสิทธิของนักเรียน",
+};
+const benefits = [
+  ["คำนวณคะแนนเป้าหมายและ GPAX", "ค้นหาชีทและข้อสอบ PDF", "ทำแบบทดสอบพร้อมอ่านเฉลย"],
+  ["ค้นหาพอร์ตตามคณะ", "ดูกำหนดปิดรับสมัคร", "สแกน QR เพื่อลงทะเบียน"],
+  ["แจ้งของหายและของที่พบ", "หาเพื่อนร่วมทีมแข่งขัน", "ตั้งกลุ่มอ่านหนังสือ"],
+  [
+    "อ่านค่า PM2.5 บริเวณโรงเรียน",
+    "ตรวจระดับคุณภาพอากาศ",
+    "ดูคำแนะนำก่อนทำกิจกรรมกลางแจ้ง",
+  ],
+  ["ค้นหาห้องตามเลขหรือชื่อ", "เลือกอาคารและชั้นเรียน", "สำรวจโรงเรียนผ่าน Roblox"],
+];
+const education = [
+  ["คำนวณเกรด", "/policies/academic", Calculator],
+  ["คลังชีท", "/policies/academic#sheets", Files],
+  ["แบบทดสอบ", "/policies/academic#quiz", ListChecks],
+  ["พอร์ตรุ่นพี่", "/policies/portfolio-camp", Backpack],
+  ["ค่ายและกิจกรรม", "/policies/portfolio-camp#camps", TentTree],
+  ["กำหนดสอบ", "/calendar", CalendarDays],
+  ["เพื่อนร่วมทีม", "/policies/community#team", UsersRound],
+  ["ค้นหาห้อง", "/policies/school-map", MapPinned],
 ] as const;
+function Seal({ logo }: { logo?: string }) {
+  return (
+    <span className="seal">
+      {logo ? (
+        <img src={logo} alt="" />
+      ) : (
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle
+            cx="24"
+            cy="24"
+            r="22"
+            stroke="#223d84"
+            strokeWidth="1.6"
+            fill="#fffbf0"
+          />
+          <circle
+            cx="24"
+            cy="24"
+            r="19.5"
+            stroke="#d7a136"
+            strokeWidth="1.5"
+            fill="white"
+          />
+          <path d="M10 18 24 9l14 9-2 13-12 9-12-9Z" fill="#2247a2" />
+          <path d="m24 10 13 8-1 12-12 9Z" fill="#d73f83" />
+          <path
+            d="m24 5 1.4 4.4L30 11l-4.6 1.4L24 17l-1.4-4.6L18 11l4.6-1.6Z"
+            fill="#efac26"
+          />
+          <path
+            d="M14 20q5-1 9 2v10q-4-3-9-2zm20 0q-5-1-9 2v10q4-3 9-2z"
+            fill="#fff"
+          />
+          <path
+            d="M6 25q2 13 16 16m20-16q-2 13-16 16"
+            stroke="#179875"
+            strokeWidth="2"
+            fill="none"
+            strokeDasharray="2 1"
+          />
+        </svg>
+      )}
+    </span>
+  );
+}
 type Props = {
   rows: Row[];
   role: string;
@@ -123,7 +215,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   const menuText = Object.fromEntries(
     Object.entries(nav).map(([k, v]) => [
       k,
-      site[(k || "home") + "Label"] || v,
+      k === "feedback" ? v : site[(k || "home") + "Label"] || v,
     ]),
   );
   const theme =
@@ -144,40 +236,121 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       {
         ...menuText,
         feedback: site.feedbackLabel,
+        contact: site.contactLabel,
         admin: "ระบบผู้ดูแล",
         pdpa: site.pdpaLabel,
       } as Data
     )[route];
+  const counts = [news.length, get("event").length, get("camp").length];
+  const shortcuts = [
+    ["announcements", menuText.announcements, "ประกาศจากสภา", Megaphone],
+    [
+      "calendar",
+      site.shortcut1 === "ปฏิทินกิจกรรม" ? menuText.calendar : site.shortcut1,
+      "วันสำคัญ / TCAS",
+      CalendarDays,
+    ],
+    [
+      "policies/portfolio-camp#camps",
+      "ค่าย/กิจกรรม",
+      "โอกาสนอกห้องเรียน",
+      TentTree,
+    ],
+    ["policies/academic", site.shortcut0, "ชีท / เกรด / ควิซ", BookOpen],
+    ["feedback", "ส่งเรื่องถึงสภา", "ปัญหา / ข้อเสนอแนะ", MessageSquareText],
+  ] as const;
+  const dashboard = [
+    ["event", "วันสำคัญที่ควรรู้", "TCAS / สอบ / กำหนดการ", "calendar", CalendarDays],
+    [
+      "news",
+      "ข่าวจากคณะกรรมการ",
+      "ประกาศที่นักเรียนควรอ่าน",
+      "announcements",
+      Megaphone,
+    ],
+    [
+      "camp",
+      "โอกาสนอกห้องเรียน",
+      "ค่าย กิจกรรม และการแข่งขัน",
+      "policies/portfolio-camp#camps",
+      TentTree,
+    ],
+  ] as const;
   const policyGrid = (
-    <div className="gridcards policies">
+    <div className="policies">
       {policies.map(({ id, data }, i) => {
         const Icon = icons[i];
         return (
           <Link
-            className={"panel tint t" + i}
+            className={"policy panel t" + [1, 3, 0, 4, 5][i]}
             href={"/policies/" + id}
             key={id}
           >
+            <div className="between">
+              <i>
+                <Icon />
+              </i>
+              <span className="chip">
+                นโยบายที่ {i + 1}
+                <ArrowUpRight size={14} />
+              </span>
+            </div>
             {data.image && <img src={data.image} alt="" />}
-            <Icon size={36} />
+            <small className="eyebrow">{id.replace("-", " ")}</small>
             <h3>{data.title}</h3>
             <p>{data.body}</p>
+            <ul>
+              {benefits[ids.indexOf(id)].map((b) => (
+                <li key={b}>
+                  <CheckCircle2 size={15} />
+                  {b}
+                </li>
+              ))}
+            </ul>
           </Link>
         );
       })}
     </div>
   );
-  const sign = (
-    <button className="btn sign" onClick={() => login(role !== "guest")}>
-      {role === "guest" ? (
-        <>
-          <b>G</b> เข้าสู่ระบบ
-        </>
-      ) : (
-        "ออกจากระบบ"
-      )}
-    </button>
+  const links = Object.entries(menuText).map(([key, label], i) => {
+    const Icon = navIcons[i];
+    return (
+      <Link
+        key={key}
+        href={"/" + key}
+        className={route.split("/")[0] === key ? "active" : ""}
+        aria-current={route === key ? "page" : undefined}
+      >
+        <Icon size={16} />
+        <span>{label}</span>
+        <small>
+          {["หน้าแรก", "ข่าว", "ปฏิทิน", "ทำเนียบ", "แจ้งเรื่อง", "นโยบาย"][i]}
+        </small>
+      </Link>
+    );
+  });
+  const guest = role === "guest";
+  const emblem = <Seal logo={site.logo} />;
+  const brand = (
+    <Link className="brand" href="/">
+      {emblem}
+      <div>
+        {site.title}
+        <small>Student Council</small>
+      </div>
+    </Link>
   );
+  const loginPage = route === "admin" && guest && !extra.sql;
+  const parts: Record<string, string> = {
+    announcements: "สภานักเรียน",
+    calendar: "การศึกษา",
+    directory: "บุคลากร",
+    policies: "สภานักเรียน",
+    contact: "",
+    pdpa: " (PDPA)",
+    admin: " SCNTUN",
+  };
+  const accent = site.color || "#155dfc";
   return (
     <div
       className={[
@@ -185,218 +358,498 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         theme,
         dark ? "dark" : "",
         route ? "inner" : "home",
+        loginPage ? "login-page" : "",
       ].join(" ")}
-      style={{ "--brand": site.color } as React.CSSProperties}
+      style={{ "--brand": accent } as React.CSSProperties}
     >
       <header>
-        <div className="nav wrap">
-          <Link className="brand" href="/">
-            {site.logo ? (
-              <img src={site.logo} alt="" />
-            ) : (
-              <i>
-                <GraduationCap size={29} />
-              </i>
-            )}
-            <div>
-              {site.name}
-              <small>STUDENT COUNCIL</small>
-            </div>
-          </Link>
-          <nav className={menu ? "open" : ""}>
-            {Object.entries(menuText).map(([k, v]) => (
-              <Link
-                key={k}
-                className={route.split("/")[0] === k ? "active" : ""}
-                href={"/" + k}
-              >
-                {v}
-              </Link>
-            ))}
-            {role !== "guest" && <Link href="/admin">จัดการ</Link>}
-            <div>{sign}</div>
-          </nav>
-          <div className="flex items-center gap-3">
+        <div className="nav">
+          {brand}
+          <nav>{links}</nav>
+          <div className="nav-end">
             <button
+              className="mode"
               aria-label="เปลี่ยนโหมดสี"
               onClick={() => {
                 localStorage.mode = dark ? "light" : "dark";
                 setDark(!dark);
               }}
             >
-              {dark ? <Sun /> : <Moon />}
+              {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            {sign}
+            {guest ? (
+              <Link href="/admin" aria-label="เข้าสู่ระบบ" className="btn sign">
+                <LogIn size={17} />
+                <span>เข้าสู่ระบบ</span>
+              </Link>
+            ) : (
+              <button
+                className="btn sign"
+                onClick={() => login(true)}
+                aria-label="ออกจากระบบ"
+              >
+                <LogOut size={17} />
+                <span>ออกจากระบบ</span>
+              </button>
+            )}
             <button
               className="hamb"
               aria-label="เมนู"
+              aria-expanded={menu}
               onClick={() => open(!menu)}
             >
-              {menu ? <X /> : <Menu />}
+              {menu ? <X size={19} /> : <Menu size={19} />}
             </button>
           </div>
+          {menu && (
+            <div className="drop panel" onClick={() => open(false)}>
+              {links}
+              <Link href="/contact">
+                <Phone size={16} />
+                {site.contactLabel}
+              </Link>
+              <Link href="/admin">
+                <ShieldCheck size={16} />
+                ระบบผู้ดูแล
+              </Link>
+            </div>
+          )}
         </div>
       </header>
+      <nav aria-label="เมนูด้านล่าง" className="bottom">
+        {links}
+      </nav>
       {!route ? (
-        <>
+        <main>
           <section
             className="hero"
             style={{
               backgroundImage:
-                'linear-gradient(90deg,rgba(6,27,76,.82),rgba(5,34,93,.23) 62%,rgba(8,30,75,.4)),linear-gradient(0deg,#081e5370,transparent 66%),url("' +
+                'linear-gradient(90deg,rgba(2,6,23,.94),rgba(10,19,39,.76) 52%,rgba(2,9,24,.44)),url("' +
                 site.image +
                 '")',
             }}
           >
-            <div className="wrap split">
-              <div className="intro">
-                <span className="year">
-                  <Sparkles size={16} /> ปีการศึกษา {years[0]}
-                </span>
-                <h1>
-                  {site.title}
-                  <br />
-                  <em>
-                    {site.name}
-                    <svg viewBox="0 0 300 20">
-                      <path
-                        d="M3 17 Q110 -1 295 8 Q160 6 56 18"
-                        stroke="#ffdf60"
-                        fill="#ffdf60"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </em>
-                </h1>
-                <h3>{site.body}</h3>
-                <p>{site.school}</p>
-                <div className="flex flex-wrap gap-3 mt-7">
-                  <Link className="btn white" href="/policies">
-                    {site.explore} <ArrowRight size={19} />
-                  </Link>
-                  <Link className="btn clear" href="/feedback">
-                    <MessageSquareHeart size={20} /> {site.send}
-                  </Link>
+            <div className="hero-wrap">
+              <div className="split">
+                <div className="intro">
+                  <h1>
+                    {site.title === "สภานักเรียน"
+                      ? "คณะกรรมการสภานักเรียน"
+                      : site.title}
+                    <br />
+                    <em>{site.name}</em>
+                  </h1>
+                  <p>
+                    {site.school}
+                    <br />
+                    {site.body}
+                  </p>
+                  <div className="traits">
+                    <span>
+                      <Megaphone />
+                      สื่อสารข่าวโรงเรียน
+                    </span>
+                    <span>
+                      <HandHeart />
+                      รับฟังเสียงนักเรียน
+                    </span>
+                    <span>
+                      <UsersRound />
+                      ประสานกิจกรรม
+                    </span>
+                  </div>
+                  <div className="actions">
+                    <Link href="/announcements" className="btn white">
+                      ดูประกาศจากสภา
+                      <ArrowRight size={17} />
+                    </Link>
+                    <Link href="/feedback" className="btn clear">
+                      <MessageSquareText size={17} />
+                      ส่งเรื่องถึงสภา
+                    </Link>
+                  </div>
                 </div>
+                <aside>
+                  <div className="between">
+                    <h3>{site.noticeTitle}</h3>
+                    <Link href="/announcements" className="more">
+                      ทั้งหมด
+                    </Link>
+                  </div>
+                  {news.slice(0, 2).map(({ id, data: d }) => (
+                    <Link
+                      key={id}
+                      href={"/announcements#" + id}
+                      className="notice"
+                    >
+                      <span>
+                        <small>
+                          {dateText(d.date)} · {d.tag}
+                        </small>
+                        {d.title}
+                      </span>
+                      <ChevronRight size={18} />
+                    </Link>
+                  ))}
+                  {!news.length && <p className="notice">ยังไม่มีประกาศล่าสุด</p>}
+                </aside>
               </div>
-              <aside>
-                <div className="between">
-                  <h3>
-                    <Megaphone /> {site.noticeTitle}
-                  </h3>
-                  <Link href="/announcements">
-                    ดูทั้งหมด <ChevronRight size={16} />
-                  </Link>
-                </div>
-                {news.slice(0, 3).map(({ id, data: d }, i) => (
-                  <Link
-                    className="notice"
-                    href={"/announcements#" + id}
-                    key={id}
-                  >
-                    <div className={"date t" + i}>
-                      {Number(d.date.slice(-2))}
-                      <small>{dateText(d.date).split(" ")[1]}</small>
-                    </div>
+              <div className="shortcuts" aria-label={site.quickTitle}>
+                {shortcuts.map(([url, title, caption, Icon], i) => (
+                  <Link className={"shortcut t" + i} key={url} href={"/" + url}>
+                    <i>
+                      <Icon />
+                    </i>
                     <div>
-                      {d.title}
-                      <small>{d.tag}</small>
+                      {title}
+                      <small>{caption}</small>
                     </div>
-                    <ChevronRight size={17} />
                   </Link>
                 ))}
-                {!news.length && "ยังไม่มีประกาศ"}
-              </aside>
+                <div className="ministats">
+                  {["ประกาศ", "ชีทและควิซ", "ปีการศึกษา"].map((s, i) => (
+                    <div key={s}>
+                      <small>{s}</small>
+                      <strong>
+                        {
+                          [
+                            counts[0],
+                            get("sheet").length + get("quiz").length,
+                            years[0],
+                          ][i]
+                        }
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
-          <main className="wrap">
-            <h2>
-              <LayoutGrid /> {site.quickTitle}
-            </h2>
-            <div className="shortcuts">
-              {quick.map(([href, title, label, Icon], i) => (
-                <Link
-                  key={href}
-                  className={"panel tint t" + i}
-                  href={"/" + href}
-                >
-                  <i>
-                    <Icon />
-                  </i>
-                  <ArrowUpRight className="corner" size={19} />
-                  <h3>{site["shortcut" + i] || title}</h3>
-                  <small>
-                    {
+          <section className="hub wrap">
+            <div className="between dashboard-heading">
+              <div>
+                <small className="eyebrow">Student Council Hub</small>
+                <h2>ข่าวสารและกิจกรรมสำหรับนักเรียน</h2>
+                <p>
+                  ติดตามข่าวจากสภา วันสำคัญ และกิจกรรมที่สนใจ
+                  หรือส่งเรื่องถึงคณะกรรมการสภานักเรียน
+                </p>
+              </div>
+              <div className="counts">
+                {["ประกาศ", "กำหนดการ", "กิจกรรม"].map((s, i) => (
+                  <div className="panel" key={s}>
+                    <small>{s}</small>
+                    <strong>{counts[i]}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="dashboard">
+              {dashboard.map(([kind, title, sub, url, Icon], i) => {
+                const items =
+                  kind === "news"
+                    ? news
+                    : get(kind).sort((a, b) =>
+                        a.data.date.localeCompare(b.data.date),
+                      );
+                return (
+                  <section className={"panel t" + [0, 2, 5][i]} key={kind}>
+                    <div className="between">
+                      <i>
+                        <Icon />
+                      </i>
+                      <div>
+                        <h3>{title}</h3>
+                        <small>{sub}</small>
+                      </div>
+                      <Link className="more" href={"/" + url}>
+                        ทั้งหมด
+                      </Link>
+                    </div>
+                    {items.slice(0, 4).map(({ id, data: d }) => (
+                      <Link
+                        className="listing"
+                        key={id}
+                        href={
+                          "/" +
+                          url +
+                          (kind === "news"
+                            ? "#" + id
+                            : kind === "event"
+                              ? "#" + d.date
+                              : "")
+                        }
+                      >
+                        <i>
+                          <Icon size={16} />
+                        </i>
+                        <div>
+                          <b>{d.title}</b>
+                          <small>
+                            {kind === "camp" ? "ปิดรับ " : ""}
+                            {dateText(d.date)} <span>{d.tag}</span>
+                          </small>
+                        </div>
+                        <ExternalLink size={15} />
+                      </Link>
+                    ))}
+                    {items.length === 0 && <p>ยังไม่มีรายการ</p>}
+                  </section>
+                );
+              })}
+            </div>
+            <div className="callout t4">
+              <div>
+                <i>
+                  <MessageSquareText />
+                </i>
+                <div>
+                  <h3>มีเรื่องอยากให้สภาช่วยดูแลไหม</h3>
+                  <p>แจ้งปัญหา เสนอไอเดีย หรือติดตามคำตอบด้วยรหัสประจำเรื่อง</p>
+                </div>
+              </div>
+              <Link href="/feedback" className="btn">
+                {site.send}
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
+            <div className="callout t0">
+              <div>
+                <i>
+                  <Wind />
+                </i>
+                <div>
+                  <h3>คุณภาพอากาศบริเวณโรงเรียน</h3>
+                  <p>
+                    {pm
+                      ? "PM2.5 " +
+                        pm.value +
+                        " µg/m³ · อัปเดต " +
+                        pm.time.slice(11) +
+                        " น."
+                      : "ยังไม่มีข้อมูลล่าสุด"}
+                  </p>
+                </div>
+              </div>
+              <Link className="btn" href="/policies/pm25">
+                ดูคำแนะนำ
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
+          </section>
+          <section className="whiteband">
+            <div className="wrap">
+              <div className="overview">
+                <div>
+                  <span className="chip">
+                    <Sparkles size={16} /> Student Council
+                  </span>
+                  <h2>{site.policyTitle}</h2>
+                  <p>
+                    รวมบริการด้านการเรียน กิจกรรม ชุมชน สุขภาพ และการใช้ชีวิตในโรงเรียน
+                    ปีการศึกษา {years[0]}
+                  </p>
+                  <div className="toolbox">
+                    {education.slice(0, 4).map(([title, url, Icon]) => (
+                      <Link href={url} key={url}>
+                        <Icon size={18} />
+                        {title}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <section className="panel guide">
+                  <small className="eyebrow">Student Guide</small>
+                  <h3>เริ่มต้นใช้บริการ</h3>
+                  {(
+                    [
+                      [Compass, site.explore, "/policies"],
                       [
-                        get("sheet").length + get("quiz").length,
-                        get("event").length,
-                        extra.board?.length || 0,
-                        get("pin").length,
-                      ][i]
-                    }{" "}
-                    {label}
-                  </small>
+                        Search,
+                        site.shortcut3 + " · " + get("pin").length + " ห้อง",
+                        "/policies/school-map",
+                      ],
+                      [
+                        UsersRound,
+                        site.shortcut2 +
+                          " · " +
+                          (extra.board?.length || 0) +
+                          " โพสต์",
+                        "/policies/community",
+                      ],
+                    ] as const
+                  ).map(([Icon, label, url]) => (
+                    <Link href={url} key={url}>
+                      <Icon size={17} />
+                      {label}
+                      <ChevronRight size={15} />
+                    </Link>
+                  ))}
+                </section>
+              </div>
+              {policyGrid}
+            </div>
+          </section>
+          <section className="wrap resources">
+            <div className="panel">
+              <small className="eyebrow">Education Hub</small>
+              <h2>เครื่องมือสำหรับนักเรียน</h2>
+              <p>คำนวณเกรด ทบทวนบทเรียน และวางแผนกิจกรรมเพื่อเตรียมพอร์ต</p>
+              <Link href="/policies/academic" className="btn">
+                เข้าคลังวิชาการ
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+            <div className="toolbox">
+              {education.map(([title, url, Icon], i) => (
+                <Link className={"panel t" + (i % 6)} href={url} key={url}>
+                  <i>
+                    <Icon size={20} />
+                  </i>
+                  {title}
                 </Link>
               ))}
-              <Link href="/policies/pm25">
-                <Air pm={pm} />
-              </Link>
             </div>
-            <div className="between">
-              <h2>
-                <Sparkles /> {site.policyTitle}
-              </h2>
-              <Link href="/policies">
-                ดูทั้งหมด <ArrowRight size={17} />
-              </Link>
-            </div>
-            {policyGrid}
-          </main>
-        </>
+          </section>
+        </main>
       ) : (
-        <main className="wrap content">
-          <Link href="/">หน้าแรก</Link> / {heading}
-          <h1>{heading}</h1>
-          {current && <p>{current.data.body}</p>}
-          {route === "policies" && policyGrid}
-          {[
-            "announcements",
-            "directory",
-            "calendar",
-            "policies/portfolio-camp",
-          ].includes(route) && <Browse {...{ route, rows, years }} />}
-          {current?.id === "academic" && <Academic rows={rows} />}
-          {current?.id === "pm25" && <Air pm={pm} full />}
-          {current?.id === "community" && (
-            <Community role={role} posts={extra.board || []} />
-          )}
-          {current?.id === "school-map" && <MapHub rows={rows} />}
-          {route === "feedback" && <Feedback role={role} />}
-          {route === "admin" && <Admin {...{ extra, role, rows, years }} />}
-          {route === "contact" && (
-            <section className="panel">
-              <h3>{site.school}</h3>
-              <p>{site.contact}</p>
-              <a href={site.url}>เว็บไซต์โรงเรียน ↗</a>
-              <p>
-                <Link href="/feedback">ส่งเรื่องถึงสภานักเรียน →</Link>
-              </p>
-            </section>
-          )}
-          {route === "pdpa" && (
-            <article className="panel">{site.privacy}</article>
+        <main className={"wrap content " + (loginPage ? "auth-layout" : "")}>
+          {loginPage ? (
+            <div className="auth-card panel">
+              {brand}
+              <h1>เข้าสู่ระบบ</h1>
+              <p>{site.school}</p>
+              <button className="btn" onClick={() => login()}>
+                <strong>G</strong>เข้าสู่ระบบด้วย Google
+                <ArrowRight size={18} />
+              </button>
+              <small>
+                <ShieldCheck size={15} />
+                ใช้บัญชี Google เพื่อยืนยันตัวตน
+              </small>
+            </div>
+          ) : (
+            <>
+              {route !== "feedback" && (
+                <div className="page-title">
+                  {current && (
+                    <Link href="/policies" className="eyebrow">
+                      นโยบายที่ {ids.indexOf(current.id) + 1} / {site.name}
+                    </Link>
+                  )}
+                  <h1>
+                    {heading}
+                    <em>{parts[route]}</em>
+                  </h1>
+                  <p>{current?.data.body || descriptions[route]}</p>
+                </div>
+              )}
+              {route === "calendar" && <Calendar rows={get("event")} />}
+              {route === "policies" && policyGrid}
+              {[
+                "announcements",
+                "directory",
+                "policies/portfolio-camp",
+              ].includes(route) && <Browse {...{ route, rows, years }} />}
+              {current?.id === "academic" && <Academic rows={rows} />}
+              {current?.id === "pm25" && <Air pm={pm} full />}
+              {current?.id === "community" && (
+                <Community role={role} posts={extra.board || []} />
+              )}
+              {current?.id === "school-map" && <MapHub rows={rows} />}
+              {route === "feedback" && <Feedback role={role} />}
+              {route === "admin" && <Admin {...{ extra, role, rows, years }} />}
+              {route === "contact" && (
+                <div className="gridcards">
+                  <section className="panel t0">
+                    <i>
+                      <School />
+                    </i>
+                    <h3>{site.school}</h3>
+                    <p>{site.contact}</p>
+                    <a href={site.url}>
+                      เว็บไซต์โรงเรียน{" "}
+                      <ExternalLink className="inline" size={14} />
+                    </a>
+                  </section>
+                  <section className="panel t4">
+                    <i>
+                      <Mail />
+                    </i>
+                    <h3>ส่งเรื่องถึงสภานักเรียน</h3>
+                    <p>ส่งคำถามหรือข้อเสนอแนะ และติดตามคำตอบได้ด้วยรหัสที่ได้รับ</p>
+                    <Link className="btn" href="/feedback">
+                      เปิดกล่องรับเรื่อง <ArrowRight size={16} />
+                    </Link>
+                  </section>
+                </div>
+              )}
+              {route === "pdpa" && (
+                <article className="panel privacy">
+                  <i>
+                    <ShieldCheck />
+                  </i>
+                  {site.privacy}
+                </article>
+              )}
+            </>
           )}
         </main>
       )}
-      <footer className="wrap">
-        <b>
-          {site.name} • {years[0]}
-        </b>
-        <Link href="/feedback">รับฟังความคิดเห็น</Link>
-        <Link href="/pdpa">PDPA</Link>
-        <Link href="/admin">ผู้ดูแล</Link>
+      <footer>
+        <div className="wrap">
+          <div className="footer-grid">
+            <div>
+              {brand}
+              <p>ปีการศึกษา {years[0]}</p>
+              <p>{site.school}</p>
+            </div>
+            <div>
+              <h3>ลิงก์ด่วน</h3>
+              {Object.entries(menuText).map(([k, v]) => (
+                <Link key={k} href={"/" + k}>
+                  {v}
+                </Link>
+              ))}
+            </div>
+            <div>
+              <h3>บริการนักเรียน</h3>
+              {policies.map(({ id, data }) => (
+                <Link href={"/policies/" + id} key={id}>
+                  {data.title}
+                </Link>
+              ))}
+              <Link href="/admin">ระบบผู้ดูแล</Link>
+            </div>
+            <div>
+              <h3>ติดต่อสภานักเรียน</h3>
+              <p>{site.contact}</p>
+              <Link href="/contact">
+                {site.contactLabel} <ArrowRight className="inline" size={14} />
+              </Link>
+              <a href={site.url}>
+                เว็บไซต์โรงเรียน <ExternalLink className="inline" size={14} />
+              </a>
+              <Link href="/pdpa">{site.pdpaLabel}</Link>
+            </div>
+          </div>
+          <small>
+            © {years[0] - 543} {site.title} {site.school}
+          </small>
+        </div>
       </footer>
+      {route !== "feedback" && (
+        <Link className="floating" href="/feedback" aria-label="ส่งข้อเสนอแนะ">
+          <span>
+            {emblem}
+            <span>
+              เสนอแนะได้ที่นี่<small>แจ้งปัญหา / ติดตามเรื่อง</small>
+            </span>
+          </span>
+          <MessageCircle />
+        </Link>
+      )}
     </div>
   );
 }

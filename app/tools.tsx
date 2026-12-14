@@ -1,7 +1,18 @@
 "use client";
 import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { MapPin, Bookmark } from "lucide-react";
+import {
+  MapPin,
+  Bookmark,
+  ShieldAlert,
+  Lightbulb,
+  Wrench,
+  MessageCircle,
+  UserRound,
+  FileText,
+  Megaphone,
+  TentTree,
+} from "lucide-react";
 import { Row, Data, boards, today } from "./model";
 import { api, dateText, login } from "./client";
 function Tabs({
@@ -84,6 +95,8 @@ export function Browse({
     [saved, S] = useState<string[]>([]);
   useEffect(() => {
     F(location.hash.slice(1));
+    if (location.hash === "#camps" && route.includes("portfolio"))
+      setTab("ค่ายและการแข่งขัน");
     try {
       S(JSON.parse(localStorage.saved || "[]"));
     } catch {}
@@ -207,7 +220,7 @@ export function Browse({
         </article>
       )}
       {!filtered.length && <p>ยังไม่มีรายการที่ตรงกับเงื่อนไข</p>}
-      <div className="gridcards">
+      <div className={"gridcards results " + kind}>
         {filtered.map(({ id, data: d }, idx) => {
           const days = Math.ceil(
             (Date.parse(d.date) - Date.parse(today())) / 86400000,
@@ -224,6 +237,23 @@ export function Browse({
               }
             >
               {d.image && <img src={d.image} alt="" />}
+              {!d.image && (
+                <i
+                  className={
+                    kind === "camp" ? "t2" : kind === "news" ? "t0" : "t1"
+                  }
+                >
+                  {kind === "camp" ? (
+                    <TentTree />
+                  ) : kind === "news" ? (
+                    <Megaphone />
+                  ) : kind === "person" || kind === "house" ? (
+                    <UserRound />
+                  ) : (
+                    <FileText />
+                  )}
+                </i>
+              )}
               <small>
                 {[
                   d.dep || d.tag,
@@ -490,6 +520,10 @@ function Quiz({ list }: { list: Row[] }) {
 export function Academic({ rows }: { rows: Row[] }) {
   const tabs = ["คำนวณเกรด", "คลังชีทและข้อสอบ", "แบบทดสอบท้ายบท"],
     [tab, set] = useState(tabs[0]);
+  useEffect(() => {
+    if (location.hash === "#quiz") set(tabs[2]);
+    if (location.hash === "#sheets") set(tabs[1]);
+  }, []);
   return (
     <>
       <Tabs list={tabs} value={tab} set={set} />
@@ -515,6 +549,12 @@ export function Community({ role, posts }: { role: string; posts: Data[] }) {
     [tag, S] = useState(boards[0]),
     [body, B] = useState(""),
     [reported, R] = useState<string[]>([]);
+  useEffect(() => {
+    if (location.hash === "#team") {
+      T(tabs[1]);
+      S(boards[2]);
+    }
+  }, []);
   const groups = tab === tabs[0] ? boards.slice(0, 2) : boards.slice(2);
   return (
     <>
@@ -585,76 +625,150 @@ export function Community({ role, posts }: { role: string; posts: Data[] }) {
   );
 }
 export function Feedback({ role }: { role: string }) {
-  const [anonymous, A] = useState(true),
+  const [step, S] = useState(1),
+    [category, C] = useState(""),
+    [anonymous, A] = useState(true),
     [body, B] = useState(""),
-    [code, C] = useState(""),
+    [code, K] = useState(""),
+    [key, Q] = useState(""),
     [ticket, T] = useState<Data>(),
-    [key, K] = useState("");
+    [busy, W] = useState(false);
+  const choices = [
+    ["ร้องเรียนปัญหา", "แจ้งเรื่องที่อยากให้สภาช่วยแก้ไข", ShieldAlert],
+    ["เสนอไอเดียใหม่", "แนะนำกิจกรรมหรือสิ่งที่อยากให้มี", Lightbulb],
+    ["แจ้งซ่อมสถานที่", "อุปกรณ์ชำรุดหรือพื้นที่ที่ต้องดูแล", Wrench],
+    ["เรื่องอื่น ๆ", "สอบถามหรือพูดคุยกับสภา", MessageCircle],
+  ] as const;
   return (
-    <div className="gridcards">
-      <form
-        className="panel"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const r = await api({ op: "ticket", d: { anonymous, body } });
-          if (r) {
-            C(r.code);
-            B("");
-            K(r.code);
-            T(undefined);
-          }
-        }}
-      >
-        <h3>ส่งถึงสภานักเรียน</h3>
-        <label>
-          <input
-            type="checkbox"
-            checked={anonymous}
-            disabled={role === "guest"}
-            onChange={() => A(!anonymous)}
-          />{" "}
-          ไม่ระบุตัวตน
-        </label>
-        <small>ไม่บันทึกบัญชีในโหมดนี้ โปรดหลีกเลี่ยงข้อมูลที่ระบุตัวตน</small>
-        <label>
-          เรื่องที่อยากให้ช่วย
-          <textarea
-            required
-            minLength={5}
-            maxLength={3000}
-            value={body}
-            onChange={(e) => B(e.target.value)}
-          />
-        </label>
-        <button className="btn">ส่งเรื่อง</button>
-        {code && <h3>เก็บรหัสนี้เป็นความลับ {code}</h3>}
-      </form>
-      <form
-        className="panel"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          T(await api({ op: "lookup", code: key.trim() }));
-        }}
-      >
-        <h3>ติดตามเรื่อง</h3>
-        <label>
-          รหัสติดตาม
-          <input
-            required
-            value={key}
-            onChange={(e) => K(e.target.value)}
-            placeholder="SC-89X2"
-          />
-        </label>
-        <button className="btn">ตรวจสถานะ</button>
-        {ticket && (
-          <p>
-            {ticket.status}
-            <br />
-            {ticket.reply}
-          </p>
-        )}
-      </form>
+    <div className="feedback">
+      <div className="steps">
+        {[1, 2, 3].map((i) => (
+          <span key={i} className={step >= i ? "active" : ""}>
+            {i}
+          </span>
+        ))}
+      </div>
+      <h1>
+        {
+          [
+            "",
+            "เลือกเรื่องที่อยากบอกเรา",
+            "เล่ารายละเอียดให้สภาฟัง",
+            "ส่งเรื่องเรียบร้อยแล้ว",
+          ][step]
+        }
+      </h1>
+      {step === 1 ? (
+        <>
+          <p>เลือกหมวดที่ตรงกับเรื่องของคุณ เพื่อส่งให้ฝ่ายที่เกี่ยวข้อง</p>
+          <div className="choices">
+            {choices.map(([name, help, Icon], i) => (
+              <button
+                className={"panel t" + [2, 5, 5, 0][i]}
+                key={name}
+                onClick={() => {
+                  C(name);
+                  S(2);
+                }}
+              >
+                <i>
+                  <Icon />
+                </i>
+                <h3>{name}</h3>
+                <small>{help}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : step === 2 ? (
+        <form
+          className="panel"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy) return;
+            W(true);
+            const r = await api({
+              op: "ticket",
+              d: { body: "[" + category + "] " + body, anonymous },
+            });
+            W(false);
+            if (r) {
+              K(r.code);
+              Q(r.code);
+              B("");
+              T(undefined);
+              S(3);
+            }
+          }}
+        >
+          <h3>{category}</h3>
+          <label>
+            เรื่องที่อยากให้ช่วย
+            <textarea
+              required
+              minLength={5}
+              maxLength={2950}
+              value={body}
+              onChange={(e) => B(e.target.value)}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={anonymous}
+              disabled={role === "guest"}
+              onChange={() => A(!anonymous)}
+            />{" "}
+            ไม่ระบุตัวตน
+          </label>
+          <small>โหมดนี้ไม่บันทึกบัญชีผู้ส่ง กรุณาหลีกเลี่ยงการใส่ข้อมูลส่วนตัว</small>
+          <div className="between mt-5">
+            <button type="button" onClick={() => S(1)}>
+              ย้อนกลับ
+            </button>
+            <button disabled={busy} className="btn">
+              {busy ? "กำลังส่ง…" : "ส่งเรื่อง"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="panel confirmation">
+          เก็บรหัสนี้เป็นความลับ<h2>{code}</h2>
+          <button className="btn" onClick={() => S(1)}>
+            ส่งเรื่องใหม่
+          </button>
+        </div>
+      )}
+      <details className="panel tracking" open={step === 3 || undefined}>
+        <summary>ติดตามเรื่องด้วยรหัส</summary>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            T(await api({ op: "lookup", code: key.trim() }));
+          }}
+        >
+          <label>
+            รหัสติดตาม
+            <input
+              required
+              value={key}
+              placeholder="SC-89X2"
+              onChange={(e) => {
+                Q(e.target.value);
+                T(undefined);
+              }}
+            />
+          </label>
+          <button className="btn">ตรวจสถานะ</button>
+          {ticket && (
+            <p>
+              {ticket.status}
+              <br />
+              {ticket.reply}
+            </p>
+          )}
+        </form>
+      </details>
     </div>
   );
 }
