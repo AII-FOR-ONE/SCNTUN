@@ -1,9 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
+import { Reader } from "./reader";
 import { QRCodeSVG } from "qrcode.react";
 import {
   MapPin,
   Bookmark,
+  X,
+  BookOpen,
   ShieldAlert,
   Lightbulb,
   Wrench,
@@ -140,12 +143,34 @@ export function Browse({
     )
     .sort((x, y) =>
       kind === "person"
-        ? Number(/รอง|เลขา/.test(x.data.title)) -
-          Number(/รอง|เลขา/.test(y.data.title))
+        ? Number(x.data.order || 99) - Number(y.data.order || 99)
         : String(x.data.date).localeCompare(y.data.date) *
           (kind === "news" ? -1 : 1),
     );
   const selected = filtered.find((r) => r.id === focus);
+  const close = () => {
+    F("");
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (kind === "sheet" ? "#sheets" : ""),
+    );
+  };
+  if (kind === "sheet" && selected) {
+    const questions = rows.filter(
+      (r) => r.kind === "quiz" && r.data.sheetId === selected.id,
+    );
+    return (
+      <Reader
+        key={selected.id}
+        sheet={selected}
+        questions={questions.length}
+        close={close}
+      >
+        <Quiz list={questions} title={selected.data.title} />
+      </Reader>
+    );
+  }
   return (
     <>
       {tabs.length > 0 && (
@@ -161,7 +186,7 @@ export function Browse({
           }}
         />
       )}
-      <div className="tabs">
+      <div className="tabs filter-line">
         <input
           aria-label="ค้นหา"
           placeholder="ค้นหา..."
@@ -194,13 +219,14 @@ export function Browse({
       {selected && ["sheet", "portfolio", "news"].includes(kind) && (
         <article className="panel">
           <button
-            className="float-right"
+            className="icon-action float-right"
+            aria-label="ปิด"
             onClick={() => {
               F("");
               history.replaceState(null, "", location.pathname);
             }}
           >
-            ปิด ×
+            <X />
           </button>
           <h3>{selected.data.title}</h3>
           {kind === "news" ? (
@@ -219,23 +245,88 @@ export function Browse({
           )}
         </article>
       )}
-      {!filtered.length && <p>ยังไม่มีรายการที่ตรงกับเงื่อนไข</p>}
-      <div className={"gridcards results " + kind}>
+      {!filtered.length && (
+        <section className="empty panel">
+          <BookOpen />
+          <h3>
+            {q || a || b
+              ? "ไม่พบรายการที่ค้นหา"
+              : only
+                ? "ยังไม่มีชีทที่บันทึกไว้"
+                : (
+                    {
+                      sheet: "ยังไม่มีชีทในคลัง",
+                      person: "ยังไม่มีรายชื่อในปีนี้",
+                      house: "ยังไม่มีรายชื่อคณะสี",
+                      camp: "ยังไม่มีค่ายที่เปิดรับ",
+                      portfolio: "ยังไม่มีพอร์ตที่เผยแพร่",
+                      news: "ยังไม่มีประกาศ",
+                    } as Data
+                  )[kind]}
+          </h3>
+          {q || a || b ? (
+            <button
+              className="more"
+              onClick={() => {
+                query("");
+                A("");
+                B("");
+              }}
+            >
+              ล้างตัวกรอง
+            </button>
+          ) : (
+            <a href="/guide">ดูวิธีใช้งาน</a>
+          )}
+        </section>
+      )}
+      <div
+        className={
+          "gridcards results " +
+          kind +
+          (filtered.length && ["person", "house"].includes(kind)
+            ? " portrait-wall"
+            : "")
+        }
+      >
         {filtered.map(({ id, data: d }, idx) => {
+          if (kind === "person" || kind === "house")
+            return (
+              <article
+                key={id}
+                className={
+                  "portrait " +
+                  (kind === "person" && Number(d.order) === 1 ? "lead" : "")
+                }
+              >
+                <div className="portrait-frame">
+                  {d.image ? (
+                    <img
+                      alt={d.title}
+                      src={d.image}
+                      style={{
+                        transform:
+                          "scale(" +
+                          Math.min(1.8, Math.max(1, Number(d.zoom || 1))) +
+                          ")",
+                      }}
+                    />
+                  ) : (
+                    <UserRound />
+                  )}
+                </div>
+                <h3>{d.title}</h3>
+                <b>{d.position}</b>
+                <small>{d.dep}</small>
+                {d.body && <p>{d.body}</p>}
+              </article>
+            );
           const days = Math.ceil(
             (Date.parse(d.date) - Date.parse(today())) / 86400000,
           );
           const deadline = new Date(Date.parse(d.end) + 86400000);
           return (
-            <article
-              key={id}
-              className={
-                "panel " +
-                (kind === "person" && !idx
-                  ? "md:col-span-full text-center [&_h3]:justify-center"
-                  : "")
-              }
-            >
+            <article key={id} className="panel">
               {d.image && <img src={d.image} alt="" />}
               {!d.image && (
                 <i
@@ -247,8 +338,6 @@ export function Browse({
                     <TentTree />
                   ) : kind === "news" ? (
                     <Megaphone />
-                  ) : kind === "person" || kind === "house" ? (
-                    <UserRound />
                   ) : (
                     <FileText />
                   )}
@@ -267,7 +356,21 @@ export function Browse({
                   .filter(Boolean)
                   .join(" • ")}
               </small>
-              <h3>{d.title}</h3>
+              <h3>
+                {kind === "sheet" ? (
+                  <button onClick={() => F(id)}>{d.title}</button>
+                ) : (
+                  d.title
+                )}
+              </h3>
+              {kind === "sheet" && (
+                <p>
+                  {1 + (d.more || "").split("\n").filter(Boolean).length} ไฟล์{" "}
+                  {rows.some((r) => r.kind === "quiz" && r.data.sheetId === id)
+                    ? " · มีแบบทดสอบท้ายชีท"
+                    : ""}
+                </p>
+              )}
               {kind === "event" && (
                 <>
                   <span className="badge">
@@ -313,7 +416,9 @@ export function Browse({
               {kind === "sheet" && (
                 <>
                   <button
+                    className="icon-action bookmark"
                     aria-label="บันทึกชีท"
+                    aria-pressed={saved.includes(id)}
                     onClick={() => {
                       const next = saved.includes(id)
                         ? saved.filter((x) => x !== id)
@@ -356,12 +461,9 @@ export function Browse({
 }
 function Calculator() {
   const [weight, W] = useState(70),
-    [score, S] = useState(60),
+    [score, S] = useState(0),
     [target, T] = useState(80),
-    [grades, G] = useState([
-      [4, 1],
-      [3.5, 1.5],
-    ]);
+    [grades, G] = useState([[0, 0]]);
   const need = target - score,
     credits = grades.reduce((s, g) => s + g[1], 0);
   function num(label: string, v: number, set: (v: number) => void, max = 100) {
@@ -418,7 +520,7 @@ function Calculator() {
             : "–"}
         </h3>
         {grades.map((g, i) => (
-          <div className="flex gap-3" key={i}>
+          <div className="grade-row" key={i}>
             {g.map((v, j) => (
               <div key={j}>
                 {num(
@@ -435,21 +537,22 @@ function Calculator() {
               </div>
             ))}
             <button
-              aria-label="ลบวิชา"
+              className="icon-action remove"
+              aria-label={"ลบวิชา " + (i + 1)}
               onClick={() => G(grades.filter((_, t) => i !== t))}
             >
-              ×
+              <X />
             </button>
           </div>
         ))}
-        <button className="btn" onClick={() => G([...grades, [4, 1]])}>
+        <button className="btn" onClick={() => G([...grades, [0, 0]])}>
           + เพิ่มวิชา
         </button>
       </section>
     </div>
   );
 }
-function Quiz({ list }: { list: Row[] }) {
+function Quiz({ list, title }: { list: Row[]; title: string }) {
   const [answers, set] = useState<Data>({});
   const score = list.filter((r) => answers[r.id] == r.data.answer).length;
   function story() {
@@ -465,7 +568,7 @@ function Quiz({ list }: { list: Row[] }) {
     ctx.textAlign = "center";
     for (const [v, y, size, color] of [
       ["SCNTUN", 360, 100, "white"],
-      ["ติวยังไงให้ได้ 4", 650, 78, "white"],
+      [title, 650, 78, "white"],
       [score + " / " + list.length, 1050, 210, "#ffe36a"],
       ["คะแนนของฉัน", 1210, 58, "white"],
       ["STUDENT COUNCIL  •  NTUN", 1620, 42, "white"],
@@ -518,10 +621,10 @@ function Quiz({ list }: { list: Row[] }) {
   );
 }
 export function Academic({ rows }: { rows: Row[] }) {
-  const tabs = ["คำนวณเกรด", "คลังชีทและข้อสอบ", "แบบทดสอบท้ายบท"],
+  const tabs = ["คำนวณเกรด", "ชีทเรียนและแบบทดสอบ"],
     [tab, set] = useState(tabs[0]);
   useEffect(() => {
-    if (location.hash === "#quiz") set(tabs[2]);
+    if (location.hash === "#quiz") set(tabs[1]);
     if (location.hash === "#sheets") set(tabs[1]);
   }, []);
   return (
@@ -529,7 +632,7 @@ export function Academic({ rows }: { rows: Row[] }) {
       <Tabs list={tabs} value={tab} set={set} />
       {tab === tabs[0] ? (
         <Calculator />
-      ) : tab === tabs[1] ? (
+      ) : (
         <Browse
           route="sheet"
           rows={rows}
@@ -537,8 +640,6 @@ export function Academic({ rows }: { rows: Row[] }) {
             .filter((r) => r.kind === "subject")
             .map((r) => r.data.title)}
         />
-      ) : (
-        <Quiz list={rows.filter((r) => r.kind === "quiz")} />
       )}
     </>
   );
@@ -811,7 +912,7 @@ export function Plan({
           </button>
         ))}
       </div>
-      {!src && <small>ผังและตำแหน่งตัวอย่าง กรุณาตรวจสอบกับโรงเรียน</small>}
+      {!src && <small>ยังไม่มีรูปแผนผังสำหรับชั้นนี้</small>}
     </>
   );
 }
@@ -865,7 +966,7 @@ export function MapHub({ rows }: { rows: Row[] }) {
         />
       </div>
       {!matches(q).length ? (
-        <p>ไม่พบห้อง</p>
+        <p>{pins.length ? "ไม่พบห้อง" : "ยังไม่มีห้องที่ปักหมุดไว้"}</p>
       ) : (
         <>
           <h3>

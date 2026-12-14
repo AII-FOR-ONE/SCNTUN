@@ -8,7 +8,8 @@ create table if not exists public.content(id text primary key default gen_random
 create index if not exists content_kind on public.content(kind,updated desc);
 create table if not exists public.posts(id uuid primary key default gen_random_uuid(),author uuid references public.profiles on delete set null,tag text not null,body text not null check(length(body) between 4 and 500),status text default 'pending' check(status in ('pending','approved','rejected','reported')),created timestamptz default now());
 create index if not exists posts_status on public.posts(status,created desc);
-create table if not exists public.tickets(id uuid primary key default gen_random_uuid(),digest text unique not null,submitter_id uuid references public.profiles on delete set null,body text not null check(length(body) between 5 and 3000),status text default 'รับเรื่องแล้ว',reply text default '',created timestamptz default now());
+create table if not exists public.tickets(id uuid primary key default gen_random_uuid(),digest text unique not null,submitter_id uuid references public.profiles on delete set null,body text not null check(length(body) between 5 and 3000),status text default 'รอสภาตรวจสอบ',reply text default '',created timestamptz default now());
+alter table public.tickets alter column status set default 'รอสภาตรวจสอบ';
 create index if not exists tickets_created on public.tickets(created desc);
 create table if not exists public.activity_logs(id bigint generated always as identity primary key,actor uuid,action text,target text,created timestamptz default now());
 create index if not exists logs_created on public.activity_logs(created desc);

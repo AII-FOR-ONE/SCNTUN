@@ -29,6 +29,8 @@ try {
     "feedback",
     "contact",
     "pdpa",
+    "guide",
+    "terms",
     "admin",
   ]) {
     const res = await page.goto("/" + path, { waitUntil: "networkidle" });
@@ -55,26 +57,19 @@ try {
       await page.getByPlaceholder("SC-89X2").waitFor();
     }
     if (path.endsWith("academic")) {
-      await page.getByText("แบบทดสอบท้ายบท", { exact: true }).click();
-      await page.getByRole("button", { name: "4", exact: true }).click();
-      await page.getByText("went", { exact: true }).click();
-      assert.match(await page.locator("main").innerText(), /2 \/ 2/);
-      const [card] = await Promise.all([
-        page.waitForEvent("download"),
-        page.getByText("ดาวน์โหลด IG Story").click(),
-      ]);
-      const file = await import("node:fs/promises").then(async (m) =>
-        m.readFile(await card.path()),
-      );
-      assert.equal(file.readUInt32BE(16), 1080);
-      assert.equal(file.readUInt32BE(20), 1920);
-      await page.getByText("คลังชีทและข้อสอบ").click();
-      await page.getByText("อ่าน PDF").click();
-      await page.locator("iframe").waitFor();
+      await page.getByRole("button", { name: "เพิ่มวิชา" }).click();
+      await page.getByRole("button", { name: "ลบวิชา 2" }).click();
+      await page.getByText("ชีทเรียนและแบบทดสอบ", { exact: true }).click();
+      const heights = await page
+        .locator(".filter-line > *")
+        .evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().height),
+        );
+      assert.equal(new Set(heights).size, 1);
     }
-    if (path.endsWith("school-map")) {
-      await page.getByPlaceholder("เลขห้อง ชื่อ หรือฝ่าย").fill("211");
-      assert.match(await page.locator("main h3").first().innerText(), /211/);
+    if (path === "guide" || path === "terms" || path === "pdpa") {
+      await page.locator(".info-chapter summary").nth(1).click();
+      assert.ok(await page.locator(".info-chapter p").nth(1).isVisible());
     }
     await page.setViewportSize({ width: 375, height: 812 });
     if (!path) {

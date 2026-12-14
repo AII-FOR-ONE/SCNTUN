@@ -69,15 +69,3 @@ export const digest = (s: string) =>
   createHmac("sha256", e.TICKET_SECRET || e.SUPABASE_SERVICE_ROLE_KEY!)
     .update(s)
     .digest("hex");
-export async function air() {
-  try {
-    const res = await fetch(
-      "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=13.7845&longitude=100.7135&current=pm2_5&timezone=Asia%2FBangkok",
-      { next: { revalidate: 900 }, signal: AbortSignal.timeout(4500) },
-    );
-    const { current } = await res.json();
-    if (Number.isFinite(current?.pm2_5))
-      return { value: current.pm2_5, time: current.time };
-  } catch {}
-  return null;
-}

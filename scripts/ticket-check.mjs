@@ -35,9 +35,10 @@ try {
     .single()
     .throwOnError();
   assert.equal(data.submitter_id, null);
+  assert.equal((await post({ op: "lookup", code })).status, "รอสภาตรวจสอบ");
   await db
     .from("tickets")
-    .update({ reply: "Verified" })
+    .update({ status: "รับเรื่องแล้ว", reply: "Verified" })
     .eq("digest", digest)
     .eq("body", body)
     .throwOnError();

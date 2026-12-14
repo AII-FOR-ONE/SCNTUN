@@ -6,7 +6,7 @@ const access = {
   president: Object.keys(editors).filter(
     (k) => !["profiles", "activity_logs"].includes(k),
   ),
-  pr_admin: ["news", "event", "site"],
+  pr_admin: ["news", "event", "site", "social"],
   academic_admin: ["subject", "sheet", "quiz", "portfolio"],
   activity_admin: ["house", "camp"],
   board_mod: ["posts"],

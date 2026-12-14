@@ -29,7 +29,7 @@ import {
   ShieldCheck,
   Files,
   Calculator,
-  ListChecks,
+  CircleHelp,
   Search,
   Phone,
   School,
@@ -42,6 +42,7 @@ import { Row, Data, today, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, Community, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
+import { Weather, Insignia, Social, Information } from "./information";
 import Admin from "./admin";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
 const icons = [BookOpen, Backpack, UsersRound, Wind, MapPinned];
@@ -75,15 +76,15 @@ const benefits = [
   ["แจ้งของหายและของที่พบ", "หาเพื่อนร่วมทีมแข่งขัน", "ตั้งกลุ่มอ่านหนังสือ"],
   [
     "อ่านค่า PM2.5 บริเวณโรงเรียน",
-    "ตรวจระดับคุณภาพอากาศ",
+    "ดูอุณหภูมิและโอกาสฝนตก",
     "ดูคำแนะนำก่อนทำกิจกรรมกลางแจ้ง",
   ],
   ["ค้นหาห้องตามเลขหรือชื่อ", "เลือกอาคารและชั้นเรียน", "สำรวจโรงเรียนผ่าน Roblox"],
 ];
 const education = [
   ["คำนวณเกรด", "/policies/academic", Calculator],
-  ["คลังชีท", "/policies/academic#sheets", Files],
-  ["แบบทดสอบ", "/policies/academic#quiz", ListChecks],
+  ["ชีทและแบบทดสอบ", "/policies/academic#sheets", Files],
+  ["คู่มือการใช้งาน", "/guide", CircleHelp],
   ["พอร์ตรุ่นพี่", "/policies/portfolio-camp", Backpack],
   ["ค่ายและกิจกรรม", "/policies/portfolio-camp#camps", TentTree],
   ["กำหนดสอบ", "/calendar", CalendarDays],
@@ -212,6 +213,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     ...copyLabels,
     ...rows.find((r) => r.id === "site")!.data,
   } as Data;
+  const isDoc = ["terms", "guide", "pdpa"].includes(route);
   const menuText = Object.fromEntries(
     Object.entries(nav).map(([k, v]) => [
       k,
@@ -241,6 +243,15 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         pdpa: site.pdpaLabel,
       } as Data
     )[route];
+  useEffect(() => {
+    document.title = [
+      heading ||
+        ({ guide: "คู่มือการใช้งาน", terms: "ข้อกำหนดการใช้งาน" } as Data)[route],
+      site.webTitle || site.title + " " + site.name,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }, [route, heading, site.webTitle, site.name, site.title]);
   const counts = [news.length, get("event").length, get("camp").length];
   const shortcuts = [
     ["announcements", menuText.announcements, "ประกาศจากสภา", Megaphone],
@@ -300,7 +311,10 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             <h3>{data.title}</h3>
             <p>{data.body}</p>
             <ul>
-              {benefits[ids.indexOf(id)].map((b) => (
+              {(data.benefits?.trim()
+                ? String(data.benefits).split("\n")
+                : benefits[ids.indexOf(id)]
+              ).map((b: string) => (
                 <li key={b}>
                   <CheckCircle2 size={15} />
                   {b}
@@ -336,7 +350,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       {emblem}
       <div>
         {site.title}
-        <small>Student Council</small>
+        <small>{site.subtitle || "Student Council"}</small>
       </div>
     </Link>
   );
@@ -367,6 +381,14 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           {brand}
           <nav>{links}</nav>
           <div className="nav-end">
+            <Link
+              href="/guide"
+              aria-label="คู่มือการใช้งาน"
+              title="คู่มือการใช้งาน"
+              className="guide-icon"
+            >
+              <CircleHelp size={20} />
+            </Link>
             <button
               className="mode"
               aria-label="เปลี่ยนโหมดสี"
@@ -434,9 +456,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <div className="split">
                 <div className="intro">
                   <h1>
-                    {site.title === "สภานักเรียน"
-                      ? "คณะกรรมการสภานักเรียน"
-                      : site.title}
+                    {site.hero || site.title}
                     <br />
                     <em>{site.name}</em>
                   </h1>
@@ -545,60 +565,82 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 ))}
               </div>
             </div>
-            <div className="dashboard">
-              {dashboard.map(([kind, title, sub, url, Icon], i) => {
-                const items =
-                  kind === "news"
-                    ? news
-                    : get(kind).sort((a, b) =>
-                        a.data.date.localeCompare(b.data.date),
-                      );
-                return (
-                  <section className={"panel t" + [0, 2, 5][i]} key={kind}>
-                    <div className="between">
-                      <i>
-                        <Icon />
-                      </i>
-                      <div>
-                        <h3>{title}</h3>
-                        <small>{sub}</small>
-                      </div>
-                      <Link className="more" href={"/" + url}>
-                        ทั้งหมด
-                      </Link>
-                    </div>
-                    {items.slice(0, 4).map(({ id, data: d }) => (
-                      <Link
-                        className="listing"
-                        key={id}
-                        href={
-                          "/" +
-                          url +
-                          (kind === "news"
-                            ? "#" + id
-                            : kind === "event"
-                              ? "#" + d.date
-                              : "")
-                        }
-                      >
+            <Weather compact weather={extra.weather} pm={pm} />
+            {counts.some(Boolean) ? (
+              <div className="dashboard">
+                {dashboard.map(([kind, title, sub, url, Icon], i) => {
+                  const items =
+                    kind === "news"
+                      ? news
+                      : get(kind).sort((a, b) =>
+                          a.data.date.localeCompare(b.data.date),
+                        );
+                  return (
+                    <section className={"panel t" + [0, 2, 5][i]} key={kind}>
+                      <div className="between">
                         <i>
-                          <Icon size={16} />
+                          <Icon />
                         </i>
                         <div>
-                          <b>{d.title}</b>
-                          <small>
-                            {kind === "camp" ? "ปิดรับ " : ""}
-                            {dateText(d.date)} <span>{d.tag}</span>
-                          </small>
+                          <h3>{title}</h3>
+                          <small>{sub}</small>
                         </div>
-                        <ExternalLink size={15} />
-                      </Link>
-                    ))}
-                    {items.length === 0 && <p>ยังไม่มีรายการ</p>}
-                  </section>
-                );
-              })}
-            </div>
+                        <Link className="more" href={"/" + url}>
+                          ทั้งหมด
+                        </Link>
+                      </div>
+                      {items.slice(0, 4).map(({ id, data: d }) => (
+                        <Link
+                          className="listing"
+                          key={id}
+                          href={
+                            "/" +
+                            url +
+                            (kind === "news"
+                              ? "#" + id
+                              : kind === "event"
+                                ? "#" + d.date
+                                : "")
+                          }
+                        >
+                          <i>
+                            <Icon size={16} />
+                          </i>
+                          <div>
+                            <b>{d.title}</b>
+                            <small>
+                              {kind === "camp" ? "ปิดรับ " : ""}
+                              {dateText(d.date)} <span>{d.tag}</span>
+                            </small>
+                          </div>
+                          <ExternalLink size={15} />
+                        </Link>
+                      ))}
+                      {items.length === 0 && <p>ยังไม่มีรายการ</p>}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="first-visit panel">
+                <div>
+                  <small className="eyebrow">เริ่มต้นใช้งาน</small>
+                  <h3>อยากทำอะไรวันนี้?</h3>
+                  <p>เลือกบริการได้เลยโดยไม่ต้องเข้าสู่ระบบ</p>
+                </div>
+                {[
+                  [Calculator, "คำนวณเกรด", "/policies/academic"],
+                  [CalendarDays, "ดูปฏิทิน", "/calendar"],
+                  [CircleHelp, "เปิดคู่มือ", "/guide"],
+                ].map(([I, label, url]: any) => (
+                  <Link key={url} href={url}>
+                    <I />
+                    {label}
+                    <ChevronRight size={17} />
+                  </Link>
+                ))}
+              </div>
+            )}
             <div className="callout t4">
               <div>
                 <i>
@@ -611,29 +653,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               </div>
               <Link href="/feedback" className="btn">
                 {site.send}
-                <ArrowUpRight size={17} />
-              </Link>
-            </div>
-            <div className="callout t0">
-              <div>
-                <i>
-                  <Wind />
-                </i>
-                <div>
-                  <h3>คุณภาพอากาศบริเวณโรงเรียน</h3>
-                  <p>
-                    {pm
-                      ? "PM2.5 " +
-                        pm.value +
-                        " µg/m³ · อัปเดต " +
-                        pm.time.slice(11) +
-                        " น."
-                      : "ยังไม่มีข้อมูลล่าสุด"}
-                  </p>
-                </div>
-              </div>
-              <Link className="btn" href="/policies/pm25">
-                ดูคำแนะนำ
                 <ArrowUpRight size={17} />
               </Link>
             </div>
@@ -715,7 +734,9 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         </main>
       ) : (
         <main className={"wrap content " + (loginPage ? "auth-layout" : "")}>
-          {loginPage ? (
+          {isDoc ? (
+            <Information site={site} route={route} />
+          ) : loginPage ? (
             <div className="auth-card panel">
               {brand}
               <h1>เข้าสู่ระบบ</h1>
@@ -745,6 +766,14 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   <p>{current?.data.body || descriptions[route]}</p>
                 </div>
               )}
+              {current?.data.image && (
+                <img
+                  className="policy-cover"
+                  alt={heading}
+                  src={current.data.image}
+                />
+              )}
+              {route === "directory" && <Insignia site={site} />}
               {route === "calendar" && <Calendar rows={get("event")} />}
               {route === "policies" && policyGrid}
               {[
@@ -753,7 +782,12 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 "policies/portfolio-camp",
               ].includes(route) && <Browse {...{ route, rows, years }} />}
               {current?.id === "academic" && <Academic rows={rows} />}
-              {current?.id === "pm25" && <Air pm={pm} full />}
+              {current?.id === "pm25" && (
+                <div className="gridcards">
+                  <Weather weather={extra.weather} pm={pm} />
+                  <Air pm={pm} full />
+                </div>
+              )}
               {current?.id === "community" && (
                 <Community role={role} posts={extra.board || []} />
               )}
@@ -785,13 +819,11 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   </section>
                 </div>
               )}
-              {route === "pdpa" && (
-                <article className="panel privacy">
-                  <i>
-                    <ShieldCheck />
-                  </i>
-                  {site.privacy}
-                </article>
+              {route === "contact" && (
+                <>
+                  <Insignia site={site} />
+                  <Social rows={get("social")} />
+                </>
               )}
             </>
           )}
@@ -799,6 +831,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       )}
       <footer>
         <div className="wrap">
+          <Insignia site={site} />
           <div className="footer-grid">
             <div>
               {brand}
@@ -831,6 +864,9 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <a href={site.url}>
                 เว็บไซต์โรงเรียน <ExternalLink className="inline" size={14} />
               </a>
+              <Social rows={get("social")} />
+              <Link href="/guide">คู่มือการใช้งาน</Link>
+              <Link href="/terms">ข้อกำหนดการใช้งาน</Link>
               <Link href="/pdpa">{site.pdpaLabel}</Link>
             </div>
           </div>

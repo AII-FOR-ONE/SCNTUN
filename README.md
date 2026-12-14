@@ -8,7 +8,7 @@ Next.js App Router, TypeScript, Tailwind, Supabase Auth และ Cloudflare R2 
 2. ติดตั้งฐานใหม่โดยเปิด Supabase → SQL Editor → New query วางเนื้อหาทั้งไฟล์ [schema.sql](supabase/schema.sql) แล้วกด Run โปรเจกต์ที่ตั้งค่าในงานนี้ติดตั้งแล้ว ไฟล์รันซ้ำได้ แต่รายการตั้งต้นที่ลบไปจะถูกสร้างกลับ หากเปลี่ยนข้อมูลสำรองให้แก้ scripts/seed.mjs แล้วรัน `node scripts/seed.mjs` เพื่อสร้าง schema และ seed.json พร้อมกัน
 3. เปิด Google ใน Supabase Authentication → Providers กรอก Google client ID และ secret ในแดชบอร์ดของ Supabase ตั้ง Authorized redirect URI ที่ Google Cloud เป็น URL callback ของ Supabase ซึ่งลงท้ายด้วย /auth/v1/callback ใน Supabase URL Configuration ตั้ง Site URL เป็นโดเมนเว็บจริงและอนุญาต URL ของเว็บที่ลงท้ายด้วย /auth/callback และ /auth/callback?admin=1 สำหรับทั้ง localhost และ production ค่าตัวแปร Google ในเครื่องไม่ได้ตั้ง provider ให้โดยอัตโนมัติ
 4. เปิด R2 public access สำหรับไฟล์เผยแพร่ ใช้ `npm run r2` ด้วยคีย์ที่มีสิทธิ์แก้ bucket CORS และเขียน/ลบ object สคริปต์จะไม่เขียนทับไฟล์ตรวจสุขภาพที่มีอยู่ หากเป็น object-only key ให้ผู้ดูแลตั้ง CORS ใน Cloudflare ตาม scripts/setup-r2.mjs โดยตรง คีย์ของงานนี้ใช้กับ object ได้ และตั้ง CORS จาก Cloudflare API แล้ว เปลี่ยน r2.dev เป็น custom domain ก่อนเปิดใช้งานจริงในวงกว้าง
-5. เริ่มด้วย `npm run dev` หรือ `npm run build && npm start` เข้า /admin ด้วย Google ที่ระบุใน bootstrap_profile การโอนเจ้าของจะลดบทบาทเจ้าของเดิมลงเป็น student ในธุรกรรมเดียวกัน ผู้ดูแลต้องตรวจผังห้อง ทำเนียบ กำหนดการ และเนื้อหาตัวอย่างก่อนเผยแพร่ ตั้ง URL เกมจริงที่เมนู Roblox ภาพหน้าแรกเป็นภาพวาดจำลอง
+5. เริ่มด้วย `npm run dev` หรือ `npm run build && npm start` เข้า /admin ด้วย Google ที่ระบุใน bootstrap_profile การโอนเจ้าของจะลดบทบาทเจ้าของเดิมลงเป็น student ในธุรกรรมเดียวกัน เริ่มต้นด้วยหมวดวิชาและนโยบายโดยไม่มีข้อมูลบุคลากรหรือเอกสารสาธิต ตั้ง URL เกมจริงที่เมนู Roblox ภาพหน้าแรกเป็นภาพวาดจำลอง
 6. Import repo ไป Vercel และกำหนด environment ก่อน build แล้วตรวจ URL ที่อนุญาตใน Supabase อีกครั้ง ตารางเวลาใน vercel.json ทำงานบน production deployment เท่านั้น การ ping ไม่รับประกันนโยบายพักฐานข้อมูลของผู้ให้บริการ
 
 ## ทดสอบ
@@ -17,7 +17,7 @@ Next.js App Router, TypeScript, Tailwind, Supabase Auth และ Cloudflare R2 
 - `npm test` ตรวจบทบาท ตัวกรอง และรัน schema สองครั้งใน PGlite โดยจำลอง auth.users
 - `npm run smoke` หลังเปิด production server ที่ localhost:3000 ตั้ง CHROMIUM_PATH หาก Chromium อยู่ที่อื่น
 - `node scripts/ticket-check.mjs` ส่งเรื่องทดสอบที่มี UUID ไปยังเซิร์ฟเวอร์ในเครื่องและตรวจจากฐานจริงที่ตั้งค่าไว้ สคริปต์ลบเฉพาะเรื่องทดสอบของตัวเองเมื่อจบ
-- `node scripts/materials.mjs` สร้าง PDF ตัวอย่างใหม่บน Linux ที่มี Chromium และฟอนต์ Noto Sans Thai
+- สร้าง Worker ด้วย `npm ci --prefix scripts/edge` ตามด้วย `npm run build && node scripts/edge/build.mjs` แล้วใช้ `node scripts/edge/assets.mjs` อัปโหลดไฟล์สาธารณะไปยัง R2 เท่านั้น ใช้ไฟล์ scripts/edge/worker.mjs เป็นโมดูลของ Worker เปิด nodejs_compat ผูก bucket ชื่อ FILES และตั้งค่าคีย์ลับใน Cloudflare Secrets
 
 ## ข้อมูลส่วนบุคคล
 
@@ -28,3 +28,7 @@ RLS จำกัดการเขียนผ่าน backend ซึ่งต�
 ## เว็บต้นแบบเดิม
 
 ไฟล์และคู่มือของเว็บ Cloudflare Worker เดิมอยู่ใน [legacy](legacy/README.md) หากต้องการทดสอบรุ่นเดิม ให้รันคำสั่งจากภายในโฟลเดอร์นั้น ข้อมูลเดิมใน ntun_entries ไม่ถูกย้ายเข้าตารางใหม่โดยอัตโนมัติ
+
+## เครดิตภาพ
+
+ตรา สก. จาก [เว็บไซต์โรงเรียน](https://www.ntun.ac.th/_files/webconfig/10106510_0_20220323-150408.png) และภาพ [Prakiow.jpg](https://commons.wikimedia.org/wiki/File:Prakiow.jpg) โดย BunBn ใช้ตาม [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) โดยเก็บไฟล์ต้นฉบับและจัดกรอบด้วย CSS

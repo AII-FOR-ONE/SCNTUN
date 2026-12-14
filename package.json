@@ -7,7 +7,9 @@
     "start": "next start",
     "test": "node --experimental-strip-types scripts/roles.mjs && node scripts/check.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "r2": "node scripts/setup-r2.mjs"
+    "r2": "node scripts/setup-r2.mjs",
+    "prebuild": "node scripts/pdf-assets.mjs",
+    "predev": "node scripts/pdf-assets.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
@@ -22,6 +24,7 @@
     "https-proxy-agent": "^9.1.0",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
+    "pdfjs-dist": "^5.4.624",
     "postcss": "^8.5.35",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

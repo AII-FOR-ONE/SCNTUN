@@ -1,4 +1,5 @@
-import { db, air, identity } from "../server";
+import { db, identity } from "../server";
+import { conditions } from "../weather";
 import { can, Data, Row } from "../model";
 import seed from "../seed.json";
 import Portal from "../portal";
@@ -32,6 +33,8 @@ export default async function Page({
       "feedback",
       "contact",
       "pdpa",
+      "guide",
+      "terms",
       ...seed.filter((r) => r.kind === "policy").map((r) => "policies/" + r.id),
     ].includes(route)
   )
@@ -40,10 +43,12 @@ export default async function Page({
     years = [2569],
     ready = false;
   const extra: Data = {};
-  const [user, pm] = await Promise.all([
+  const [user, sky] = await Promise.all([
     identity(),
-    !route || route === "policies/pm25" ? air() : null,
+    !route || route === "policies/pm25" ? conditions() : null,
   ]);
+  const pm = sky?.pm ?? null;
+  extra.weather = sky?.weather ?? null;
   const role = user?.role || "guest";
   try {
     const client = db();

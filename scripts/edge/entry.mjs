@@ -1,0 +1,119 @@
+import { shell } from "./shell.mjs";
+import { scope, db } from "./server";
+import { POST as manage } from "../../app/api/manage/route";
+import { POST as sign } from "../../app/api/upload/presign/route";
+import page from "../../app/[[...path]]/page";
+const routes = [
+  "/",
+  "/calendar",
+  "/announcements",
+  "/admin",
+  "/directory",
+  "/contact",
+  "/feedback",
+  "/pdpa",
+  "/guide",
+  "/terms",
+  "/policies",
+  "/policies/community",
+  "/policies/school-map",
+  "/policies/academic",
+  "/policies/portfolio-camp",
+  "/policies/pm25",
+  "/auth/callback",
+];
+const headers = {
+  "cache-control": "private,no-store",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "content-security-policy":
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; script-src 'self'",
+  "x-robots-tag": "noindex, nofollow",
+};
+const prefix = "scntun-site/" + release + "/";
+async function handle(req, env) {
+  const path = new URL(req.url).pathname.replace(/\/$/, "") || "/";
+  if (req.method === "POST") {
+    if (
+      req.headers.has("origin") &&
+      req.headers.get("origin") !== new URL(req.url).origin
+    )
+      return new Response(null, { status: 403 });
+    if (path === "/api/upload/presign") return sign(req);
+    if (path === "/api/manage") {
+      const copy = new Request(req);
+      copy.headers.set(
+        "x-vercel-forwarded-for",
+        req.headers.get("cf-connecting-ip") || "unknown",
+      );
+      return manage(copy);
+    }
+  }
+  if (!["GET", "HEAD"].includes(req.method))
+    return new Response(null, { status: 405 });
+  if (path === "/api/cron/keep-alive") {
+    const { error } = await db().from("years").select("year").limit(1);
+    return Response.json(
+      { ok: !error },
+      { status: error ? 503 : 200, headers },
+    );
+  }
+  if (path === "/api/page") {
+    const route = (req.headers.get("x-route") || "/").replace(/\/$/, "") || "/";
+    if (!routes.includes(route)) return new Response(null, { status: 404 });
+    const props = await page({
+      params: Promise.resolve({ path: route.slice(1).split("/") }),
+    });
+    return Response.json(props, { headers });
+  }
+  if (routes.includes(path)) {
+    return new Response(
+      '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สภานักเรียน SCNTUN</title><link rel="stylesheet" href="/app.css?v=' +
+        release +
+        '"><script type="module" src="/app.js?v=' +
+        release +
+        '"></script></head><body style="font-family:Anuphan,sans-serif">' +
+        shell +
+        "</body></html>",
+      { headers: { ...headers, "content-type": "text/html;charset=utf-8" } },
+    );
+  }
+  if (
+    [
+      "/app.css",
+      "/app.js",
+      "/school.png",
+      "/pdf.min.mjs",
+      "/pdf.worker.min.mjs",
+      "/school-crest.png",
+      "/phra-kiao.jpg",
+    ].includes(path) ||
+    /^\/_next\/static\/media\/[\w.-]+\.woff2$/.test(path)
+  ) {
+    const file = await env.FILES.get(prefix + path.slice(1));
+    if (file) {
+      const h = new Headers({
+        "cache-control": "public,max-age=3600",
+        "x-content-type-options": "nosniff",
+      });
+      file.writeHttpMetadata(h);
+      h.set("etag", file.httpEtag);
+      return new Response(req.method === "HEAD" ? null : file.body, {
+        headers: h,
+      });
+    }
+  }
+  return new Response("ไม่พบหน้านี้", { status: 404 });
+}
+export default {
+  async fetch(req, env) {
+    try {
+      return await scope.run(req, () => handle(req, env));
+    } catch {
+      return new Response("Service unavailable", { status: 503, headers });
+    }
+  },
+  async scheduled() {
+    await db().from("years").select("year").limit(1).throwOnError();
+  },
+};

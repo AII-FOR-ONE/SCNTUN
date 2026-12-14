@@ -1,10 +1,34 @@
 "use client";
-import { useState } from "react";
-import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
+import { useState, useEffect } from "react";
+import {
+  Row,
+  Data,
+  roles,
+  copyLabels,
+  fields,
+  editors,
+  can,
+  required,
+  statuses,
+} from "./model";
 import { api, login } from "./client";
+import docs from "./docs.json";
 import { Plan } from "./tools";
 const labels: Data = {
   ...copyLabels,
+  hero: "หัวข้อบนภาพปก",
+  webTitle: "ชื่อเว็บไซต์บนแท็บ",
+  subtitle: "ข้อความใต้โลโก้",
+  crest: "ตรา สก.",
+  crown: "พระเกี้ยว",
+  terms: "ข้อกำหนดการใช้งาน",
+  guide: "คู่มือการใช้งาน",
+  sheetId: "ชีทที่ใช้กับข้อนี้",
+  more: "PDF เพิ่มเติม เรียงตามลำดับการอ่าน",
+  order: "ลำดับแสดงผล ใส่ 1 สำหรับหัวหน้าทำเนียบ",
+  zoom: "ขยายภาพจากด้านบน 1 ถึง 1.8 เท่า",
+  position: "ตำแหน่ง",
+  benefits: "รายการบริการ แยกบรรทัดละข้อ",
   title: "หัวข้อ / ชื่อ",
   name: "ชื่อย่อ",
   school: "โรงเรียน",
@@ -88,7 +112,11 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
         ).ok
       )
         throw Error();
-      D((prev) => ({ ...prev, [key]: url }));
+      D((prev) => ({
+        ...prev,
+        [key]:
+          key === "more" ? [prev.more, url].filter(Boolean).join("\n") : url,
+      }));
     } catch {
       alert("อัปโหลดไม่ได้ ตรวจชนิดไฟล์ ขนาดไม่เกิน 100 MB และ CORS ของ R2");
     } finally {
@@ -119,7 +147,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
             }
             onClick={() => {
               I(r.id);
-              D(k === "site" ? { ...copyLabels, ...r.data } : r.data);
+              D(k === "site" ? { ...copyLabels, ...docs, ...r.data } : r.data);
             }}
           >
             {r.data.title} {r.data.year}
@@ -143,6 +171,28 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
           }}
         >
           <fieldset disabled={busy}>
+            {k === "site" && (
+              <p>
+                เปลี่ยนภาพหรือใส่ลิงก์ HTTPS ได้โดยตรง
+                ในคู่มือและนโยบายให้พิมพ์หัวข้อแล้วขึ้นบรรทัดใหม่เพื่อเขียนเนื้อหา
+                เว้นหนึ่งบรรทัดเมื่อเริ่มหัวข้อถัดไป
+              </p>
+            )}
+            {k === "sheet" && (
+              <p>
+                อัปโหลดไฟล์แรกในช่องลิงก์ เพิ่ม PDF ต่อท้ายได้ทีละไฟล์
+                บันทึกแล้วไปที่ข้อสอบเพื่อเลือกชีทนี้
+              </p>
+            )}
+            {k === "quiz" && (
+              <p>แต่ละรายการคือหนึ่งคำถาม เลือกชีทเดียวกันเพื่อรวมข้อสอบไว้ท้ายบท</p>
+            )}
+            {["person", "house"].includes(k) && (
+              <p>
+                ใช้ไฟล์ PNG พื้นหลังโปร่งใสที่ได้รับอนุญาต จัดใบหน้าอยู่กึ่งกลางด้านบน
+                ภาพส่วนล่างจะค่อย ๆ จางลง
+              </p>
+            )}
             {k === "portfolio" && (
               <p>ไฟล์ R2 เป็นสาธารณะทันที ตรวจเอกสารและยืนยันทั้งสองข้อก่อนเลือกไฟล์</p>
             )}
@@ -150,23 +200,11 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               const set = (v: any) => D({ ...d, [f]: v });
               const props = {
                 value: d[f] ?? "",
-                required:
-                  ![
-                    "logo",
-                    "certified",
-                    "start",
-                    "image",
-                    "url",
-                    "body",
-                  ].includes(f) ||
-                  (k === "plan" && f === "image") ||
-                  (["camp", "game", "sheet", "portfolio"].includes(k) &&
-                    f === "url") ||
-                  (k === "quiz" && f === "body"),
+                required: required(k, f),
                 onChange: (e: any) => set(e.target.value),
               };
               const file =
-                ["image", "logo"].includes(f) ||
+                ["image", "logo", "crest", "crown", "more"].includes(f) ||
                 (f === "url" && ["sheet", "portfolio"].includes(k));
               if (["certified", "consent", "redacted"].includes(f))
                 return (
@@ -183,8 +221,25 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               return (
                 <div key={f}>
                   <label>
-                    {labels[f]}
-                    {options[f] ? (
+                    {k === "site" && f === "body"
+                      ? "สโลแกน"
+                      : k === "site" && f === "image"
+                        ? "ภาพปกหน้าแรก"
+                        : k === "site" && f === "title"
+                          ? "ชื่อสภา"
+                          : labels[f]}
+                    {f === "sheetId" ? (
+                      <select {...props}>
+                        <option value="">เลือกชีทเรียน</option>
+                        {rows
+                          .filter((r) => r.kind === "sheet")
+                          .map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.data.title} · {r.data.grade}
+                            </option>
+                          ))}
+                      </select>
+                    ) : options[f] ? (
                       <select {...props}>
                         <option value="">เลือก</option>
                         {options[f].map((o: string) => (
@@ -195,6 +250,10 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                         "body",
                         "choices",
                         "privacy",
+                        "terms",
+                        "guide",
+                        "more",
+                        "benefits",
                         "contact",
                         "explain",
                       ].includes(f) ? (
@@ -213,13 +272,35 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       />
                     )}
                   </label>
+                  {file && d[f] && !["url", "more"].includes(f) && (
+                    <div
+                      className={
+                        ["person", "house"].includes(k)
+                          ? "portrait portrait-preview"
+                          : "media-preview"
+                      }
+                    >
+                      <div className="portrait-frame">
+                        <img
+                          src={d[f]}
+                          alt="ตัวอย่างก่อนบันทึก"
+                          style={{
+                            transform:
+                              "scale(" +
+                              Math.min(1.8, Math.max(1, Number(d.zoom || 1))) +
+                              ")",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {file && (
                     <input
                       type="file"
                       aria-label={"อัปโหลด" + labels[f]}
                       disabled={k === "portfolio" && !(d.consent && d.redacted)}
                       accept={
-                        f === "url"
+                        ["url", "more"].includes(f)
                           ? "application/pdf"
                           : "image/png,image/jpeg,image/webp"
                       }
@@ -288,6 +369,10 @@ export default function Admin({
   const available = Object.keys(editors).filter((key) => can(role, key));
   const [k, K] = useState(available[0]),
     [copied, C] = useState(false);
+  useEffect(() => {
+    const key = location.hash.slice(1);
+    if (available.includes(key)) K(key);
+  }, [role]);
   if (extra.sql)
     return (
       <section className="panel">
@@ -361,7 +446,10 @@ export default function Admin({
           <button
             className={k === key ? "active" : ""}
             key={key}
-            onClick={() => K(key)}
+            onClick={() => {
+              K(key);
+              history.replaceState(null, "", "#" + key);
+            }}
           >
             {editors[key]}
           </button>
@@ -437,12 +525,12 @@ export default function Admin({
                         }}
                       >
                         <select name="status" defaultValue={item.status}>
-                          <option>รับเรื่องแล้ว</option>
-                          <option>กำลังดำเนินการ</option>
-                          <option>เสร็จสิ้น</option>
+                          {statuses.map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
                         </select>
                         <textarea name="reply" defaultValue={item.reply} />
-                        <button className="btn">ตอบกลับ</button>
+                        <button className="btn">บันทึกสถานะและคำตอบ</button>
                       </form>
                     )
                   ) : (

@@ -1,7 +1,8 @@
 import { db, identity, digest } from "../../server";
 import {
   can,
-  copyLabels,
+  statuses,
+  required,
   fields,
   clean,
   boards,
@@ -30,11 +31,7 @@ function valid(k: string, d: Data) {
     }
     if (["x", "y"].includes(f)) continue;
     if (value != null && typeof value !== "string") return false;
-    const optional =
-      Object.hasOwn(copyLabels, f) ||
-      ["logo", "start", "body", "image", "url"].includes(f) ||
-      (f === "end" && k === "site");
-    if (!optional && !value?.trim()) return false;
+    if (required(k, f) && !value?.trim()) return false;
     if (
       ["start", "date", "end"].includes(f) &&
       value &&
@@ -56,18 +53,33 @@ function valid(k: string, d: Data) {
     (k === "quiz" && !d.body)
   )
     return false;
-  for (const key of ["url", "image", "logo"])
+  for (const key of ["url", "image", "logo", "crest", "crown"])
     if (d[key] && !/^(https:\/\/[^\s]+|\/(?![\/\\])[^\s]*)$/.test(d[key]))
       return false;
   if (k === "portfolio" && !(d.consent === true && d.redacted === true))
     return false;
+  if (["sheet", "portfolio"].includes(k)) {
+    const urls = [
+      d.url,
+      ...(d.more || "")
+        .split("\n")
+        .map((v: string) => v.trim())
+        .filter(Boolean),
+    ];
+    if (
+      urls.some(
+        (url) =>
+          !url.startsWith(process.env.R2_PUBLIC_URL + "/" + k + "/") ||
+          !url.endsWith(".pdf") ||
+          url.includes(".."),
+      )
+    )
+      return false;
+  }
+  if (k === "social" && !/^https:\/\//.test(d.url)) return false;
   if (
-    ["sheet", "portfolio"].includes(k) &&
-    (!d.url?.endsWith(".pdf") ||
-      !(
-        d.url.startsWith(process.env.R2_PUBLIC_URL + "/") ||
-        ["/math.pdf", "/portfolio.pdf"].includes(d.url)
-      ))
+    (d.zoom && !(+d.zoom >= 1 && +d.zoom <= 1.8)) ||
+    (d.order && !(+d.order > 0))
   )
     return false;
   if (k === "pin" && ![d.x, d.y].every((v) => v !== "" && +v >= 0 && +v <= 100))
@@ -129,13 +141,12 @@ export async function POST(req: Request) {
               { length: 4 },
               () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
             ).join("");
-          const { error } = await client
-            .from("tickets")
-            .insert({
-              digest: digest(key),
-              body: d.body,
-              submitter_id: person?.id ?? null,
-            });
+          const { error } = await client.from("tickets").insert({
+            digest: digest(key),
+            status: statuses[0],
+            body: d.body,
+            submitter_id: person?.id ?? null,
+          });
           if (!error) return done({ code: key });
           if (error.code !== "23505") throw error;
         }
@@ -183,6 +194,12 @@ export async function POST(req: Request) {
           .throwOnError();
       else return bad();
     } else if (k === "tickets" && actor.role !== "advisor") {
+      if (
+        !statuses.includes(d.status) ||
+        typeof d.reply !== "string" ||
+        d.reply.length > 5000
+      )
+        return bad();
       await client
         .from(k)
         .update({ reply: d.reply, status: d.status })
@@ -190,6 +207,26 @@ export async function POST(req: Request) {
         .throwOnError();
     } else if (Object.hasOwn(fields, k)) {
       const table = client.from("content");
+      if (k === "quiz" && op !== "delete") {
+        const { data: sheet } = await client
+          .from("content")
+          .select("id")
+          .eq("kind", "sheet")
+          .eq("id", d.sheetId)
+          .maybeSingle()
+          .throwOnError();
+        if (!sheet) return bad("เลือกชีทที่มีอยู่ก่อนเพิ่มข้อสอบ");
+      }
+      if (k === "sheet" && op === "delete") {
+        const { data: questions } = await client
+          .from("content")
+          .select("id")
+          .eq("kind", "quiz")
+          .contains("data", { sheetId: id })
+          .limit(1)
+          .throwOnError();
+        if (questions.length) return bad("กรุณาย้ายหรือลบข้อสอบที่ผูกกับชีทนี้ก่อน");
+      }
       if (op === "delete" && !["site", "policy"].includes(k))
         await table.delete().eq("kind", k).eq("id", id).throwOnError();
       else if (valid(k, d)) {
