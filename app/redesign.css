@@ -350,6 +350,7 @@ footer a:hover { color: var(--accent); }
   to { transform: translate3d(-18px,16px,0) rotate(7deg); }
 }
 @media (max-width: 1080px) {
+  .shortcuts, .policies { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nav.wrap { flex-wrap: wrap; gap: 8px 14px; }
   .nav nav {
     display: flex !important;
