@@ -74,23 +74,24 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     try {
       const res = await fetch("/api/upload/presign", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: k, size: file.size, type: file.type }),
       });
-      if (!res.ok) throw Error();
+      if (!res.ok) {
+        const detail = await res.json().catch(() => ({}));
+        throw Error(detail.error || `ขอสิทธิ์อัปโหลดไม่สำเร็จ (HTTP ${res.status})`);
+      }
       const { signed, url } = await res.json();
-      if (
-        !(
-          await fetch(signed, {
-            method: "PUT",
-            headers: { "Content-Type": file.type },
-            body: file,
-          })
-        ).ok
-      )
-        throw Error();
+      const uploaded = await fetch(signed, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!uploaded.ok)
+        throw Error(`R2 ปฏิเสธไฟล์ (HTTP ${uploaded.status}) กรุณาตรวจ Bucket และลิงก์อัปโหลด`);
       D((prev) => ({ ...prev, [key]: url }));
-    } catch {
-      alert("อัปโหลดไม่ได้ ตรวจชนิดไฟล์ ขนาดไม่เกิน 100 MB และ CORS ของ R2");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "อัปโหลดไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       B(false);
     }
