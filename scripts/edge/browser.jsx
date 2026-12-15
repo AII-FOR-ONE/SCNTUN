@@ -135,11 +135,22 @@ async function load(force = false) {
   }
 }
 
-function navigate(y = 0) {
+function navigate(y) {
+  // WebKit dispatches popstate after moving to the fragment in this document.
+  // Preserve an explicit history position, otherwise anchor to the news hub.
+  if (
+    y == null &&
+    path() === "/" &&
+    location.hash === "#hub" &&
+    current?.route === ""
+  ) {
+    document.getElementById("hub")?.scrollIntoView({ behavior: "instant" });
+    return;
+  }
   view++;
   current = undefined;
   void load();
-  window.scrollTo({ top: y, behavior: "instant" });
+  window.scrollTo({ top: y ?? 0, behavior: "instant" });
 }
 async function start() {
   if (path() === "/auth/callback") {
@@ -177,7 +188,10 @@ async function start() {
   await load();
   clearTimeout(initial);
   // Collapse the spinner before measuring the anchor, including on mobile Safari.
-  const hub = path() === "/" && location.hash === "#hub" && document.getElementById("hub");
+  const hub =
+    path() === "/" &&
+    location.hash === "#hub" &&
+    document.getElementById("hub");
   if (hub && indicator) indicator.style.transition = "none";
   document.body.style.removeProperty("--pull");
   if (hub) hub.scrollIntoView({ behavior: "instant" });
@@ -213,7 +227,7 @@ async function start() {
     }
     navigate();
   });
-  window.addEventListener("popstate", (e) => navigate(e.state?.y || 0));
+  window.addEventListener("popstate", (e) => navigate(e.state?.y));
 }
 start().catch(() => {
   if (notice) {

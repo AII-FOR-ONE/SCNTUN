@@ -45,6 +45,11 @@ if(process.argv.includes("--webkit")){
       await page.locator("#hub .story").first().waitFor();
       await page.locator("#hub .calendar-layout").waitFor();
       await page.locator("#hub .contact-pair textarea").waitFor();
+      await page.reload({waitUntil:"networkidle"});
+      await page.waitForFunction(()=>Math.abs(document.querySelector("#hub")?.getBoundingClientRect().y)<2);
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await page.locator('a[href="#hub"]').click();
+      await page.waitForFunction(()=>Math.abs(document.querySelector("#hub").getBoundingClientRect().y)<2);
     }
     if(route.endsWith("community")){
       await page.getByRole("button",{name:"โพล",exact:true}).click();

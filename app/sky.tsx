@@ -31,7 +31,10 @@ export function toggleSky(
   html.classList.add("changing-sky");
   const finish = () => html.classList.remove("changing-sky");
   if (document.startViewTransition) {
-    document.startViewTransition(commit).finished.then(finish, finish);
+    const transition = document.startViewTransition(commit);
+    // Rotation can skip the animation while the theme change still succeeds.
+    transition.ready.catch(() => {});
+    transition.finished.then(finish, finish);
   } else {
     commit();
     finish();
