@@ -1,0 +1,213 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  GraduationCap,
+  ZoomIn,
+  ZoomOut,
+  X,
+} from "lucide-react";
+import type {
+  PDFDocumentProxy,
+  PDFDocumentLoadingTask,
+  RenderTask,
+} from "pdfjs-dist";
+import { Row } from "./model";
+export function Reader({
+  sheet,
+  questions,
+  close,
+  children,
+}: {
+  sheet: Row;
+  questions: number;
+  close: () => void;
+  children: React.ReactNode;
+}) {
+  const files = [sheet.data.url, ...(sheet.data.more || "").split("\n")]
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const [index, change] = useState(0),
+    [page, go] = useState(1),
+    [doc, load] = useState<PDFDocumentProxy>(),
+    [error, fail] = useState(false),
+    [ready, done] = useState(false),
+    [zoom, Z] = useState(1),
+    [testing, start] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    section = useRef<HTMLElement>(null);
+  const url = files[index];
+  useEffect(() => {
+    let cancelled = false,
+      task: PDFDocumentLoadingTask | undefined;
+    load(undefined);
+    fail(false);
+    done(false);
+    async function read() {
+      try {
+        const source = "/pdf.min.mjs";
+        const pdf = await import(/* webpackIgnore: true */ source);
+        if (cancelled) return;
+        pdf.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        task = pdf.getDocument({
+          url,
+          isEvalSupported: false,
+          disableAutoFetch: true,
+          disableStream: true,
+        });
+        const file = await task!.promise;
+        if (!cancelled) load(file);
+      } catch {
+        if (!cancelled) fail(true);
+      }
+    }
+    read();
+    return () => {
+      cancelled = true;
+      task?.destroy().catch(() => {});
+    };
+  }, [url, index]);
+  useEffect(() => {
+    let cancelled = false,
+      task: RenderTask | undefined;
+    done(false);
+    async function draw() {
+      if (!doc || !canvas.current) return;
+      try {
+        const pdfPage = await doc.getPage(page);
+        if (cancelled) return;
+        const c = canvas.current!,
+          base = pdfPage.getViewport({ scale: 1 });
+        const viewport = pdfPage.getViewport({
+          scale: Math.min(1800 / base.width, 2400 / base.height),
+        });
+        c.width = viewport.width;
+        c.height = viewport.height;
+        task = pdfPage.render({ canvas: c, viewport });
+        await task.promise;
+        if (!cancelled) done(true);
+      } catch {
+        if (!cancelled) fail(true);
+      }
+    }
+    draw();
+    return () => {
+      cancelled = true;
+      task?.cancel();
+    };
+  }, [page, doc, testing]);
+  useEffect(() => {
+    section.current?.scrollIntoView({ block: "start" });
+  }, [index, page, testing]);
+  const last = page === doc?.numPages || error;
+  function shift(n: number) {
+    load(undefined);
+    done(false);
+    fail(false);
+    go(1);
+    change(index + n);
+    Z(1);
+  }
+  return (
+    <section ref={section} className="reader panel">
+      <div className="between">
+        <div>
+          <small>
+            เอกสาร {index + 1} / {files.length}
+          </small>
+          <h3>{sheet.data.title}</h3>
+        </div>
+        <button className="icon-action" aria-label="ปิดเอกสาร" onClick={close}>
+          <X />
+        </button>
+      </div>
+      {testing ? (
+        <>
+          <button className="more" onClick={() => start(false)}>
+            กลับไปทบทวนชีท
+          </button>
+          {children}
+        </>
+      ) : (
+        <>
+          <div className="between reader-controls">
+            <a href={url} target="_blank" rel="noreferrer">
+              เปิดไฟล์ PDF <ExternalLink size={15} />
+            </a>
+            <div>
+              <button
+                aria-label="ย่อ"
+                disabled={zoom <= 1}
+                onClick={() => Z(zoom - 0.5)}
+              >
+                <ZoomOut />
+              </button>
+              <button
+                aria-label="ขยาย"
+                disabled={zoom >= 3}
+                onClick={() => Z(zoom + 0.5)}
+              >
+                <ZoomIn />
+              </button>
+            </div>
+          </div>
+          <div className="paper" aria-busy={!ready && !error}>
+            {error ? (
+              <p>แสดงเอกสารในหน้านี้ไม่ได้ โปรดเปิดไฟล์ PDF ด้านบน</p>
+            ) : (
+              <>
+                {!ready && <p role="status">กำลังเปิดเอกสาร…</p>}
+                <canvas
+                  ref={canvas}
+                  aria-label={"หน้า " + page}
+                  style={{
+                    width: zoom * 100 + "%",
+                    visibility: ready ? "visible" : "hidden",
+                  }}
+                />
+              </>
+            )}
+          </div>
+          <div className="between reader-controls">
+            <button
+              disabled={index === 0 && page === 1}
+              onClick={() => (page > 1 ? go(page - 1) : shift(-1))}
+            >
+              <ChevronLeft />
+              {page === 1 ? "ไฟล์ก่อนหน้า" : "ก่อนหน้า"}
+            </button>
+            {doc && (
+              <b>
+                หน้า {page} / {doc.numPages}
+              </b>
+            )}
+            {!last ? (
+              <button disabled={!ready} onClick={() => go(page + 1)}>
+                ถัดไป
+                <ChevronRight />
+              </button>
+            ) : index < files.length - 1 ? (
+              <button disabled={!ready && !error} onClick={() => shift(1)}>
+                ไฟล์ถัดไป
+                <ChevronRight />
+              </button>
+            ) : (
+              <button onClick={close}>ปิดชีท</button>
+            )}
+          </div>
+          {(ready || error) &&
+            last &&
+            index === files.length - 1 &&
+            questions > 0 && (
+              <button className="btn start-quiz" onClick={() => start(true)}>
+                <GraduationCap />
+                อ่านจบแล้ว ลองทำแบบทดสอบ {questions} ข้อ
+              </button>
+            )}
+        </>
+      )}
+    </section>
+  );
+}

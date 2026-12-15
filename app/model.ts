@@ -12,7 +12,8 @@ export const roles = [
 ];
 export const editors: Record<string, string> = {
   site: "ตั้งค่าเว็บไซต์",
-  policy: "นโยบาย",
+  social: "ช่องทางติดต่อ",
+  policy: "บริการนักเรียน",
   news: "ประกาศ",
   event: "ปฏิทิน",
   person: "บุคลากร",
@@ -35,14 +36,14 @@ export const copyLabels: Record<string, string> = {
   announcementsLabel: "ข่าวสาร",
   calendarLabel: "ปฏิทิน",
   directoryLabel: "ทำเนียบ",
-  policiesLabel: "นโยบาย",
+  policiesLabel: "บริการนักเรียน",
   contactLabel: "ติดต่อเรา",
   feedbackLabel: "กล่องรับฟังความคิดเห็น",
   pdpaLabel: "นโยบายความเป็นส่วนตัว",
   noticeTitle: "ประกาศจากสภา",
   quickTitle: "เมนูลัด",
-  policyTitle: "5 นโยบายของเรา",
-  explore: "สำรวจนโยบาย",
+  policyTitle: "บริการสำหรับนักเรียน",
+  explore: "ดูบริการทั้งหมด",
   send: "ส่งความคิดเห็น",
   shortcut0: "คลังวิชาการ",
   shortcut1: "ปฏิทินกิจกรรม",
@@ -51,16 +52,17 @@ export const copyLabels: Record<string, string> = {
 };
 export const fields: Record<string, string> = {
   site:
-    "title name school body image logo color theme start end contact url privacy " +
+    "title name school body image logo color theme start end contact url privacy hero webTitle subtitle crest crown terms guide " +
     Object.keys(copyLabels).join(" "),
-  policy: "title body image",
-  news: "title date tag body image url",
+  policy: "title body image benefits",
+  social: "title url body image",
+  news: "title date tag body image url pinned",
   event: "title date end tag body url",
-  person: "title tag dep year body image",
-  house: "title dep year body image",
+  person: "title position tag dep year room order zoom body image",
+  house: "title position dep year room houseOrder order zoom body image",
   subject: "title",
-  sheet: "title subject grade url certified",
-  quiz: "title body choices answer explain",
+  sheet: "title subject grade url more certified",
+  quiz: "sheetId title body choices answer explain",
   portfolio: "title track faculty url consent redacted",
   camp: "title date tag body image url",
   plan: "title building floor image",
@@ -73,7 +75,7 @@ export function can(role: string, k: string) {
     (role === "president" && !["profiles", "activity_logs"].includes(k)) ||
     (
       {
-        pr_admin: ["site", "news", "event"],
+        pr_admin: ["site", "news", "event", "social"],
         activity_admin: ["camp", "house"],
         academic_admin: ["sheet", "portfolio", "quiz", "subject"],
         board_mod: ["posts"],
@@ -85,14 +87,43 @@ export function can(role: string, k: string) {
 export function today() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
 }
-export const boards = ["ของหาย", "พบของ", "แข่งวิชาการ", "อีสปอร์ต", "กลุ่มติว"];
+export const boards = ["ของหาย", "พบของ", "แข่งวิชาการ", "อีสปอร์ต", "กลุ่มติว","คอมพิวเตอร์","คณิตศาสตร์","วิทยาศาสตร์","กีฬา","ดนตรีและศิลปะ","จิตอาสา","ชมรม","แลกเปลี่ยนหนังสือ","ถามเพื่อน","โพล"];
 export function clean(s: string) {
   const v = s
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[๐-๙]/g, (c) => String(c.charCodeAt(0) - 3664))
     .replace(/[^a-z0-9ก-๙@]/g, "");
-  return !/fuck|shit|bitch|asshole|ควย|เหี้ย|เย็ด|สัส|หี|แม่ง|ไอ้สัตว์|ไลน์|ไลน|lineid|line|แอด|เบอร์|โทร|@|https?|www|instagram|facebook|ไอจี|ติดต่อ|discord|\d{7}|ศูนย์[หนึ่งสองสามสี่ห้าหกเจ็ดแปดเก้า]/.test(
+  return !/fuck|shit|bitch|asshole|ควย|เหี้ย|เย็ด|สัส|หี|แม่ง|ไอ้สัตว์|ไลน์|ไลน|lineid|line|แอด|เบอร์|โทร(?!ศัพท์)|@|https?|www|instagram|facebook|ไอจี|ติดต่อ|discord|\d{7}|ศูนย์[หนึ่งสองสามสี่ห้าหกเจ็ดแปดเก้า]/.test(
     v,
+  );
+}
+
+export const statuses = ["รอสภาตรวจสอบ", "รับเรื่องแล้ว", "กำลังดำเนินการ", "เสร็จสิ้น"];
+export function required(k: string, f: string) {
+  if (f === "end") return k === "event";
+  if (f === "image") return k === "plan";
+  if (f === "body") return k === "quiz";
+  if (f === "url")
+    return ["camp", "sheet", "portfolio", "social"].includes(k);
+  return (
+    !Object.hasOwn(copyLabels, f) &&
+    ![
+      "logo",
+      "start",
+      "zoom",
+      "order",
+      "room",
+      "houseOrder",
+      "certified",
+      "pinned",
+      "benefits",
+      "more",
+      "crest",
+      "crown",
+      "hero",
+      "webTitle",
+      "subtitle",
+    ].includes(f)
   );
 }

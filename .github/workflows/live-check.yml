@@ -1,0 +1,34 @@
+name: Verify deployed council portal
+on:
+  push:
+    branches: [feat/formal-portal]
+    paths:
+      - ".github/workflows/live-check.yml"
+      - "scripts/live-check.mjs"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TEST_URL: https://scntun.ferbilaygarlamer.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/live-check.mjs
+      - run: |
+          npx playwright install chromium --with-deps
+          echo "CHROMIUM_PATH=$(node -p 'require("playwright").chromium.executablePath()')" >> "$GITHUB_ENV"
+      - run: npm run smoke
+      - run: node scripts/edge/navigation-check.mjs
+      - name: Check mobile WebKit
+        run: |
+          npx playwright install webkit --with-deps
+          node scripts/live-check.mjs --webkit

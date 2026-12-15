@@ -1,0 +1,30 @@
+name: Verify portal
+on:
+  push:
+    branches: [feat/formal-portal]
+    paths-ignore: ["README.md", ".github/workflows/live-check.yml", "scripts/live-check.mjs", ".github/workflows/verify-portal.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: public-test-key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm ci --prefix scripts/edge
+      - run: npx tsc --noEmit && npm test && npm run build
+      - run: touch .env.local && node scripts/edge/build.mjs
+      - run: |
+          npx playwright install chromium --with-deps
+          export CHROMIUM_PATH=$(node -p 'require("playwright").chromium.executablePath()')
+          node scripts/edge/check.mjs
+          node scripts/edge/navigation-check.mjs
+          node scripts/edge/callback-check.mjs

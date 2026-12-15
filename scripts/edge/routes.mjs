@@ -1,0 +1,18 @@
+export const routes = [
+  "/",
+  "/calendar",
+  "/announcements",
+  "/admin",
+  "/directory",
+  "/contact",
+  "/feedback",
+  "/pdpa",
+  "/guide",
+  "/terms",
+  "/policies",
+  "/policies/community",
+  "/policies/school-map",
+  "/policies/academic",
+  "/policies/portfolio-camp",
+  "/policies/pm25",
+];

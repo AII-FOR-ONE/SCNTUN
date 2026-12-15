@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
   args: ["--no-sandbox"],
+  proxy:
+    process.env.TEST_URL?.startsWith("https:") && process.env.HTTPS_PROXY
+      ? { server: process.env.HTTPS_PROXY }
+      : undefined,
 });
 const page = await browser.newPage({
-  baseURL: "http://localhost:3000",
+  baseURL: process.env.TEST_URL || "http://localhost:3000",
   viewport: { width: 1440, height: 980 },
 });
 const errors = [];
@@ -25,36 +29,69 @@ try {
     "feedback",
     "contact",
     "pdpa",
+    "guide",
+    "terms",
     "admin",
   ]) {
     const res = await page.goto("/" + path, { waitUntil: "networkidle" });
     assert.equal(res.status(), 200);
     console.log(path, await page.locator("h1").innerText());
     if (!path) await page.screenshot({ path: "/tmp/desktop.png" });
-    if (path.endsWith("academic")) {
-      await page.getByText("แบบทดสอบท้ายบท", { exact: true }).click();
-      await page.getByRole("button", { name: "4", exact: true }).click();
-      await page.getByText("went", { exact: true }).click();
-      assert.match(await page.locator("main").innerText(), /2 \/ 2/);
-      const [card] = await Promise.all([
-        page.waitForEvent("download"),
-        page.getByText("ดาวน์โหลด IG Story").click(),
-      ]);
-      const file = await import("node:fs/promises").then(async (m) =>
-        m.readFile(await card.path()),
-      );
-      assert.equal(file.readUInt32BE(16), 1080);
-      assert.equal(file.readUInt32BE(20), 1920);
-      await page.getByText("คลังชีทและข้อสอบ").click();
-      await page.getByText("อ่าน PDF").click();
-      await page.locator("iframe").waitFor();
+    assert.equal(await page.locator('a[href^="/festival"]').count(), 0);
+    if (path === "calendar") {
+      const days = page.locator(".month button");
+      assert.ok((await days.count()) >= 28);
+      await page.getByLabel("เดือนถัดไป").click();
+      await page.getByLabel("เดือนก่อนหน้า").click();
+      const day = page.locator(".month button:has(span)").first();
+      if (await day.count()) {
+        await day.click();
+        await page.locator(".calendar-layout .event a").first().waitFor();
+      }
     }
-    if (path.endsWith("school-map")) {
-      await page.getByPlaceholder("เลขห้อง ชื่อ หรือฝ่าย").fill("211");
-      assert.match(await page.locator("main h3").first().innerText(), /211/);
+    if (path === "feedback") {
+      await page.getByText("เสนอไอเดียใหม่").click();
+      await page.getByLabel("เรื่องที่อยากให้ช่วย").fill("ข้อความทดสอบ");
+      assert.ok(await page.getByLabel("ไม่ระบุตัวตน").isChecked());
+      await page.getByText("ย้อนกลับ").click();
+      await page.locator("summary").click();
+      await page.getByPlaceholder("SC-89X2").waitFor();
+    }
+    if (path.endsWith("academic")) {
+      await page.getByRole("button", { name: "เพิ่มวิชา" }).click();
+      await page.getByRole("button", { name: "ลบวิชา 2" }).click();
+      await page.getByRole("button", { name: "ชีทเรียนและแบบทดสอบ", exact: true }).click();
+      const heights = await page
+        .locator(".filter-line > *")
+        .evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().height),
+        );
+      assert.equal(new Set(heights).size, 1);
+    }
+    if (path === "guide" || path === "terms" || path === "pdpa") {
+      await page.locator(".info-chapter summary").nth(1).click();
+      assert.ok(await page.locator(".info-chapter p").nth(1).isVisible());
     }
     await page.setViewportSize({ width: 375, height: 812 });
-    if (!path) await page.screenshot({ path: "/tmp/mobile.png" });
+    if (!path) {
+      await page.screenshot({ path: "/tmp/mobile.png" });
+      assert.equal(await page.locator("nav.bottom, .hero .atmosphere, .hero-buttons").count(), 0);
+      assert.ok(await page.locator(".bulletin-entry").count() <= 4);
+      await page.locator(".bulletin").waitFor();
+      assert.equal(await page.locator('a[href="/admin"]').count(),0);
+      await page.getByRole("button", { name: "เมนู", exact: true }).click();
+      await page.locator(".nav nav.expanded").waitFor();
+      for (const path of [
+        "/",
+        "/announcements",
+        "/calendar",
+        "/directory",
+        "/feedback",
+        "/policies",
+      ])
+        await page.locator('.nav nav.expanded a[href="' + path + '"]').waitFor();
+      await page.getByRole("button", { name: "เมนู", exact: true }).click();
+    }
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

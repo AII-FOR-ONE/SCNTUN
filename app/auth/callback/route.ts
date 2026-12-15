@@ -6,16 +6,19 @@ export async function GET(req: Request) {
     const code = url.searchParams.get("code");
     if (code) {
       const client = await auth();
-      const { error } = await client.auth.exchangeCodeForSession(code);
-      if (!error) {
-        const person = await identity();
-        if (person) {
+      const { data, error } = await client.auth.exchangeCodeForSession(code);
+      if (!error && data.user) {
+        const staff = url.searchParams.has("admin");
+        const user = await identity();
+        if (!user || (staff ? user.role === "student" : !user.school)) {
+          await client.auth.signOut({ scope: "local" });
           return NextResponse.redirect(
-            new URL(url.searchParams.get("admin") ? "/admin" : "/", url),
+            new URL(staff ? "/" : "/?auth=school", url),
           );
         }
-        await client.auth.signOut({ scope: "local" });
-        return NextResponse.redirect(new URL("/?auth=domain", url));
+        return NextResponse.redirect(
+          new URL(staff ? "/admin" : "/policies/community", url),
+        );
       }
     }
   } catch {}

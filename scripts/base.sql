@@ -8,7 +8,8 @@ create table if not exists public.content(id text primary key default gen_random
 create index if not exists content_kind on public.content(kind,updated desc);
 create table if not exists public.posts(id uuid primary key default gen_random_uuid(),author uuid references public.profiles on delete set null,tag text not null,body text not null check(length(body) between 4 and 500),status text default 'pending' check(status in ('pending','approved','rejected','reported')),created timestamptz default now());
 create index if not exists posts_status on public.posts(status,created desc);
-create table if not exists public.tickets(id uuid primary key default gen_random_uuid(),digest text unique not null,submitter_id uuid references public.profiles on delete set null,body text not null check(length(body) between 5 and 3000),status text default 'รับเรื่องแล้ว',reply text default '',created timestamptz default now());
+create table if not exists public.tickets(id uuid primary key default gen_random_uuid(),digest text unique not null,submitter_id uuid references public.profiles on delete set null,body text not null check(length(body) between 5 and 3000),status text default 'รอสภาตรวจสอบ',reply text default '',created timestamptz default now());
+alter table public.tickets alter column status set default 'รอสภาตรวจสอบ';
 create index if not exists tickets_created on public.tickets(created desc);
 create table if not exists public.activity_logs(id bigint generated always as identity primary key,actor uuid,action text,target text,created timestamptz default now());
 create index if not exists logs_created on public.activity_logs(created desc);
@@ -37,26 +38,11 @@ revoke all on function public.log_readonly() from public,anon,authenticated;
 create or replace function public.bootstrap_profile() returns trigger language plpgsql security definer set search_path='' as $$
 begin
 if new.raw_app_meta_data->>'provider'='google' and new.email_confirmed_at is not null then
-if lower(new.email)='aceaa372@gmail.com' then
-update public.profiles set role='president' where role='super_admin' and id<>new.id;
-insert into public.profiles(id,email,role) values(new.id,new.email,'super_admin')
-on conflict(id) do update set email=excluded.email,role='super_admin';
-elsif lower(new.email) like '%@ntun.ac.th' then
-insert into public.profiles(id,email,role) values(new.id,new.email,'student')
-on conflict do nothing;
-end if;
-end if;return new;end $;
+insert into public.profiles(id,email,role) values(new.id,new.email,case when encode(sha256(convert_to(lower(new.email),'UTF8')),'hex')='d97fce80fb90dfe15b00590a52a3c5e2ba3214656e50d5fdaa7fafb01c150f43' and not exists(select from public.profiles where role='super_admin') then 'super_admin' else 'student' end) on conflict do nothing;
+end if;return new;end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert or update of email_confirmed_at on auth.users for each row execute function public.bootstrap_profile();
-update public.profiles set role='president' where role='super_admin' and lower(email)<>'aceaa372@gmail.com';
-insert into public.profiles(id,email,role)
-select id,email,'super_admin' from auth.users
-where raw_app_meta_data->>'provider'='google' and email_confirmed_at is not null and lower(email)='aceaa372@gmail.com'
-on conflict(id) do update set email=excluded.email,role='super_admin';
-insert into public.profiles(id,email,role)
-select id,email,'student' from auth.users
-where raw_app_meta_data->>'provider'='google' and email_confirmed_at is not null and lower(email) like '%@ntun.ac.th'
-on conflict do nothing;
+insert into public.profiles(id,email,role) select id,email,case when encode(sha256(convert_to(lower(email),'UTF8')),'hex')='d97fce80fb90dfe15b00590a52a3c5e2ba3214656e50d5fdaa7fafb01c150f43' and not exists(select from public.profiles where role='super_admin') then 'super_admin' else 'student' end from auth.users where raw_app_meta_data->>'provider'='google' and email_confirmed_at is not null on conflict do nothing;
 create or replace function public.owner_change(actor_id uuid,target_id uuid,new_role text) returns void language plpgsql set search_path=public as $$
 begin
 if not exists(select from profiles where id=actor_id and role='super_admin' for update) then raise exception 'denied';end if;

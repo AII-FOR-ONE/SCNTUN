@@ -9,3 +9,7 @@ scratch/
 shared/
 generated_images/
 next-env.d.ts
+/public/pdf*.mjs
+scripts/edge/static/
+scripts/edge/worker.mjs
+scripts/edge/release
