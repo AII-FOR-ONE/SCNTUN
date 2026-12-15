@@ -38,6 +38,7 @@ try {
     assert.equal(res.status(), 200);
     console.log(path, await page.locator("h1").innerText());
     if (!path) await page.screenshot({ path: "/tmp/desktop.png" });
+    if (path === "festival") await page.locator(".events-page").waitFor();
     if (path === "calendar") {
       const days = page.locator(".month button");
       assert.ok((await days.count()) >= 28);

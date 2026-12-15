@@ -103,6 +103,7 @@ async function load(force = false) {
   const timeout = setTimeout(() => controller.abort(), 20000);
   try {
     const result = await fetch("/api/page", {
+      cache: "no-store",
       headers: { "x-route": target, "x-weather": "separate" },
       signal: controller.signal,
     });
@@ -124,7 +125,7 @@ async function load(force = false) {
       },
     };
     readAt = Date.now();
-    current = data;
+    current = { ...data, route: target.slice(1) };
     paint();
     if (force) await weather;
   } catch {
@@ -158,7 +159,7 @@ async function start() {
           staff
             ? "/admin"
             : params.has("festival")
-              ? "/festival"
+              ? "/festival#loykrathong"
               : "/policies/community",
         );
         return;

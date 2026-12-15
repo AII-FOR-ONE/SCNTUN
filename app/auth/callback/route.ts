@@ -21,7 +21,7 @@ export async function GET(req: Request) {
             staff
               ? "/admin"
               : url.searchParams.has("festival")
-                ? "/festival"
+                ? "/festival#loykrathong"
                 : "/policies/community",
             url,
           ),

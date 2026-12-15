@@ -447,6 +447,10 @@ function Lake({ guest }: { guest: boolean }) {
 }
 export function Festival({ theme, role }: { theme: string; role: string }) {
   const [selected, S] = useState("");
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (Object.hasOwn(eventTitles, id)) S(id);
+  }, []);
   const active = selected || (eventTitles[theme] ? theme : "loykrathong");
   return (
     <div className="events-page">

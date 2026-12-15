@@ -310,6 +310,7 @@ try {
   await page.locator("textarea[name=options]").waitFor();
   await page.locator(".poll button").first().click();
   await page.locator(".poll button:disabled").first().waitFor();
+  await page.locator(".poll").getByText("100%", {exact:true}).waitFor();
   assert.match(await page.locator(".poll").innerText(), /100%/);
   await page.getByText("คุยใต้โพสต์").click();
   await page.getByLabel("ข้อความแชท").waitFor();

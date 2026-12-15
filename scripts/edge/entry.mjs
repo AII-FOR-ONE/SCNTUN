@@ -23,7 +23,12 @@ async function cached(url, seconds, ctx, run) {
   const cache = caches.default;
   try {
     const hit = await cache.match(key);
-    if (hit) return hit;
+    if (hit) {
+      // The Worker cache key includes the route. The browser only sees /api/page.
+      const outbound = new Headers(hit.headers);
+      outbound.set("cache-control", "private,no-store");
+      return new Response(hit.body, { headers: outbound });
+    }
   } catch {}
   const response = await run();
   if (response.ok) {

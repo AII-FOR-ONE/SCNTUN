@@ -34,6 +34,7 @@ if(process.argv.includes("--webkit")){
   for(const route of ["/","/festival","/policies/community","/policies/school-map","/policies/portfolio-camp#camps"]){
     await page.goto(route,{waitUntil:"networkidle"});
     await page.locator("h1").first().waitFor();
+    if(route==="/festival") await page.locator(".events-page").waitFor();
     if(route==="/"){
       await page.locator(".mode").click();
       await page.waitForSelector(".dark");
