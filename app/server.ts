@@ -53,19 +53,43 @@ export async function identity() {
     } = await (await auth()).auth.getUser();
     const email = user?.email?.trim().toLowerCase() || "";
     const isAdmin = email === ADMIN_EMAIL;
+    const providers = user?.app_metadata?.providers;
+    const isGoogle =
+      user?.app_metadata?.provider === "google" ||
+      (Array.isArray(providers) && providers.includes("google"));
     if (
       !user ||
-      user.app_metadata.provider !== "google" ||
+      !isGoogle ||
       !user.email_confirmed_at ||
       (!isAdmin && !email.endsWith(SCHOOL_DOMAIN))
     )
       return null;
-    const { data } = await db()
+
+    const client = db();
+    // Repair the reserved admin profile on sign-in as well as via the SQL trigger.
+    // This covers an already-existing Google Auth user whose profile was never seeded.
+    if (isAdmin) {
+      const { error: demoteError } = await client
+        .from("profiles")
+        .update({ role: "president" })
+        .eq("role", "super_admin")
+        .neq("id", user.id);
+      if (demoteError) return null;
+      const { error: profileError } = await client
+        .from("profiles")
+        .upsert(
+          { id: user.id, email, role: "super_admin" },
+          { onConflict: "id" },
+        );
+      if (profileError) return null;
+    }
+
+    const { data, error } = await client
       .from("profiles")
       .select("id,role")
       .eq("id", user.id)
-      .single();
-    if (!data) return null;
+      .maybeSingle();
+    if (error || !data) return null;
     return {
       id: data.id,
       role: isAdmin ? "super_admin" : data.role,
