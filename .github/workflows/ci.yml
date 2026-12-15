@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Install Cloudflare Next.js adapter
-        run: npm install --no-save @opennextjs/cloudflare@1.21.0 wrangler@4.68.0
+        run: npm install --no-save @opennextjs/cloudflare@1.21.0 wrangler@4.160.1
 
       - name: Run project tests
         run: npm test
@@ -68,8 +68,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       NEXT_PUBLIC_SUPABASE_URL: https://yghjdqbtgreoktnpplne.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_RTkAm0USn52qI3-66UTPHA_AGGG8sWj
-      SUPABASE_SERVICE_ROLE_KEY: ci-runtime-secret-binding
-      TICKET_SECRET: ci-runtime-ticket-secret
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -81,7 +79,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Cloudflare Next.js adapter
-        run: npm install --no-save @opennextjs/cloudflare@1.21.0 wrangler@4.68.0
+        run: npm install --no-save @opennextjs/cloudflare@1.21.0 wrangler@4.160.1
       - name: Deploy to Cloudflare Workers
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npm run deploy:cloudflare
