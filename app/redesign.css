@@ -5,7 +5,7 @@
   --muted: #667789;
   --card: #ffffff;
   --line: #e3eaf0;
-  --accent: #176b87;
+  --accent: var(--brand, #176b87);
   --motion: cubic-bezier(.22,.72,.22,1);
   background: var(--bg);
   color: var(--ink);
