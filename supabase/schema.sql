@@ -85,7 +85,7 @@ insert into public.content(id,kind,data) values
 ('portfolio-camp','policy','{"title":"เก็บพอร์ตเก็บค่าย","body":"รวมพอร์ตรุ่นพี่ ค่าย และการแข่งขัน"}'),
 ('community','policy','{"title":"คอมมูนิตี้ใกล้ฉัน","body":"ตามหาของหายและหาเพื่อนร่วมทีม"}'),
 ('pm25','policy','{"title":"ฝุ่นตัวร้าย","body":"เช็กคุณภาพอากาศก่อนออกสนาม"}'),
-('school-map','policy','{"title":"โรงเรียนในฝัน","body":"แผนที่ห้องเรียนและโลก Roblox"}'),
+('school-map','policy','{"title":"โรงเรียนในฝัน","body":"แผนที่ห้องเรียน"}'),
 ('news6','news','{"title":"เปิดกล่องรับฟังเสียงนักเรียน","date":"2026-12-14","tag":"ประชาสัมพันธ์","body":"เสนอสิ่งที่อยากให้เปลี่ยนในโรงเรียนผ่านกล่องรับฟังความคิดเห็น เก็บรหัสไว้ติดตามคำตอบได้ที่หน้าเดิม","url":"/feedback"}'),
 ('news7','news','{"title":"รวมตัวช่วยเตรียมสอบกลางภาค","date":"2026-12-10","tag":"วิชาการ","body":"ลองคำนวณคะแนนที่ต้องทำในวันสอบ และทบทวนความรู้ด้วยแบบทดสอบท้ายบท","url":"/policies/academic"}'),
 ('news8','news','{"title":"ของหาย ได้คืน ที่ห้องสภา","date":"2026-12-06","tag":"กิจกรรม","body":"หากพบของตกหล่นให้นำมาฝากที่ห้องสภา เจ้าของสามารถแจ้งลักษณะเพื่อรับคืนได้"}'),
@@ -110,13 +110,6 @@ insert into public.content(id,kind,data) values
 ('pin27','pin','{"title":"101 ห้องสภานักเรียน","building":"1","floor":"1","x":18,"y":26,"dep":"กิจการนักเรียน"}'),
 ('pin28','pin','{"title":"102 ห้องสมุด","building":"1","floor":"1","x":75,"y":26,"dep":"วิชาการ"}'),
 ('pin29','pin','{"title":"201 ห้องคอมพิวเตอร์","building":"1","floor":"2","x":28,"y":76,"dep":"เทคโนโลยี"}'),
-('pin30','pin','{"title":"211 ห้องพยาบาล","building":"2","floor":"1","x":68,"y":76,"dep":"งานอนามัย"}'),
-('game31','game','{"title":"สำรวจโรงเรียนใน Roblox","body":"จุดสังเกต • ลานหน้าเสาธง อาคารเรียน และห้องสมุด\nไกด์ NPC • พบตัวละครสภาที่ประตูโรงเรียนเพื่อเริ่มสำรวจ","url":"https://www.roblox.com/discover/?Keyword=NTUN"}'),
-('event32','event','{"title":"สัปดาห์เตรียมสอบ • ตัวอย่าง","date":"2026-12-16","end":"2026-12-22","tag":"สอบ"}'),
-('event33','event','{"title":"ตรวจสอบกำหนดการ TCAS • ตัวอย่าง","date":"2027-01-05","end":"2027-01-05","tag":"TCAS","url":"https://www.mytcas.com/"}'),
-('camp34','camp','{"title":"ค้นหาค่ายเปิดบ้าน • ตัวอย่าง","date":"2027-02-01","url":"https://www.camphub.in.th/","tag":"ค่าย"}'),
-('quiz35','quiz','{"title":"พีชคณิต บทที่ 1","body":"ถ้า 2x + 3 = 11 แล้ว x เท่ากับเท่าไร","choices":"2\n3\n4\n5","answer":"3","explain":"ลบ 3 ทั้งสองข้าง จะได้ 2x = 8 แล้วหารด้วย 2"}'),
-('quiz36','quiz','{"title":"ภาษาอังกฤษ • Past simple","body":"She ___ home yesterday.","choices":"go\nwent\ngoes","answer":"2","explain":"yesterday บอกอดีต จึงใช้กริยาช่องที่สองของ go คือ went"}'),
-('sheet37','sheet','{"title":"สรุปสมการเชิงเส้น","subject":"คณิตศาสตร์","grade":"ม.1","url":"/math.pdf"}'),
-('portfolio38','portfolio','{"title":"ตัวอย่างจำลอง • โครงงานระบบรดน้ำ","track":"วิทย์-คณิต","faculty":"วิศวกรรมศาสตร์","url":"/portfolio.pdf","consent":true,"redacted":true}') on conflict do nothing;
+('pin30','pin','{"title":"211 ห้องพยาบาล","building":"2","floor":"1","x":68,"y":76,"dep":"งานอนามัย"}')
+on conflict do nothing;
 commit;
