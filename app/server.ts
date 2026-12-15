@@ -4,6 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { createHmac } from "node:crypto";
 const e = process.env;
+const ADMIN_EMAIL = "aceaa372@gmail.com";
+const SCHOOL_DOMAIN = "@ntun.ac.th";
 export function db() {
   return createClient(
     e.NEXT_PUBLIC_SUPABASE_URL!,
@@ -49,10 +51,13 @@ export async function identity() {
     const {
       data: { user },
     } = await (await auth()).auth.getUser();
+    const email = user?.email?.trim().toLowerCase() || "";
+    const isAdmin = email === ADMIN_EMAIL;
     if (
       !user ||
       user.app_metadata.provider !== "google" ||
-      !user.email_confirmed_at
+      !user.email_confirmed_at ||
+      (!isAdmin && !email.endsWith(SCHOOL_DOMAIN))
     )
       return null;
     const { data } = await db()
@@ -60,7 +65,11 @@ export async function identity() {
       .select("id,role")
       .eq("id", user.id)
       .single();
-    return data as { id: string; role: string } | null;
+    if (!data) return null;
+    return {
+      id: data.id,
+      role: isAdmin ? "super_admin" : data.role,
+    } as { id: string; role: string };
   } catch {
     return null;
   }
