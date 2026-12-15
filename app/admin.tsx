@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
@@ -290,6 +290,10 @@ export default function Admin({
   const available = Object.keys(editors).filter((key) => can(role, key));
   const router = useRouter();
   const refresh = () => router.refresh();
+  useEffect(() => {
+    const timer = window.setInterval(() => router.refresh(), 5000);
+    return () => window.clearInterval(timer);
+  }, [router]);
   const [k, K] = useState(available[0]),
     [copied, C] = useState(false);
   if (extra.sql)
