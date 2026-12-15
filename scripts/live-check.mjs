@@ -31,7 +31,7 @@ if(process.argv.includes("--webkit")){
   const page=await browser.newPage({baseURL,hasTouch:true,isMobile:true,viewport:{width:1280,height:820}});
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
-  for(const route of ["/","/festival","/policies/community","/policies/school-map","/policies/portfolio-camp#camps"]){
+  for(const route of ["/","/#hub","/festival","/policies/community","/policies/school-map","/policies/portfolio-camp#camps"]){
     await page.goto(route,{waitUntil:"networkidle"});
     await page.locator("h1").first().waitFor();
     if(route==="/festival") await page.locator(".events-page").waitFor();
@@ -39,6 +39,12 @@ if(process.argv.includes("--webkit")){
       await page.locator(".mode").click();
       await page.waitForSelector(".dark");
       assert.equal(await page.locator(".mist").count(),0);
+    }
+    if(route==="/#hub"){
+      await page.waitForFunction(()=>Math.abs(document.querySelector("#hub").getBoundingClientRect().y)<2);
+      await page.locator("#hub .story").first().waitFor();
+      await page.locator("#hub .calendar-layout").waitFor();
+      await page.locator("#hub .contact-pair textarea").waitFor();
     }
     if(route.endsWith("community")){
       await page.getByRole("button",{name:"โพล",exact:true}).click();

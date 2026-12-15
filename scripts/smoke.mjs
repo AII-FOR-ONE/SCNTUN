@@ -76,9 +76,39 @@ try {
     await page.setViewportSize({ width: 375, height: 812 });
     if (!path) {
       await page.screenshot({ path: "/tmp/mobile.png" });
-      assert.equal(await page.locator(".bottom a:visible").count(), 6);
+      assert.equal(
+        await page.locator(".hero-buttons .pill:visible").count(),
+        4,
+      );
+      await page.locator('a[href="#hub"]').click();
+      await page.waitForFunction(
+        () =>
+          Math.abs(document.querySelector("#hub").getBoundingClientRect().top) <
+          2,
+      );
+      assert.ok(
+        (await page.locator("#hub .section-title h2").first().boundingBox())
+          .y >= 60,
+      );
+      assert.equal(await page.locator("#hub .section-title").count(), 5);
+      assert.equal(
+        await page
+          .locator("#hub .story")
+          .first()
+          .evaluate((el) => el.offsetWidth === el.offsetHeight),
+        true,
+      );
       await page.getByRole("button", { name: "เมนู", exact: true }).click();
       await page.locator(".drop").waitFor();
+      for (const path of [
+        "/",
+        "/announcements",
+        "/calendar",
+        "/directory",
+        "/feedback",
+        "/policies",
+      ])
+        await page.locator('.drop a[href="' + path + '"]').waitFor();
       await page.getByRole("button", { name: "เมนู", exact: true }).click();
     }
     assert.ok(

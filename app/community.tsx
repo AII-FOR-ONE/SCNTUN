@@ -265,7 +265,7 @@ function Thread({
     </div>
   );
 }
-function Poll({ post, guest }: { post: Data; guest: boolean }) {
+export function Poll({ post, guest }: { post: Data; guest: boolean }) {
   const [counts, C] = useState<number[]>(post.counts),
     [pick, P] = useState(0),
     [busy, B] = useState(false);
@@ -444,6 +444,7 @@ export function Community({ role }: { role: string }) {
     [version, V] = useState(0);
   useEffect(() => {
     if (location.hash === "#team") T(2);
+    if (location.hash === "#poll") T(3);
   }, []);
   useEffect(() => {
     let stop = false;

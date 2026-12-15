@@ -175,10 +175,13 @@ async function start() {
   }, 220);
   if (notice) notice.onclick = () => void load(true);
   await load();
-  if (path() === "/" && location.hash === "#hub")
-    document.getElementById("hub")?.scrollIntoView();
   clearTimeout(initial);
+  // Collapse the spinner before measuring the anchor, including on mobile Safari.
+  const hub = path() === "/" && location.hash === "#hub" && document.getElementById("hub");
+  if (hub && indicator) indicator.style.transition = "none";
   document.body.style.removeProperty("--pull");
+  if (hub) hub.scrollIntoView({ behavior: "instant" });
+  if (hub && indicator) indicator.style.removeProperty("transition");
   indicator?.setAttribute("aria-busy", "false");
   const refreshSky = () => {
     if (!document.hidden) void updateWeather(false);

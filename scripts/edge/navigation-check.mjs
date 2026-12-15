@@ -52,6 +52,26 @@ try {
           },
         });
       }
+      if (url.pathname === "/api/board")
+        return route.fulfill({
+          json: {
+            rows: [
+              {
+                id: "p",
+                body: "โหวตกิจกรรม",
+                choices: ["ค่าย", "กีฬา"],
+                counts: [2, 3],
+              },
+            ],
+          },
+        });
+      if (url.pathname === "/api/manage") {
+        const payload = req.postDataJSON();
+        assert.equal(payload.op, "ticket");
+        assert.equal(payload.d.anonymous, true);
+        assert.ok(payload.d.body.includes("สนาม"));
+        return route.fulfill({ json: { code: "SC-DEMO" } });
+      }
       if (url.pathname === "/api/discover")
         return route.fulfill({ json: { rows: [], times: {} } });
       if (url.pathname === "/api/conditions")
@@ -75,6 +95,16 @@ try {
       .locator('a[href="' + path + '"]:visible')
       .first()
       .click();
+  if (!live) {
+    await page.locator("#hub .poll").getByText("60%").waitFor();
+    const form = page.locator("#hub form");
+    await form.locator("input").fill("สนาม");
+    await form.locator("textarea").fill("อยากให้จัดกิจกรรมที่สนาม");
+    await form.locator("button").click();
+    await page.getByText("SC-DEMO").waitFor();
+    await page.getByLabel("เดือนถัดไป").click();
+    await page.getByLabel("เดือนก่อนหน้า").click();
+  }
   await link("/calendar");
   await page.locator(".month").waitFor();
   await link("/directory");

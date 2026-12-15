@@ -10,7 +10,15 @@ import { Row, today } from "./model";
 import { dateText } from "./client";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const labels = ["กำลังจะมาถึง", "กำลังดำเนินการ", "ผ่านแล้ว"];
-export function Calendar({ rows, synced }: { rows: Row[]; synced?: number }) {
+export function Calendar({
+  rows,
+  synced,
+  compact = false,
+}: {
+  rows: Row[];
+  synced?: number;
+  compact?: boolean;
+}) {
   const now = today();
   const status = ({ data: d }: Row) => (now < d.date ? 0 : now > d.end ? 2 : 1);
   const [day, setDay] = useState(now),
@@ -86,80 +94,95 @@ export function Calendar({ rows, synced }: { rows: Row[]; synced?: number }) {
       </article>
     );
   }
+  const monthLabel = month.toLocaleDateString("th-TH", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const next = rows
+    .filter((r) => r.data.end >= now)
+    .sort((a, b) => a.data.date.localeCompare(b.data.date))
+    .slice(0, 6);
   return (
     <>
-      <div className="between calendar-note">
-        <p>
-          วันหยุดไทยจาก{" "}
-          <a href="https://calendar.google.com/calendar/ical/th.th%23holiday%40group.v.calendar.google.com/public/basic.ics">
-            Google Calendar
-          </a>{" "}
-          รวมวันชดเชย กำหนดหยุดเรียนให้ยึดประกาศโรงเรียน
-        </p>
-        {synced && (
-          <small>
-            อัปเดต {dateText(new Date(synced + 25200000).toISOString())}
-          </small>
-        )}
-      </div>
-      <div className="stats">
-        {["เดือนนี้", ...labels].map((name, i) => (
-          <button
-            key={name}
-            className="panel"
-            onClick={() => P(i ? name : "ทุกสถานะ")}
-          >
-            <small>{name}</small>
-            <b>
-              {i
-                ? within.filter((r) => status(r) === i - 1).length
-                : within.length}
-            </b>
-          </button>
-        ))}
-      </div>
-      <section className="panel filters">
-        <input
-          aria-label="ค้นหากิจกรรม"
-          placeholder="ค้นหา เช่น TCAS สอบ หรือกิจกรรม"
-          value={q}
-          onChange={(e) => Q(e.target.value)}
-        />
-        <div className="between">
-          <div>
-            <small>หมวด</small>
-            <div className="tabs">
-              {["ทุกหมวด", ...new Set(rows.map((r) => r.data.tag))].map((v) => (
-                <button
-                  key={v}
-                  className={cat === v ? "active" : ""}
-                  onClick={() => C(v)}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
+      {!compact && (
+        <>
+          <div className="between calendar-note">
+            <p>
+              วันหยุดไทยจาก{" "}
+              <a href="https://calendar.google.com/calendar/ical/th.th%23holiday%40group.v.calendar.google.com/public/basic.ics">
+                Google Calendar
+              </a>{" "}
+              รวมวันชดเชย กำหนดหยุดเรียนให้ยึดประกาศโรงเรียน
+            </p>
+            {synced && (
+              <small>
+                อัปเดต {dateText(new Date(synced + 25200000).toISOString())}
+              </small>
+            )}
           </div>
-          <div>
-            <small>สถานะ</small>
-            <div className="tabs">
-              {["ทุกสถานะ", ...labels].map((v) => (
-                <button
-                  key={v}
-                  className={phase === v ? "active" : ""}
-                  onClick={() => P(v)}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
+          <div className="stats">
+            {["เดือนนี้", ...labels].map((name, i) => (
+              <button
+                key={name}
+                className="panel"
+                onClick={() => P(i ? name : "ทุกสถานะ")}
+              >
+                <small>{name}</small>
+                <b>
+                  {i
+                    ? within.filter((r) => status(r) === i - 1).length
+                    : within.length}
+                </b>
+              </button>
+            ))}
           </div>
-        </div>
-      </section>
+          <section className="panel filters">
+            <input
+              aria-label="ค้นหากิจกรรม"
+              placeholder="ค้นหา เช่น TCAS สอบ หรือกิจกรรม"
+              value={q}
+              onChange={(e) => Q(e.target.value)}
+            />
+            <div className="between">
+              <div>
+                <small>หมวด</small>
+                <div className="tabs">
+                  {["ทุกหมวด", ...new Set(rows.map((r) => r.data.tag))].map(
+                    (v) => (
+                      <button
+                        key={v}
+                        className={cat === v ? "active" : ""}
+                        onClick={() => C(v)}
+                      >
+                        {v}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+              <div>
+                <small>สถานะ</small>
+                <div className="tabs">
+                  {["ทุกสถานะ", ...labels].map((v) => (
+                    <button
+                      key={v}
+                      className={phase === v ? "active" : ""}
+                      onClick={() => P(v)}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
       <div className="calendar-layout">
         <section className="panel">
           <div className="between">
-            <h2>ปฏิทินรายเดือน</h2>
+            <h2>{compact ? monthLabel : "ปฏิทินรายเดือน"}</h2>
             <div className="tabs">
               <button aria-label="เดือนก่อนหน้า" onClick={() => move(-1)}>
                 <ChevronLeft size={17} />
@@ -170,13 +193,7 @@ export function Calendar({ rows, synced }: { rows: Row[]; synced?: number }) {
               </button>
             </div>
           </div>
-          <h3>
-            {month.toLocaleDateString("th-TH", {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </h3>
+          {!compact && <h3>{monthLabel}</h3>}
           <div className="month">
             {"อา จ อ พ พฤ ศ ส".split(" ").map((v) => (
               <small key={v}>{v}</small>
@@ -218,50 +235,96 @@ export function Calendar({ rows, synced }: { rows: Row[]; synced?: number }) {
                     onClick={() => setDay(date)}
                   >
                     <b>{Number(date.slice(-2))}</b>
-                    {events.length > 0 && <span>{events[0].data.title}</span>}
+                    {events.slice(0, compact ? 2 : 1).map((r) => (
+                      <span
+                        key={r.id}
+                        className={
+                          r.data.source
+                            ? "off"
+                            : /สอบ|วิชาการ/.test(r.data.tag)
+                              ? "exam"
+                              : "activity"
+                        }
+                      >
+                        {r.data.title}
+                      </span>
+                    ))}
                   </button>
                 );
               },
             )}
           </div>
+          {compact && (
+            <div className="day-info">
+              <div>
+                <span className="off">วันหยุด</span>
+                <span className="exam">วิชาการ / สอบ</span>
+                <span className="activity">กิจกรรม</span>
+              </div>
+              {chosen.map((r) => (
+                <a key={r.id} href={"/calendar#" + day}>
+                  {r.data.title} <ArrowUpRight size={15} />
+                </a>
+              ))}
+              {!chosen.length && <small>{dateText(day)} · ไม่มีรายการ</small>}
+            </div>
+          )}
         </section>
         <section className="panel">
-          <small>วันที่เลือก</small>
-          <h3>{dateText(day)}</h3>
-          {chosen.length ? (
-            chosen.map(card)
+          {compact ? (
+            <>
+              <h3>กำหนดการที่ใกล้ถึง</h3>
+              <small>ปฏิทินโรงเรียน</small>
+            </>
           ) : (
-            <p>ไม่มีรายการในวันนี้ เลือกวันที่มีจุดสีเพื่อดูรายละเอียด</p>
+            <>
+              <small>วันที่เลือก</small>
+              <h3>{dateText(day)}</h3>
+              {chosen.length ? (
+                chosen.map(card)
+              ) : (
+                <p>ไม่มีรายการในวันนี้ เลือกวันที่มีจุดสีเพื่อดูรายละเอียด</p>
+              )}
+              <hr />
+              <h3>{q.trim() ? "ผลการค้นหา" : "กำหนดการเดือนนี้"}</h3>
+            </>
           )}
-          <hr />
-          <h3>{q.trim() ? "ผลการค้นหา" : "กำหนดการเดือนนี้"}</h3>
-          {list.map(({ id, data: d }) => (
+          {compact && !next.length && <p>ยังไม่มีกำหนดการใหม่</p>}
+          {(compact ? next : list).map(({ id, data: d }) => (
             <button
               key={id}
-              className={d.source ? "listing holiday" : "listing"}
+              className={
+                d.source
+                  ? "listing holiday off"
+                  : /สอบ|วิชาการ/.test(d.tag)
+                    ? "listing exam"
+                    : "listing activity"
+              }
               onClick={() => setDay(d.date)}
             >
               <div>
                 {d.title}
                 <small>{dateText(d.date)}</small>
+                {compact && <small>{d.tag}</small>}
               </div>
               <ChevronRight size={15} />
             </button>
           ))}
         </section>
       </div>
-      {labels.map((v, i) => {
-        const items = list.filter((r) => !r.data.source && status(r) === i);
-        return (
-          items.length > 0 && (
-            <section key={v} className="event-list">
-              <h2>{v}</h2>
-              <div className="gridcards">{items.map(card)}</div>
-            </section>
-          )
-        );
-      })}
-      {!list.length && <p>ไม่มีรายการในเดือนนี้</p>}
+      {!compact &&
+        labels.map((v, i) => {
+          const items = list.filter((r) => !r.data.source && status(r) === i);
+          return (
+            items.length > 0 && (
+              <section key={v} className="event-list">
+                <h2>{v}</h2>
+                <div className="gridcards">{items.map(card)}</div>
+              </section>
+            )
+          );
+        })}
+      {!compact && !list.length && <p>ไม่มีรายการในเดือนนี้</p>}
     </>
   );
 }
