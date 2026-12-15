@@ -34,13 +34,43 @@ for (const v of [
 assert.ok(clean("เจอกล่องดินสอสีน้ำเงินที่ห้อง 210"));
 console.log("8 roles and text filters OK");
 
-import {season} from "../app/seasons.ts";
-import {hasTopic} from "../app/topics.ts";
-assert.equal(season("2027-04-14",{}),"songkran");
-assert.equal(season("2027-04-17",{}),"default");
-assert.equal(season("2027-12-25",{theme:"mourning"}),"mourning");
-assert.equal(season("2027-12-25",{theme:"mourning",end:"2027-12-20"}),"christmas");
-assert.equal(season("2027-01-09",{}),"children");
-assert.equal(hasTopic({title:"แข่งขันคณิตศาสตร์"},"คณิตศาสตร์"),true);
-assert.equal(hasTopic({title:"โอลิมปิกคอมพิวเตอร์"},"คอมพิวเตอร์"),true);
+import { season } from "../app/seasons.ts";
+import { hasTopic } from "../app/topics.ts";
+assert.equal(season("2027-04-14", {}), "songkran");
+assert.equal(season("2027-04-17", {}), "default");
+assert.equal(season("2027-12-25", { theme: "mourning" }), "mourning");
+assert.equal(
+  season("2027-12-25", { theme: "mourning", end: "2027-12-20" }),
+  "christmas",
+);
+assert.equal(season("2027-01-09", {}), "children");
+assert.equal(hasTopic({ title: "แข่งขันคณิตศาสตร์" }, "คณิตศาสตร์"), true);
+assert.equal(hasTopic({ title: "โอลิมปิกคอมพิวเตอร์" }, "คอมพิวเตอร์"), true);
 assert.ok(clean("เจอโทรศัพท์สีดำที่โรงอาหาร"));
+
+import { schoolAddress } from "../app/access.ts";
+import { dustReading } from "../app/weather.ts";
+assert.ok(schoolAddress("student@NTUN.AC.TH"));
+for (const bad of [
+  "test@ntun.sc.th",
+  "test@example.com",
+  "a@b@ntun.ac.th",
+  "@ntun.ac.th",
+  "a@ntun.ac.th.example.com",
+])
+  assert.ok(!schoolAddress(bad));
+const time = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16);
+const sample = {
+  pm25: 47.02,
+  pm25Avg24hrs: 34.06,
+  graphHistory24hrs: [[47, time + "Z"]],
+  datetimeEng: { timeEng: time.slice(11) },
+};
+assert.deepEqual(dustReading(sample, null), {
+  source: "GISTDA",
+  avg: 34.1,
+  time,
+  value: 47,
+});
+assert.equal(dustReading({ ...sample, pm25: -1 }, { time, pm2_5: 0 }).value, 0);
+assert.equal(dustReading(null, { time: "2000-01-01T00:00", pm2_5: 55 }), null);

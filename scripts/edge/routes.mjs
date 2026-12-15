@@ -1,6 +1,7 @@
 export const routes = [
   "/",
   "/calendar",
+  "/festival",
   "/announcements",
   "/admin",
   "/directory",

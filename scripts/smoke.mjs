@@ -18,6 +18,7 @@ try {
   for (const path of [
     "",
     "announcements",
+    "festival",
     "calendar",
     "directory",
     "policies",

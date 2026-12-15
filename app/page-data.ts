@@ -43,16 +43,28 @@ export async function pageData(route: string, includeWeather = true) {
         .select("year")
         .order("year", { ascending: false })
         .throwOnError(),
-      client.from("posts").select("id",{head:true,count:"exact"}).is("parent_id",null).eq("status","approved").throwOnError(),
+      client
+        .from("posts")
+        .select("id", { head: true, count: "exact" })
+        .is("parent_id", null)
+        .neq("tag", "กระทง")
+        .eq("status", "approved")
+        .throwOnError(),
     ]);
     if (content.data.some((r) => r.id === "site") && archive.data.length) {
       rows = content.data;
       years = archive.data.map((r) => r.year);
-      extra.boardCount=posts.count||0;
+      extra.boardCount = posts.count || 0;
       ready = true;
     }
     if (route === "admin" && ready) {
-      if(can(role,"analytics"))extra.ticketCount=(await client.from("tickets").select("id",{head:true,count:"exact"}).throwOnError()).count;
+      if (can(role, "analytics"))
+        extra.ticketCount = (
+          await client
+            .from("tickets")
+            .select("id", { head: true, count: "exact" })
+            .throwOnError()
+        ).count;
       if (can(role, "profiles"))
         extra.invites = (
           await client

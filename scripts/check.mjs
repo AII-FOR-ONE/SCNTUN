@@ -14,7 +14,13 @@ const db = new PGlite(),
 await db.exec(
   "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid default gen_random_uuid() primary key,email text,raw_app_meta_data jsonb,email_confirmed_at timestamptz);",
 );
-assert.ok(fs.readFileSync("supabase/schema.sql","utf8").includes(fs.readFileSync("supabase/migrations/20261216_community.sql","utf8")));
+assert.ok(
+  fs
+    .readFileSync("supabase/schema.sql", "utf8")
+    .includes(
+      fs.readFileSync("supabase/migrations/20261216_community.sql", "utf8"),
+    ),
+);
 await db.exec(sql);
 await db.exec(
   `insert into auth.users(email,raw_app_meta_data,email_confirmed_at) values ('owner@example.com','{"provider":"google"}',now()),('student@example.com','{"provider":"google"}',now());set role service_role;select owner_change((select id from profiles where role='super_admin'),null,'rollover');select owner_change((select id from profiles where role='super_admin'),(select id from profiles where role='student'),'super_admin');reset role;`,
@@ -70,13 +76,51 @@ select cast_vote((select id from posts where tag='โพล'),id,2) from profile
 insert into posts(tag,body,photo,created) values('ของหาย','รายละเอียด','image',now()-interval '1 month');
 insert into posts(tag,body,parent_id,created) select 'โพล','a',id,now()-interval '8 days' from posts where tag='โพล';
 select clean_community();`);
-assert.deepEqual((await db.query("select counts from posts where tag='โพล'")).rows,[{counts:[4000,0]}]);
-assert.equal((await db.query("select photo from posts where tag='ของหาย'")).rows[0].photo,null);
-assert.equal((await db.query("select email from profiles where role='student' order by email limit 20 offset 3980")).rows.length,20);
-await db.exec("update posts set created=now()-interval '4 months' where tag='โพล'; select clean_community();");
-assert.equal((await db.query("select * from poll_votes")).rows.length,0);
+assert.deepEqual(
+  (await db.query("select counts from posts where tag='โพล'")).rows,
+  [{ counts: [4000, 0] }],
+);
+assert.equal(
+  (await db.query("select photo from posts where tag='ของหาย'")).rows[0].photo,
+  null,
+);
+assert.equal(
+  (
+    await db.query(
+      "select email from profiles where role='student' order by email limit 20 offset 3980",
+    )
+  ).rows.length,
+  20,
+);
+await db.exec(
+  "update posts set created=now()-interval '4 months' where tag='โพล'; select clean_community();",
+);
+assert.equal((await db.query("select * from poll_votes")).rows.length, 0);
 console.log("4000 profiles, single vote, cleanup, pagination OK");
+await db.exec(`insert into posts(tag,body,status) values('ของหาย','สิ่งของสีฟ้า','approved'),('ของหาย','นาฬิกาปิด','reported');
+insert into posts(tag,body,status,parent_id) select 'ของหาย','นาฬิกาข้อมือ','approved',id from posts where body='สิ่งของสีฟ้า';
+insert into posts(tag,body,status,parent_id) select 'ของหาย','นาฬิกาซ่อน','pending',id from posts where body='สิ่งของสีฟ้า';
+insert into posts(tag,author,body,status,design) select 'กระทง',id,'จาก ฟ้า','approved',array[2,1,0,0] from profiles limit 1;`);
+const matches = await db.query(
+  "select body,excerpt from find_threads(array['ของหาย'],'นาฬิกา',0)",
+);
+assert.deepEqual(matches.rows, [{ body: "สิ่งของสีฟ้า", excerpt: "นาฬิกาข้อมือ" }]);
+await assert.rejects(
+  db.query(
+    "insert into posts(tag,author,body) select tag,author,body from posts where tag='กระทง'",
+  ),
+);
+await db.exec(
+  "update posts set created=now()-interval '61 days' where tag='กระทง'; select clean_community()",
+);
+assert.equal(
+  (await db.query("select * from posts where tag='กระทง'")).rows.length,
+  0,
+);
 await db.exec("set role anon");
+await assert.rejects(
+  db.query("select * from find_threads(array['ของหาย'],'นาฬิกา',0)"),
+);
 await assert.rejects(db.query("select * from poll_votes"));
 await assert.rejects(db.query("select * from staff_invites"));
 await assert.rejects(db.query("select * from tickets"));

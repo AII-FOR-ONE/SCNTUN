@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { schoolDomain } from "./access";
 import { Data } from "./model";
 export async function api(payload: Data) {
   try {
@@ -19,7 +20,7 @@ export async function api(payload: Data) {
   }
   return null;
 }
-export async function login(out = false) {
+export async function login(out = false, staff = false) {
   try {
     const client = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -33,10 +34,17 @@ export async function login(out = false) {
     const { error } = await client.auth.signInWithOAuth({
       provider: "google",
       options: {
+        queryParams: staff
+          ? { prompt: "select_account" }
+          : { hd: schoolDomain, prompt: "select_account" },
         redirectTo:
           location.origin +
           "/auth/callback" +
-          (location.pathname === "/admin" ? "?admin=1" : ""),
+          (staff
+            ? "?admin=1"
+            : location.pathname === "/festival"
+              ? "?festival=1"
+              : "?student=1"),
       },
     });
     if (error) throw error;

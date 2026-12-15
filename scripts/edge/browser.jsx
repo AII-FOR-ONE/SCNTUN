@@ -15,9 +15,13 @@ const raw = window.fetch.bind(window);
 window.fetch = async (input, init = {}) => {
   if (
     typeof input === "string" &&
-    ["/api/manage", "/api/upload/presign", "/api/page", "/api/staff"].includes(
-      input,
-    ) &&
+    [
+      "/api/manage",
+      "/api/upload/presign",
+      "/api/page",
+      "/api/staff",
+      "/api/student",
+    ].includes(input) &&
     init.credentials !== "omit"
   ) {
     const { data } = await auth.getSession();
@@ -58,7 +62,7 @@ function paint() {
 
 // Weather has its own freshness interval. It never blocks the main page.
 async function updateWeather(force) {
-  if (!showsWeather() || (!force && Date.now() - skyAt < 900000)) return;
+  if (!showsWeather() || (!force && Date.now() - skyAt < 300000)) return;
   if (weatherRequest) return weatherRequest;
   weatherRequest = (async () => {
     try {
@@ -114,7 +118,10 @@ async function load(force = false) {
       rows: data.rows,
       years: data.years,
       role: data.role,
-      extra: { boardCount: data.extra.boardCount || 0, error: data.extra.error },
+      extra: {
+        boardCount: data.extra.boardCount || 0,
+        error: data.extra.error,
+      },
     };
     readAt = Date.now();
     current = data;
@@ -140,16 +147,19 @@ async function start() {
     if (code) {
       const { error } = await auth.exchangeCodeForSession(code);
       if (!error) {
-        if (params.has("admin")) {
-          const response = await fetch("/api/staff");
-          if (!response.ok) {
-            await auth.signOut({ scope: "local" });
-            location.replace("/");
-            return;
-          }
+        const staff = params.has("admin");
+        const response = await fetch(staff ? "/api/staff" : "/api/student");
+        if (!response.ok) {
+          await auth.signOut({ scope: "local" });
+          location.replace(staff ? "/" : "/?auth=school");
+          return;
         }
         location.replace(
-          params.has("admin") ? "/admin" : "/policies/community",
+          staff
+            ? "/admin"
+            : params.has("festival")
+              ? "/festival"
+              : "/policies/community",
         );
         return;
       }
@@ -164,9 +174,16 @@ async function start() {
   }, 220);
   if (notice) notice.onclick = () => void load(true);
   await load();
+  if (path() === "/" && location.hash === "#hub")
+    document.getElementById("hub")?.scrollIntoView();
   clearTimeout(initial);
   document.body.style.removeProperty("--pull");
   indicator?.setAttribute("aria-busy", "false");
+  const refreshSky = () => {
+    if (!document.hidden) void updateWeather(false);
+  };
+  setInterval(refreshSky, 60000);
+  document.addEventListener("visibilitychange", refreshSky);
   installPull(() => load(true));
   document.addEventListener("click", (event) => {
     const a = event.target.closest?.("a[href]");

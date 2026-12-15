@@ -9,7 +9,8 @@ try {
   const page = await browser.newPage();
   const host = "https://test.invalid";
   const base = JSON.parse(fs.readFileSync("app/seed.json"));
-  let approved = true;
+  let domain,
+    approved = true;
   let exchanges = 0,
     codeVerifier = false,
     returned = false,
@@ -21,6 +22,7 @@ try {
       url = new URL(request.url()),
       path = url.pathname;
     if (path === "/auth/v1/authorize") {
+      domain = url.searchParams.get("hd");
       redirect = url.searchParams.get("redirect_to");
       return route.fulfill({
         status: 302,
@@ -63,11 +65,11 @@ try {
             request.headers()["access-control-request-headers"] || "*",
         },
       });
-    if (path === "/api/staff") {
+    if (path === "/api/staff" || path === "/api/student") {
       assert.equal(request.headers().authorization, "Bearer fake-token");
       return route.fulfill({ status: approved ? 204 : 403 });
     }
-    if (["/api/discover", "/api/conditions"].includes(path))
+    if (["/api/discover", "/api/conditions", "/api/board"].includes(path))
       return route.fulfill({ json: { rows: [], times: {} } });
     if (url.origin !== host) return route.abort();
     if (path === "/api/page") {
@@ -91,7 +93,7 @@ try {
     return route.fulfill({ path: "scripts/edge/static" + path });
   });
   await page.goto(host + "/admin");
-  await page.locator(".auth-card button").click();
+  await page.locator(".auth-card .staff-login").click();
   await page.locator(".command").waitFor();
   assert.equal(redirect, host + "/auth/callback?admin=1");
   assert.equal(exchanges, 1);
@@ -99,10 +101,23 @@ try {
   approved = false;
   await page.context().clearCookies();
   await page.goto(host + "/admin");
-  await page.locator(".auth-card button").click();
+  await page.locator(".auth-card .staff-login").click();
   await page.locator(".hero").waitFor();
   assert.equal(page.url(), host + "/");
   assert.equal(returned, false);
+  assert.equal(domain, null);
+  await page.goto(host + "/admin");
+  await page.locator(".student-login").click();
+  await page.locator(".hero").waitFor();
+  assert.equal(domain, "ntun.ac.th");
+  assert.equal(page.url(), host + "/?auth=school");
+  assert.equal(returned, false);
+  approved = true;
+  await page.goto(host + "/admin");
+  await page.locator(".student-login").click();
+  await page.waitForURL(host + "/policies/community");
+  await page.locator(".community").waitFor();
+  assert.equal(returned, true);
   console.log("Simulated callback redirect, PKCE and session OK");
 } finally {
   await browser.close();

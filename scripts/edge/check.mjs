@@ -90,8 +90,61 @@ try {
       url = new URL(req.url()),
       path = url.pathname;
     if (url.origin !== host) return route.abort();
-    if(path==="/api/manage")return route.fulfill({json:req.postDataJSON().op==="vote"?{counts:[1,0],pick:1}:{rows:[],more:false,count:0}});
-    if(path==="/api/board")return route.fulfill({json:{rows:url.searchParams.get("tag")==="โพล"?[{id:"poll",body:"คำถาม",choices:["ตัวเลือก ก","ตัวเลือก ข"],counts:[0,0],tag:"โพล",created:"2026-12-01"}]:[]}});
+    if (path === "/api/manage" && req.postDataJSON().op === "float") {
+      const { body, design } = req.postDataJSON().d;
+      assert.equal(design.length, 11);
+      return route.fulfill({
+        json: {
+          mine: {
+            id: "abcde",
+            status: "approved",
+            body: "จาก " + body,
+            design,
+            created: new Date().toISOString(),
+          },
+        },
+      });
+    }
+    if (path === "/api/board" && url.searchParams.get("q") === "นาฬิกา") {
+      return route.fulfill({
+        json: {
+          rows: [
+            {
+              id: "1",
+              tag: "ของหาย",
+              body: "สายสีดำ",
+              excerpt: "นาฬิกา",
+              created: "2026-12-01",
+            },
+          ],
+        },
+      });
+    }
+    if (path === "/api/manage")
+      return route.fulfill({
+        json:
+          req.postDataJSON().op === "vote"
+            ? { counts: [1, 0], pick: 1 }
+            : { rows: [], more: false, count: 0 },
+      });
+    if (path === "/api/board")
+      return route.fulfill({
+        json: {
+          rows:
+            url.searchParams.get("tag") === "โพล"
+              ? [
+                  {
+                    id: "poll",
+                    body: "คำถาม",
+                    choices: ["ตัวเลือก ก", "ตัวเลือก ข"],
+                    counts: [0, 0],
+                    tag: "โพล",
+                    created: "2026-12-01",
+                  },
+                ]
+              : [],
+        },
+      });
     if (path === "/api/discover")
       return route.fulfill({ json: { rows: [], times: {} } });
     if (path === "/api/page")
@@ -220,29 +273,62 @@ try {
     if (role === "academic_admin")
       assert.equal(await main.locator("select option[value=test1]").count(), 1);
   }
-  role="super_admin";
-  for(const item of ["pin","plan","profiles"]){
-   await page.goto(host+"/admin#"+item);
-   await page.waitForSelector(item==="profiles"?".account-filters":".editor-"+item);
-   for(const width of [1280,1024,375]){
-     await page.setViewportSize({width,height:850});
-     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-     if(item!=="profiles")assert.ok(await page.locator(".edit-form").evaluate(el=>{const box=el.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&box.width>210&&getComputedStyle(el.parentElement).position!=="absolute"}))
-   }
-   if(item==="profiles"){
-    await page.getByText("แสดงนักเรียน",{exact:true}).click();
-    await page.getByText("ซ่อนนักเรียน",{exact:true}).click();
-   }
+  role = "super_admin";
+  for (const item of ["pin", "plan", "profiles"]) {
+    await page.goto(host + "/admin#" + item);
+    await page.waitForSelector(
+      item === "profiles" ? ".account-filters" : ".editor-" + item,
+    );
+    for (const width of [1280, 1024, 375]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      if (item !== "profiles")
+        assert.ok(
+          await page.locator(".edit-form").evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              box.left >= 0 &&
+              box.right <= innerWidth &&
+              box.width > 210 &&
+              getComputedStyle(el.parentElement).position !== "absolute"
+            );
+          }),
+        );
+    }
+    if (item === "profiles") {
+      await page.getByText("แสดงนักเรียน", { exact: true }).click();
+      await page.getByText("ซ่อนนักเรียน", { exact: true }).click();
+    }
   }
-  await page.goto(host+"/policies/community");
-  await page.getByRole("button",{name:"โพล",exact:true}).click();
-  await page.getByText("สร้างโพล",{exact:true}).click();
+  await page.goto(host + "/policies/community");
+  await page.getByRole("button", { name: "โพล", exact: true }).click();
+  await page.getByText("สร้างโพล", { exact: true }).click();
   await page.locator("textarea[name=options]").waitFor();
   await page.locator(".poll button").first().click();
   await page.locator(".poll button:disabled").first().waitFor();
-  assert.match(await page.locator(".poll").innerText(),/100%/);
+  assert.match(await page.locator(".poll").innerText(), /100%/);
   await page.getByText("คุยใต้โพสต์").click();
   await page.getByLabel("ข้อความแชท").waitFor();
+  await page.getByRole("button", { name: "ของหาย", exact: true }).click();
+  await page.getByLabel("ค้นหาโพสต์และแชท").fill("นาฬิกา");
+  await page.getByText("ในแชท · นาฬิกา").waitFor();
+  await page.goto(host + "/festival");
+  await page.getByRole("button", { name: "ลอยกระทง", exact: true }).click();
+  await page.getByText("กลีบหยัก", { exact: true }).click();
+  await page.getByRole("button", { name: "กลีบที่ 1 กลีบหยัก" }).click();
+  await page.getByPlaceholder("ใช้ชื่อเล่นเท่านั้น").fill("ฟ้า");
+  await page.getByRole("button", { name: "ปล่อยกระทง", exact: true }).click();
+  await page.locator(".track strong").waitFor();
+  assert.match(await page.locator(".track").innerText(), /จาก ฟ้า/);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Linked PDF files, quiz, score, portrait and admin role views passed",

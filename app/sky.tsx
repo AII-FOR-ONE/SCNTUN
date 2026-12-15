@@ -1,5 +1,13 @@
 "use client";
-import {PartyPopper,Smile,Flower2,Heart,Atom,Ghost,Snowflake} from "lucide-react";
+import {
+  PartyPopper,
+  Smile,
+  Flower2,
+  Heart,
+  Atom,
+  Ghost,
+  Snowflake,
+} from "lucide-react";
 import { flushSync } from "react-dom";
 
 export function toggleSky(
@@ -21,9 +29,9 @@ export function toggleSky(
   const html = document.documentElement;
   if (html.classList.contains("changing-sky")) return;
   html.classList.add("changing-sky");
-  const finish=()=>html.classList.remove("changing-sky");
+  const finish = () => html.classList.remove("changing-sky");
   if (document.startViewTransition) {
-    document.startViewTransition(commit).finished.then(finish,finish);
+    document.startViewTransition(commit).finished.then(finish, finish);
   } else {
     commit();
     finish();
@@ -105,6 +113,66 @@ function Bowl({ other = false }) {
     </svg>
   );
 }
+function Parade({ theme }: { theme: string }) {
+  if (theme === "children")
+    return (
+      <div className="parade">
+        {["#ff6859", "#21c5df", "#ffcc43"].map((c, i) => (
+          <svg key={i} viewBox="0 0 108 175">
+            <path
+              d="M80 47Q65 80 96 98"
+              fill="none"
+              stroke="white"
+              strokeWidth="2"
+            />
+            <ellipse cx="80" cy="28" rx="21" ry="26" fill={c} />
+            <ellipse cx="73" cy="16" rx="5" ry="9" fill="white" opacity=".5" />
+            <g stroke="#fbb783" strokeWidth="10" strokeLinecap="round">
+              <path d="M48 117L48 160" className="stride" />
+              <path d="M58 117L58 160" className="stride other" />
+              <path d="M43 100L19 128" className="wave-hand" />
+              <path d="M63 101L93 97" />
+            </g>
+            <path d="M33 112H71V137H33Z" fill="#182a57" />
+            <path
+              d="M28 104L38 90H62L80 100L73 114L69 111L73 123H30L35 109Z"
+              fill={c}
+            />
+            <circle cx="52" cy="72" r="24" fill="#ffc494" />
+            <path
+              d="M28 81Q11 49 46 43Q80 39 78 65Q63 69 46 57Q47 67 35 69Z"
+              fill="#352845"
+            />
+            <circle cx="60" cy="71" r="3" />
+            <path
+              d="M58 83Q65 88 68 79"
+              fill="none"
+              stroke="#c65c53"
+              strokeWidth="2.5"
+            />
+          </svg>
+        ))}
+      </div>
+    );
+  if (["default", "mourning", "songkran", "loykrathong"].includes(theme))
+    return null;
+  return (
+    <div className={"fiesta " + theme + "-decor"}>
+      {theme === "science" && <div className="planet" />}
+      {theme === "christmas" && <div className="pine" />}
+      {Array.from({ length: theme === "lunar" ? 5 : 24 }, (_, i) => (
+        <span
+          key={i}
+          style={{
+            left: (theme === "lunar" ? 12 + i * 19 : (i * 37) % 99) + "%",
+            top: (theme === "lunar" ? (i % 2) * 18 : (i * 31) % 90) + "%",
+            animationDelay: -i * 0.62 + "s",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 export function Sky({
   theme,
   dark,
@@ -116,7 +184,17 @@ export function Sky({
 }) {
   if (theme === "mourning") return null;
   const night = dark || theme === "loykrathong";
-  const Deco=({newyear:PartyPopper,children:Smile,lunar:Flower2,valentine:Heart,science:Atom,halloween:Ghost,christmas:Snowflake} as Record<string,typeof Heart>)[theme];
+  const Deco = (
+    {
+      newyear: PartyPopper,
+      children: Smile,
+      lunar: Flower2,
+      valentine: Heart,
+      science: Atom,
+      halloween: Ghost,
+      christmas: Snowflake,
+    } as Record<string, typeof Heart>
+  )[theme];
   return (
     <div
       aria-hidden="true"
@@ -124,7 +202,18 @@ export function Sky({
         "atmosphere " + (night ? "night" : "day") + (compact ? " compact" : "")
       }
     >
-      {Deco && <div className="festival">{[0,1,2,3,4].map(i=><Deco key={i} size={[28,19,40,23,32][i]} style={{animationDelay:-i*1.3+"s"}}/>)}</div>}
+      {!compact && <Parade theme={theme} />}
+      {Deco && compact && (
+        <div className="festival">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Deco
+              key={i}
+              size={[28, 19, 40, 23, 32][i]}
+              style={{ animationDelay: -i * 1.3 + "s" }}
+            />
+          ))}
+        </div>
+      )}
       {night && (
         <div className="stars">
           {Array.from({ length: 68 }, (_, i) => (

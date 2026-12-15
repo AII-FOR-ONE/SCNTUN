@@ -1,4 +1,4 @@
-import {GET as board} from "../../app/api/board/route";
+import { GET as board } from "../../app/api/board/route";
 import { discover } from "./discover.mjs";
 import { shell } from "./shell.mjs";
 import { scope, db, identity } from "./server";
@@ -18,17 +18,24 @@ const headers = {
 };
 const prefix = "scntun-site/" + release + "/";
 // Only anonymous, non-personalized responses are shared between visitors.
-async function cached(url,seconds,ctx,run){
- const key=new Request(url);
- const cache=caches.default;
- try{const hit=await cache.match(key); if(hit)return hit}catch{}
- const response=await run();
- if(response.ok){
-  const h=new Headers(response.headers);
-  h.set("cache-control","public, max-age="+seconds);
-  ctx.waitUntil(cache.put(key,new Response(response.clone().body,{headers:h})).catch(()=>{}))
- }
- return response
+async function cached(url, seconds, ctx, run) {
+  const key = new Request(url);
+  const cache = caches.default;
+  try {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+  } catch {}
+  const response = await run();
+  if (response.ok) {
+    const h = new Headers(response.headers);
+    h.set("cache-control", "public, max-age=" + seconds);
+    ctx.waitUntil(
+      cache
+        .put(key, new Response(response.clone().body, { headers: h }))
+        .catch(() => {}),
+    );
+  }
+  return response;
 }
 async function handle(req, env, ctx) {
   const path = new URL(req.url).pathname.replace(/\/$/, "") || "/";
@@ -57,17 +64,27 @@ async function handle(req, env, ctx) {
       { status: error ? 503 : 200, headers },
     );
   }
-  if (path === "/api/staff") {
+  if (path === "/api/staff" || path === "/api/student") {
     const user = await identity();
     return new Response(null, {
-      status: user && user.role !== "student" ? 204 : 403,
+      status:
+        user &&
+        (path === "/api/student" ? user.school : user.role !== "student")
+          ? 204
+          : 403,
       headers,
     });
   }
-  if(path==="/api/board"){
-    const url=new URL(req.url);
-    url.searchParams.set("_v",release)
-    return cached(url.toString(),6,ctx,()=>board(req))
+  if (path === "/api/board") {
+    const url = new URL(req.url);
+    url.searchParams.set("_v", release);
+    if (url.searchParams.has("q")) return board(req);
+    return cached(
+      url.toString(),
+      url.searchParams.has("thread") ? 1 : 6,
+      ctx,
+      () => board(req),
+    );
   }
   if (path === "/api/discover")
     return Response.json(await discover(env.FILES, ctx), { headers });
@@ -76,13 +93,17 @@ async function handle(req, env, ctx) {
   if (path === "/api/page") {
     const route = (req.headers.get("x-route") || "/").replace(/\/$/, "") || "/";
     if (!routes.includes(route)) return new Response(null, { status: 404 });
-    if(route!=="/admin"&&!req.headers.has("authorization")&&req.headers.get("x-weather")==="separate"){
-      const url=new URL(req.url);
-      url.search="?v="+release+"&route="+encodeURIComponent(route);
-      return cached(url.toString(),25,ctx,async()=>{
-        const {ready,...props}=await pageData(route.slice(1),false);
-        return Response.json(props,{headers});
-      })
+    if (
+      route !== "/admin" &&
+      !req.headers.has("authorization") &&
+      req.headers.get("x-weather") === "separate"
+    ) {
+      const url = new URL(req.url);
+      url.search = "?v=" + release + "&route=" + encodeURIComponent(route);
+      return cached(url.toString(), 25, ctx, async () => {
+        const { ready, ...props } = await pageData(route.slice(1), false);
+        return Response.json(props, { headers });
+      });
     }
     const { ready, ...props } = await pageData(
       route.slice(1),
@@ -116,8 +137,10 @@ async function handle(req, env, ctx) {
     /^\/_next\/static\/media\/[\w.-]+\.woff2$/.test(path)
   ) {
     // Identical PDF.js, font and school assets can share an R2 release.
-    const base=env.STATIC_ASSET_RELEASE && !["/app.css","/app.js"].includes(path)
-      ? "scntun-site/"+env.STATIC_ASSET_RELEASE+"/" :prefix;
+    const base =
+      env.STATIC_ASSET_RELEASE && !["/app.css", "/app.js"].includes(path)
+        ? "scntun-site/" + env.STATIC_ASSET_RELEASE + "/"
+        : prefix;
     const file = await env.FILES.get(base + path.slice(1));
     if (file) {
       const h = new Headers({
@@ -125,8 +148,9 @@ async function handle(req, env, ctx) {
         "x-content-type-options": "nosniff",
       });
       file.writeHttpMetadata(h);
-      if(path==="/app.css")h.set("content-type","text/css;charset=utf-8");
-      if(path==="/app.js")h.set("content-type","application/javascript;charset=utf-8");
+      if (path === "/app.css") h.set("content-type", "text/css;charset=utf-8");
+      if (path === "/app.js")
+        h.set("content-type", "application/javascript;charset=utf-8");
       h.set("etag", file.httpEtag);
       return new Response(req.method === "HEAD" ? null : file.body, {
         headers: h,
@@ -144,12 +168,15 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
-    if(event.cron==="0 17 * * *") {
+    if (event.cron === "0 17 * * *") {
       await db().rpc("clean_community").throwOnError();
       return;
     }
     if (event.cron === "17 * * * *") {
-      await Promise.all([discover(env.FILES,ctx,true),db().rpc("clean_community").throwOnError()]);
+      await Promise.all([
+        discover(env.FILES, ctx, true),
+        db().rpc("clean_community").throwOnError(),
+      ]);
       return;
     }
     await db().from("years").select("year").limit(1).throwOnError();

@@ -41,6 +41,10 @@ export function Information({ route, site }: { route: string; site: Data }) {
   const sections = String(site[key] || docs[key])
     .trim()
     .split(/\n\s*\n/);
+  if (key === "privacy")
+    sections.push(
+      "กิจกรรมลอยกระทง\nชื่อเล่น ลวดลาย และคำอธิษฐานจะแสดงต่อสาธารณะ ระบบผูกกระทงกับบัญชีเพื่อให้ติดตามและลบเองได้ เก็บไว้ 60 วัน ตำแหน่งบนผืนน้ำเป็นภาพจำลองตามเวลาที่ปล่อย ไม่มีการใช้ GPS ของคุณ",
+    );
   return (
     <div className="info">
       <section className="info-hero">
@@ -117,36 +121,49 @@ export function Social({ rows }: { rows: Row[] }) {
 }
 export function Insignia({ site }: { site: Data }) {
   return (
-    <div className="insignia">
-      <div>
-        <img alt="ตรา สก." src={site.crest || "/school-crest.png"} />
-        <div>
-          <small>ตราประจำโรงเรียน</small>
-          <b>พระนามาภิไธยย่อ สก.</b>
-          <a href="https://www.ntun.ac.th/datashow_8285">
-            ข้อมูลจากโรงเรียน{" "}
-            <ArrowUpRight aria-hidden="true" className="inline" size={16} />
-          </a>
-        </div>
-      </div>
-      <div>
-        <img alt="พระเกี้ยว" src={site.crown || "/phra-kiao.jpg"} />
-        <div>
-          <small>สัญลักษณ์ประจำโรงเรียน</small>
-          <b>พระเกี้ยว</b>
-          {(!site.crown || site.crown === "/phra-kiao.jpg") && (
-            <small>
-              <a href="https://commons.wikimedia.org/wiki/File:Prakiow.jpg">
-                ภาพ BunBn
-              </a>{" "}
-              ·{" "}
-              <a href="https://creativecommons.org/licenses/by-sa/4.0/">
-                CC BY-SA 4.0
-              </a>
-            </small>
-          )}
-        </div>
-      </div>
+    <div className="hero-seals">
+      <img alt="ตรา สก." src={site.crest || "/school-crest.png"} />
+      {site.crown && site.crown !== "/phra-kiao.jpg" ? (
+        <img alt="พระเกี้ยว" src={site.crown} />
+      ) : (
+        <svg role="img" aria-label="พระเกี้ยว" viewBox="0 0 100 110">
+          <defs>
+            <linearGradient id="royal-gold">
+              <stop stopColor="#c67b16" />
+              <stop offset=".42" stopColor="#ffe792" />
+              <stop offset=".65" stopColor="#ffca4a" />
+              <stop offset="1" stopColor="#ae580d" />
+            </linearGradient>
+          </defs>
+          <g
+            fill="url(#royal-gold)"
+            stroke="#995115"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+          >
+            <path d="M50 4Q48 28 39 42L34 50L28 55L24 65L15 70L19 84L34 79Q50 72 66 79L81 84L85 70L76 65L72 55L66 50L61 42Q52 28 50 4Z" />
+            {[34, 40, 46, 53, 61, 69].map((y, i) => (
+              <ellipse
+                key={y}
+                cx="50"
+                cy={y}
+                rx={8 + i * i}
+                ry={1.7 + i * 0.45}
+              />
+            ))}
+            {[0, 1].map((i) => (
+              <g key={i} transform={i ? "translate(100) scale(-1 1)" : ""}>
+                <path d="M30 62Q17 62 14 50Q10 67 20 70C-1 95 30 102 31 90Q19 94 24 78L29 70Z" />
+                <path d="M42 69L39 83Q26 83 29 98Q34 87 44 91L50 79V70Z" />
+              </g>
+            ))}
+            {[23, 34, 45, 56, 67, 78].map((x) => (
+              <circle key={x} cx={x} cy="71" r="3.4" fill="#ad1535" />
+            ))}
+            <path d="M36 98Q50 92 64 98L69 102H31Z" />
+          </g>
+        </svg>
+      )}
     </div>
   );
 }
@@ -164,7 +181,7 @@ export function Weather({
     ? [CloudSun, "ยังไม่มีข้อมูลอากาศ"]
     : code >= 95
       ? [CloudLightning, "ฝนฟ้าคะนอง"]
-      : code >= 51
+      : code >= 51 && w?.precip >= 0.1
         ? [CloudRain, "มีฝน"]
         : code >= 45
           ? [CloudSun, "มีหมอก"]
@@ -179,7 +196,7 @@ export function Weather({
           <Icon />
         </i>
         <div>
-          <small>สภาพอากาศบริเวณโรงเรียน</small>
+          <small>พยากรณ์ที่โรงเรียน {w && w.time.slice(11) + " น."}</small>
           <h3>
             {w ? w.temp + "°C · " : ""}
             {summary}
@@ -189,7 +206,7 @@ export function Weather({
           โอกาสฝนวันนี้<b>{rain != null ? rain + "%" : "–"}</b>
         </span>
         <span>
-          <Wind size={16} /> PM2.5
+          <Wind size={16} /> PM2.5 {pm?.source} {pm?.time?.slice(11)}
           <b>{pm ? pm.value + " µg/m³" : "ยังไม่มีข้อมูล"}</b>
         </span>
         <ArrowUpRight />
@@ -199,7 +216,7 @@ export function Weather({
     <section className="sky panel">
       <div className="between">
         <div>
-          <h3>อากาศที่โรงเรียน</h3>
+          <h3>พยากรณ์บริเวณโรงเรียน</h3>
           <strong>{w ? w.temp + "°C" : "–"}</strong>
           <b>{summary}</b>
         </div>
@@ -232,9 +249,18 @@ export function Weather({
                   : "ตรวจสภาพอากาศและค่าฝุ่นอีกครั้งก่อนออกสนาม"}
           </p>
           <small>
-            อัปเดต {dateText(w.time)} เวลา {w.time.slice(11)} น. ·{" "}
+            ค่าประมาณ {dateText(w.time)} เวลา {w.time.slice(11)} น. ·{" "}
             <a href="https://open-meteo.com/">Open-Meteo</a>
           </small>
+          {w.station && (
+            <p>
+              สถานีสุวรรณภูมิ ห่างประมาณ 12 กม. วัดได้ {w.station.temp}°C เวลา{" "}
+              {w.station.time.slice(11)} น. ·{" "}
+              <a href="https://aviationweather.gov/data/metar/?ids=VTBS">
+                METAR
+              </a>
+            </p>
+          )}
         </>
       )}
     </section>
