@@ -29,6 +29,7 @@ import {
 } from "./model";
 import { api, login } from "./client";
 import docs from "./docs.json";
+import { interests } from "./topics";
 import { themes } from "./seasons";
 import { BulkPins } from "./bulk-pins";
 import { Plan } from "./tools";
@@ -290,7 +291,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     ],
     dep: rows.filter((r) => r.kind === k).map((r) => r.data.dep),
     tag:
-      k === "event"
+      k==="camp"?["การแข่งขัน","ค่ายและกิจกรรม",...interests]:k === "event"
         ? ["กิจกรรมโรงเรียน", "กีฬาสี", "สอบ", "TCAS"]
         : ["ข่าวสภา", "ประกาศ", "กิจกรรม"],
     building: rows.filter((r) => r.kind === "plan").map((r) => r.data.building),

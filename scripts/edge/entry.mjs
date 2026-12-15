@@ -115,13 +115,18 @@ async function handle(req, env, ctx) {
     ].includes(path) ||
     /^\/_next\/static\/media\/[\w.-]+\.woff2$/.test(path)
   ) {
-    const file = await env.FILES.get(prefix + path.slice(1));
+    // Identical PDF.js, font and school assets can share an R2 release.
+    const base=env.STATIC_ASSET_RELEASE && !["/app.css","/app.js"].includes(path)
+      ? "scntun-site/"+env.STATIC_ASSET_RELEASE+"/" :prefix;
+    const file = await env.FILES.get(base + path.slice(1));
     if (file) {
       const h = new Headers({
         "cache-control": "public,max-age=3600",
         "x-content-type-options": "nosniff",
       });
       file.writeHttpMetadata(h);
+      if(path==="/app.css")h.set("content-type","text/css;charset=utf-8");
+      if(path==="/app.js")h.set("content-type","application/javascript;charset=utf-8");
       h.set("etag", file.httpEtag);
       return new Response(req.method === "HEAD" ? null : file.body, {
         headers: h,
@@ -139,6 +144,10 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    if(event.cron==="0 17 * * *") {
+      await db().rpc("clean_community").throwOnError();
+      return;
+    }
     if (event.cron === "17 * * * *") {
       await Promise.all([discover(env.FILES,ctx,true),db().rpc("clean_community").throwOnError()]);
       return;

@@ -26,7 +26,7 @@ function Report({id,hide}:{id:string;hide:()=>void}){
  return <button className="flag" onClick={async()=>{if(confirm("ส่งให้ผู้ดูแลตรวจสอบ?")&&await api({op:"report",id}))hide()}}><Flag size={15}/> รายงาน</button>
 }
 function Thread({id,poll,guest}:{id:string;poll:boolean;guest:boolean}){
- const [rows,R]=useState<Data[]>([]),[text,T]=useState(""),[busy,B]=useState(false),[error,E]=useState(""),[version,V]=useState(0);
+ const [rows,R]=useState<Data[]>([]),[text,T] =useState(""),[busy,B]=useState(false),[error,E]=useState(""),[version,V]=useState(0);
  useEffect(()=>{
  let stop=false,timer:ReturnType<typeof setTimeout>;
  async function read(){
@@ -44,7 +44,7 @@ function Thread({id,poll,guest}:{id:string;poll:boolean;guest:boolean}){
  return <div className="thread">
  <small>แชทสาธารณะ · 30 ข้อความล่าสุด · ลบเมื่อครบ 7 วัน</small>
  <div aria-live="polite">{rows.map((r,i)=><div className="bubble" key={r.id}>
- <small>{r.owner_reply?<b>{poll?"เจ้าของโพล":"เจ้าของโพสต์"}</b>:"สมาชิก"} · {new Date(r.created).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"})}</small>
+ <small>{r.owner_reply?<b>{poll?"เจ้าของโพล · สมาชิก "+id.slice(0,4).toUpperCase():"เจ้าของโพสต์"}</b>:"สมาชิก"} · {new Date(r.created).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"})}</small>
  <p>{r.body}</p><Report id={r.id} hide={()=>R(rows.filter(x=>x.id!==r.id))}/></div>)}</div>
  {error&&<p>{error}</p>}
  {guest?<button className="btn" onClick={()=>login()}>เข้าสู่ระบบเพื่อคุย</button>:<form className="chat-line" onSubmit={async e=>{e.preventDefault();B(true);const ok=await api({op:"replyBoard",id,d:{body:text}});B(false);if(ok){T("");V(v=>v+1)}}}>
@@ -114,7 +114,7 @@ export function Community({role}:{role:string}){
  {note&&<p role="status">{note} {note.startsWith("โหลด")&&<button onClick={()=>{N("");V(x=>x+1)}}>ลองอีกครั้ง</button>}</p>}
  {!loading&&!rows.length&&!note&&<p className="panel">ยังไม่มีโพสต์ในหมวดนี้</p>}
  {rows.map(p=><article key={p.id} className="panel">
- <div className="between"><small>{p.tag} · {dateText(p.created)}</small>
+ <div className="between"><small>{p.tag} · {dateText(p.created)} {p.choices&&<b className="badge">เจ้าของโพล · สมาชิก {p.id.slice(0,4).toUpperCase()}</b>}</small>
  {tab===5?<b>{states[p.status]}</b>:<Report id={p.id} hide={()=>R(rows.filter(r=>r.id!==p.id))}/>}</div>
  <h3>{p.body}</h3>
  {p.photo&&<img src={p.photo} loading="lazy" alt="รูปสิ่งของ"/>}

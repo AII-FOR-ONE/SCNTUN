@@ -1,6 +1,7 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
 import { useState, useEffect } from "react";
+import {interests,hasTopic} from "./topics";
 import { Sources } from "./discover";
 import { DirectoryGrid } from "./portrait";
 import { Reader } from "./reader";
@@ -143,7 +144,7 @@ export function Browse({
       ({ id, data: d }) =>
         (!only || saved.includes(id)) &&
         (!a || d[key] === a) &&
-        (!b || d[key2] === b) &&
+        (kind==="camp"?hasTopic(d,b):!b || d[key2] === b) &&
         Object.values(d).join(" ").toLowerCase().includes(q.toLowerCase()),
     )
     .sort((x, y) =>
@@ -211,6 +212,7 @@ export function Browse({
           value={a}
           set={A}
         />
+        {kind==="camp"&&<Select label="ทุกสาขา" list={interests} value={b} set={B}/>}
         {key2 && (
           <Select
             label={label2}

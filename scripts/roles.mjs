@@ -33,3 +33,14 @@ for (const v of [
   assert.equal(clean(v), false, v);
 assert.ok(clean("เจอกล่องดินสอสีน้ำเงินที่ห้อง 210"));
 console.log("8 roles and text filters OK");
+
+import {season} from "../app/seasons.ts";
+import {hasTopic} from "../app/topics.ts";
+assert.equal(season("2027-04-14",{}),"songkran");
+assert.equal(season("2027-04-17",{}),"default");
+assert.equal(season("2027-12-25",{theme:"mourning"}),"mourning");
+assert.equal(season("2027-12-25",{theme:"mourning",end:"2027-12-20"}),"christmas");
+assert.equal(season("2027-01-09",{}),"children");
+assert.equal(hasTopic({title:"แข่งขันคณิตศาสตร์"},"คณิตศาสตร์"),true);
+assert.equal(hasTopic({title:"โอลิมปิกคอมพิวเตอร์"},"คอมพิวเตอร์"),true);
+assert.ok(clean("เจอโทรศัพท์สีดำที่โรงอาหาร"));

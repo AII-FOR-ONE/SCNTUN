@@ -2,11 +2,14 @@ import type { Row } from "./model";
 export const feeds = {
   CAMPHUB: "https://www.camphub.in.th/feed/",
   "Contest Thailand": "https://contest-thailand.com/feed/",
+  "สสวท.":"https://www.ipst.ac.th/feed",
+  "สอวน.":"https://www.posn.or.th/feed",
+  NECTEC:"https://www.nectec.or.th/feed",
   calendar:
     "https://calendar.google.com/calendar/ical/th.th%23holiday%40group.v.calendar.google.com/public/basic.ics",
 };
 type Source = keyof typeof feeds;
-type Listing = { at: number; rows: Row[] };
+type Listing = { at: number; rows: Row[]; archiveAt?:number };
 export type Snapshot = Partial<Record<Source, Listing>>;
 const hour = 3600000;
 const day = (time: number) =>
@@ -55,7 +58,7 @@ export function parseRSS(
   xml: string,
   source: Exclude<Source, "calendar">,
 ): Row[] {
-  const camp = source === "CAMPHUB";
+  const camp = source === "CAMPHUB", official=!camp&&source!=="Contest Thailand";
   if (!xml.includes("<channel>") || !xml.includes("</item>"))
     throw Error("Invalid feed");
   const rows: Row[] = [];
@@ -82,7 +85,10 @@ export function parseRSS(
       (m) => plain(m[1]),
     );
     const grades = tags.filter((t) => /^ม\.[1-6]$/.test(t));
-    if (
+    if(official){
+      const blurb=field("description");
+      if(!/ค่าย|แข่งขัน|ประกวด|โอลิมปิก|ชิงทุน|ชิงรางวัล/.test(title+" "+blurb)||!/เปิดรับ|สมัคร|ขอเชิญ|ส่งผลงาน|เชิญชวน/.test(title+" "+blurb)||/ผลการ|ประกาศรายชื่อ|แสดงความยินดี|ประกาศผล|รับสมัครงาน|จัดซื้อ|จัดจ้าง|เฉลย/.test(title)||!/นักเรียน|เยาวชน|มัธยม|ม\.[1-6]|สอวน/.test(title+" "+blurb+tags.join(" ")))continue;
+    }else if (
       camp
         ? !grades.length
         : !tags.includes("นักเรียน") || !tags.includes("กิจกรรมการประกวด")
@@ -90,12 +96,12 @@ export function parseRSS(
       continue;
     const published = Date.parse(field("pubDate"));
     if (!Number.isFinite(published)) continue;
-    const date = deadline(field("content:encoded"));
+    const date = deadline(field("content:encoded")||field("description"));
     const countdown = block.match(/data-date="(\d{10})"/)?.[1];
     if (!camp && !date && countdown && Number(countdown) * 1000 < Date.now())
       continue;
     const tag =
-      !camp || tags.includes("ประกวดแข่งขัน") ? "การแข่งขัน" : "ค่ายและกิจกรรม";
+      source==="Contest Thailand" || tags.includes("ประกวดแข่งขัน") || /แข่งขัน|ประกวด|โอลิมปิก/.test(title) ? "การแข่งขัน" : "ค่ายและกิจกรรม";
     const body = camp
       ? [
           grades.join(" · "),
@@ -108,7 +114,7 @@ export function parseRSS(
     rows.push({
       id: "rss-" + url,
       kind: "camp",
-      data: { title, url, date, tag, body, source, published: day(published) },
+      data: { title, url, date, tag, body, source, topics:tags.slice(0,24).join(" "),published: day(published) },
     });
   }
   return rows;
@@ -190,6 +196,21 @@ export async function refreshFeeds(
         if (text.length > 2500000) return;
         const rows =
           source === "calendar" ? parseHolidays(text) : parseRSS(text, source);
+        let archiveAt=previous[source]?.archiveAt||0;
+        if((source==="CAMPHUB"||source==="Contest Thailand")&&Date.now()-archiveAt>24*hour){
+          for(const n of [2,3,4]){
+            try{
+              const response=await fetch(feeds[source]+"?paged="+n,{...options,signal:AbortSignal.timeout(4500)});
+              if(!response.ok || Number(response.headers.get("content-length"))>2500000)break;
+              const xml=await response.text();
+              if(xml.length>2500000)break;
+              const older=parseRSS(xml,source).filter(r=>!rows.some(v=>r.id===v.id));
+              if(!older.length)break;
+              rows.push(...older.filter(active));
+            }catch{break}
+          }
+          archiveAt=Date.now();
+        }
         const recent = previous[source]?.rows || [];
         const keep =
           source === "calendar"
@@ -198,7 +219,7 @@ export async function refreshFeeds(
                 (r) => !rows.some((v) => v.id === r.id) && active(r),
               );
         updated[source] = {
-          at: Date.now(),
+          at: Date.now(),archiveAt,
           rows: [...rows, ...keep].slice(0, 500),
         };
       } catch {

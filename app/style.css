@@ -3020,3 +3020,6 @@ select,
 .bubble small b{color:var(--accent)}
 .chat-line input,.account-filters>*{min-width:0}
 @media(max-width:600px){.account-filters{display:grid}.community .tabs button{font-size:14px;padding:8px 12px}}
+
+.feed-note>div:last-child {flex-wrap:wrap;gap:8px;max-width:560px}
+.feed-note>div:last-child a {min-width:116px}

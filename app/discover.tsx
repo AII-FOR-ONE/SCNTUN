@@ -61,6 +61,7 @@ export function Sources({ times }: { times?: Discovery["times"] }) {
         {[
           ["CAMPHUB", "https://www.camphub.in.th/"],
           ["Contest Thailand", "https://contest-thailand.com/"],
+          ["สสวท.","https://www.ipst.ac.th/"],["สอวน.","https://www.posn.or.th/"],["NECTEC","https://www.nectec.or.th/"],
         ].map(([source, url]) => (
           <a href={url} key={source} target="_blank" rel="noopener noreferrer">
             {source}{" "}

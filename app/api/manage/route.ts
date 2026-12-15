@@ -125,6 +125,12 @@ export async function POST(req: Request) {
       }
       const {data:ok}=await client.rpc("allow_hit",{k:digest(op+person.id+Math.floor(Date.now()/600000)),lim:op==="post"?4:30}).throwOnError();
       if(!ok)return bad("ส่งหลายครั้งแล้ว กรุณารอสักครู่",429);
+      if(op==="post"||op==="replyBoard"){
+        const midnight=new Date(Date.now()+7*3600000).toISOString().slice(0,10)+"T00:00:00+07:00";
+        const q=client.from("posts").select("id",{head:true,count:"exact"}).eq("author",person.id).gte("created",midnight);
+        const {count}=await (op==="post"?q.is("parent_id",null):q.not("parent_id","is",null)).throwOnError();
+        if((count||0)>=(op==="post"?6:40))return bad("ครบจำนวนที่ส่งได้วันนี้แล้ว",429);
+      }
       if(op==="vote"){
         if(!Number.isInteger(d?.pick))return bad();
         const {data:counts,error}=await client.rpc("cast_vote",{p:id,actor:person.id,pick:d.pick});
