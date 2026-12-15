@@ -1,6 +1,5 @@
 import { db, air, identity } from "../server";
 import { can, Data, Row } from "../model";
-import seed from "../seed.json";
 import Portal from "../portal";
 import { notFound } from "next/navigation";
 import { readFile } from "node:fs/promises";
@@ -32,12 +31,12 @@ export default async function Page({
       "feedback",
       "contact",
       "pdpa",
-      ...seed.filter((r) => r.kind === "policy").map((r) => "policies/" + r.id),
+      ...["academic", "portfolio-camp", "community", "pm25", "school-map"].map((id) => "policies/" + id),
     ].includes(route)
   )
     notFound();
-  let rows: Row[] = seed,
-    years = [2569],
+  let rows: Row[] = [],
+    years: number[] = [],
     ready = false;
   const extra: Data = {};
   const [user, pm] = await Promise.all([
@@ -111,6 +110,7 @@ export default async function Page({
   } catch {
     extra.error = true;
   }
+  if (!ready) extra.error = true;
   if (route === "admin" && !ready)
     extra.sql = await readFile("supabase/schema.sql", "utf8");
   return <Portal {...{ route, rows, extra, role, years, pm }} />;
