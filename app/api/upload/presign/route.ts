@@ -42,11 +42,10 @@ export async function POST(req: Request) {
         Bucket: e.R2_BUCKET_NAME,
         Key,
         ContentType: type,
-        ContentLength: size,
       }),
       {
         expiresIn: 300,
-        signableHeaders: new Set(["content-type", "content-length"]),
+        signableHeaders: new Set(["content-type"]),
       },
     );
     return Response.json({ signed, url: e.R2_PUBLIC_URL + "/" + Key });
