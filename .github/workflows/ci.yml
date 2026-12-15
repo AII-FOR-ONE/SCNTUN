@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Cloudflare Next.js adapter
+        run: npm install --no-save @opennextjs/cloudflare@1.21.0 wrangler@4.68.0
+
       - name: Run project tests
         run: npm test
 
@@ -44,3 +47,44 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
           TICKET_SECRET: ci-placeholder
           CRON_SECRET: ci-placeholder
+
+      - name: Build Cloudflare Worker output
+        run: npm run build:cloudflare
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+          TICKET_SECRET: ci-placeholder
+          CRON_SECRET: ci-placeholder
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      NEXT_PUBLIC_SUPABASE_URL: https://yghjdqbtgreoktnpplne.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_RTkAm0USn52qI3-66UTPHA_AGGG8sWj
+      SUPABASE_SERVICE_ROLE_KEY: ci-runtime-secret-binding
+      TICKET_SECRET: ci-runtime-ticket-secret
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Cloudflare Next.js adapter
+        run: npm install --no-save @opennextjs/cloudflare@1.21.0 wrangler@4.68.0
+      - name: Deploy to Cloudflare Workers
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm run deploy:cloudflare
+      - name: Explain skipped deployment
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo 'Cloudflare deployment skipped: add CLOUDFLARE_API_TOKEN to GitHub repository Actions secrets.'
