@@ -24,7 +24,6 @@ export const editors: Record<string, string> = {
   camp: "ค่าย",
   plan: "ผังอาคาร",
   pin: "หมุดห้อง",
-  game: "Roblox",
   posts: "บอร์ด",
   tickets: "กล่องรับเรื่อง",
   profiles: "สิทธิ์ผู้ใช้",
@@ -66,7 +65,6 @@ export const fields: Record<string, string> = {
   camp: "title date tag body image url",
   plan: "title building floor image",
   pin: "title building floor dep x y",
-  game: "title body image url",
 };
 export function can(role: string, k: string) {
   if (!Object.hasOwn(editors, k)) return false;
