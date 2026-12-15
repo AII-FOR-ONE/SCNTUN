@@ -30,7 +30,7 @@ export default async function Page({
     notFound();
   const { ready, ...props } = await pageData(route);
   if (route === "admin" && props.role === "student") redirect("/");
-  if (route === "admin" && !ready)
+  if (route === "admin" && props.role === "super_admin" && !ready)
     props.extra.sql = await readFile("supabase/schema.sql", "utf8");
   return <Portal {...props} />;
 }

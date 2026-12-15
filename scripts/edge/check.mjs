@@ -21,6 +21,11 @@ try {
   let role = "guest";
   const rows = [
     ...base,
+    ...[1, 2, 3, 4, 5].map(n=>({
+      id:"bulletin-"+n,kind:"news",data:{
+        title:"ประกาศ "+n,date:"2026-01-0"+n,pinned:n===1
+      }
+    })),
     ...["2021-04-12", "2099-04-14", "2099-04-13"].map((date) => ({
       id: "holiday-" + date,
       kind: "event",
@@ -316,6 +321,10 @@ try {
   await page.getByText("ในแชท · นาฬิกา").waitFor();
   await page.goto(host + "/");
   await page.locator(".hero").waitFor();
+  assert.deepEqual(await page.locator(".bulletin-entry h3").allTextContents(),
+    ["ประกาศ 1","ประกาศ 5","ประกาศ 4","ประกาศ 3"]);
+  assert.equal(await page.locator(".hero .atmosphere, nav.bottom").count(),0);
+  assert.equal(await page.locator('a[href="/admin"]').count(),1);
   assert.equal(await page.locator('a[href^="/festival"]').count(), 0);
   assert.ok(
     await page.evaluate(
@@ -344,6 +353,7 @@ try {
     .locator(".editor-news .edit-form input[type=text]")
     .first();
   await draft.fill("ฉบับร่าง");
+  await page.getByRole("checkbox",{name:/ปักหมุดบนหน้าแรก/}).check();
   const drop = (type) =>
     page
       .locator(".editor-news .file-picker")

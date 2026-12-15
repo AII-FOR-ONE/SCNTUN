@@ -41,7 +41,7 @@ const root = createRoot(document.getElementById("app"));
 const notice = document.getElementById("notice");
 const indicator = document.getElementById("refresh");
 const path = () => location.pathname.replace(/\/$/, "") || "/";
-const showsWeather = () => ["/", "/policies/pm25"].includes(path());
+const showsWeather = () => ["/policies", "/policies/pm25"].includes(path());
 let snapshot, current, pending, sky, weatherRequest;
 let readAt = 0,
   skyAt = 0,

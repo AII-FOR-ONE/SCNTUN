@@ -27,7 +27,7 @@ import {
   School,
   Mail,
 } from "lucide-react";
-import { Row, Data, today, copyLabels } from "./model";
+import { Row, Data, today, roles, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
@@ -199,6 +199,7 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
   );
 }
 export default function Portal({ rows, role, route, extra, years, pm }: Props) {
+  const staff = roles.includes(role) && role !== "student";
   const [dark, setDark] = useState(false),
     [menu, open] = useState(false);
   useLayoutEffect(() => {
@@ -259,7 +260,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         ...menuText,
         feedback: site.feedbackLabel,
         contact: site.contactLabel,
-        admin: "ระบบผู้ดูแล",
+        admin: staff ? "ระบบผู้ดูแล" : "เข้าสู่ระบบ",
         pdpa: site.pdpaLabel,
       } as Data
     )[route];
@@ -320,6 +321,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
 
             <h3>{data.title}</h3>
             <p>{data.body}</p>
+            {id === "pm25" && (extra.weather?.temp != null || pm?.value != null) && (
+              <strong className="conditions-link">
+                <CloudSun size={20} />
+                {[extra.weather?.temp != null ? extra.weather.temp + "°C" : "",
+                  pm?.value != null ? "PM2.5 " + pm.value + " µg/m³" : ""].filter(Boolean).join(" · ")}
+              </strong>
+            )}
             <ul>
               {(data.benefits?.trim()
                 ? String(data.benefits).split("\n")
@@ -353,9 +361,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       >
         <Icon size={16} />
         <span>{label}</span>
-        <small>
-          {["หน้าแรก", "ข่าว", "ปฏิทิน", "ทำเนียบ", "แจ้งเรื่อง", "บริการ"][i]}
-        </small>
       </Link>
     );
   });
@@ -370,7 +375,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       </div>
     </Link>
   );
-  const loginPage = route === "admin" && guest && !extra.sql;
+  const loginPage = route === "admin" && !staff;
   const parts: Record<string, string> = {
     announcements: "สภานักเรียน",
     calendar: "การศึกษา",
@@ -412,7 +417,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <small>{site.name}</small>
             </div>
           </Link>
-          <nav aria-label="เมนูหลัก">{links}</nav>
           <div className="nav-end">
             <Finder {...{ news, events, camps }} onSearch={setSearching} />
             <button
@@ -425,17 +429,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             >
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            {!guest && role !== "student" && route !== "admin" && (
-              <Link href="/admin" className="staff-link" aria-label="แผงผู้ดูแล">
-                <ShieldCheck size={21} />
-              </Link>
-            )}
-            {guest ? (
-              <Link className="btn sign" href="/admin" aria-label="เข้าสู่ระบบ">
+            {guest && !loginPage && (
+              <button className="btn sign student-login" onClick={() => login()} aria-label="เข้าสู่ระบบด้วยบัญชีโรงเรียน">
                 <GoogleIcon />
                 <span>เข้าสู่ระบบ</span>
-              </Link>
-            ) : (
+              </button>
+            )}
+            {!guest && (
               <button
                 className="btn sign"
                 onClick={() => login(true)}
@@ -448,47 +448,30 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             <button
               className="hamb"
               aria-label="เมนู"
-              aria-controls={menu ? "navigation-menu" : undefined}
+              aria-controls="navigation-menu"
               aria-expanded={menu}
               onClick={() => open(!menu)}
             >
-              {menu ? <X size={19} /> : <Menu size={19} />}
+              {menu ? <X size={19} /> : <Menu size={19} />} <span>เมนู</span>
             </button>
           </div>
-          {menu && (
-            <div
-              id="navigation-menu"
-              className="drop panel"
-              onClick={() => open(false)}
-            >
-              {links}
-
-              <Link href="/guide">
-                <CircleHelp size={16} />
-                คู่มือการใช้งาน
+          <nav id="navigation-menu" aria-label="เมนูหลัก"
+            className={menu ? "expanded" : ""}
+            onClick={() => open(false)}>
+            {links}
+            {staff && (
+              <Link href="/admin" className={"staff-link" + (route === "admin" ? " active" : "")}
+                aria-current={route === "admin" ? "page" : undefined}>
+                <ShieldCheck size={17} /> แผงผู้ดูแล
               </Link>
-              <Link href="/contact">
-                <Phone size={16} />
-                {site.contactLabel}
-              </Link>
-              {role !== "student" && (
-                <Link href="/admin">
-                  <ShieldCheck size={16} />
-                  ระบบผู้ดูแล
-                </Link>
-              )}
-            </div>
-          )}
+            )}
+            <Link href="/guide" className="mobile-help"><CircleHelp size={16} /> คู่มือการใช้งาน</Link>
+          </nav>
         </div>
       </header>
-      <nav aria-label="เมนูด้านล่าง" className="bottom">
-        {links}
-      </nav>
       {!route ? (
         <Hub
-          {...{ site, news, camps, events, theme, dark, role }}
-          weather={extra.weather}
-          pm={pm}
+          {...{ site, news, camps, events, role }}
           social={get("social")}
           now={todayDate}
         />
@@ -505,22 +488,10 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {brand}
               <h1>เข้าสู่ระบบ</h1>
               <p>{site.school}</p>
-              <button className="btn student-login" onClick={() => login()}>
-                <GoogleIcon />
-                เข้าสู่ระบบนักเรียนด้วย Google
+              <button className="btn staff-login" onClick={() => login(false, true)}>
+                <GoogleIcon /> เข้าสู่ระบบด้วย Google
               </button>
-              <small>ใช้บัญชีโรงเรียน @ntun.ac.th เท่านั้น</small>
-              <button
-                className="btn staff-login"
-                onClick={() => login(false, true)}
-              >
-                เข้าสู่แผงผู้ดูแลด้วย Google
-                <ArrowRight size={18} />
-              </button>
-              <small>
-                <ShieldCheck size={15} />
-                สำหรับอีเมลที่เจ้าของเว็บกำหนดสิทธิ์ไว้เท่านั้น
-              </small>
+              <small>ใช้บัญชีที่ได้รับสิทธิ์จากสภานักเรียน</small>
             </div>
           ) : (
             <>
@@ -590,7 +561,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {current?.id === "community" && <Community role={role} />}
               {current?.id === "school-map" && <MapHub rows={rows} />}
               {route === "feedback" && <Feedback role={role} />}
-              {route === "admin" && <Admin {...{ extra, role, rows, years }} />}
+              {route === "admin" && staff && <Admin {...{ extra, role, rows, years }} />}
               {route === "contact" && (
                 <div className="gridcards">
                   <section className="panel t0">
@@ -634,21 +605,12 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <p>{site.school}</p>
             </div>
             <div>
-              <h3>{site.quickTitle || "ลิงก์ด่วน"}</h3>
-              {Object.entries(menuText).map(([k, v]) => (
-                <Link key={k} href={"/" + k}>
-                  {v}
-                </Link>
-              ))}
-            </div>
-            <div>
               <h3>บริการนักเรียน</h3>
               {policies.map(({ id, data }) => (
                 <Link href={"/policies/" + id} key={id}>
                   {data.title}
                 </Link>
               ))}
-              {role !== "student" && <Link href="/admin">ระบบผู้ดูแล</Link>}
             </div>
             <div>
               <h3>ติดต่อสภานักเรียน</h3>

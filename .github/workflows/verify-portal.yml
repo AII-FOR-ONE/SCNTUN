@@ -22,6 +22,16 @@ jobs:
       - run: npm ci && npm ci --prefix scripts/edge
       - run: npx tsc --noEmit && npm test && npm run build
       - run: touch .env.local && node scripts/edge/build.mjs
+      - name: Package public browser files for this release
+        run: |
+          # Only client assets built with the public CI placeholders. No deployment credentials.
+          test "$NEXT_PUBLIC_SUPABASE_ANON_KEY" = public-test-key
+          test "$NEXT_PUBLIC_SUPABASE_URL" = https://example.supabase.co
+          for file in app.css app.js; do
+            gzip -n -9 -c "scripts/edge/static/$file" > "/tmp/$file.gz"
+            sha256sum "/tmp/$file.gz"
+            base64 -w 1600 "/tmp/$file.gz" | sed "s/^/PUBLIC-$file /"
+          done
       - run: |
           npx playwright install chromium --with-deps
           export CHROMIUM_PATH=$(node -p 'require("playwright").chromium.executablePath()')

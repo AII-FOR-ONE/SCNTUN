@@ -162,10 +162,12 @@ try {
   assert.equal((await page.locator("#refresh").boundingBox())?.height || 0, 0);
   assert.equal(await hero.evaluate((el) => el.isConnected), true);
   assert.equal(reads, 2);
-  await link("/admin");
-  await page.locator(".auth-card").waitFor();
+  assert.equal(await page.locator('a[href="/admin"], nav.bottom').count(),0);
+  await page.locator(".bulletin").waitFor();
+  assert.equal(await page.locator(".hero .atmosphere").count(),0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('nav.bottom a[href="/announcements"]').tap();
+  await page.locator(".hamb").tap();
+  await page.locator('header nav a[href="/announcements"]').tap();
   await page.waitForURL(host + "/announcements");
   await page.locator(".filter-line").waitFor();
   assert.equal(documents, 1);

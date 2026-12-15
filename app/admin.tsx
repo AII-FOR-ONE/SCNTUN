@@ -70,6 +70,7 @@ const labels: Data = {
   year: "ปีการศึกษา",
   subject: "วิชา",
   grade: "ชั้นเรียน",
+  pinned: "ปักหมุดบนหน้าแรก",
   certified: "วิชาการรับรอง",
   choices: "ตัวเลือก ข้อละหนึ่งบรรทัด",
   answer: "ข้อถูก เริ่มจาก 1",
@@ -150,7 +151,7 @@ const tips: Record<string, string> = {
     "ตรวจคำหยาบ ข้อมูลส่วนตัว และความปลอดภัยก่อนอนุมัติ รายการที่มีคนรายงานจะถูกซ่อนไว้ก่อน",
   plan: "ใส่ชื่ออาคารและชั้น อัปโหลดแผนผังแล้วบันทึกก่อนเพิ่มหมุด",
   pin: "ใส่อาคารและชั้นให้ตรงกับผัง แตะตำแหน่งห้องในภาพ แล้วตรวจเลขห้องก่อนบันทึก",
-  news: "ตั้งหัวข้อ วันที่ หมวด และเพิ่มรายละเอียด เลือกรายการทางซ้ายเพื่อแก้ไขข่าวเก่า",
+  news: "เลือกประกาศหรือเพิ่มรายการ ติ๊ก “ปักหมุดบนหน้าแรก” แล้วบันทึก หน้าแรกแสดง 4 รายการ เรียงประกาศที่ปักหมุดตามวันที่ก่อน แล้วเติมด้วยประกาศล่าสุด",
   event:
     "เพิ่มเฉพาะกิจกรรมของโรงเรียน หากจัดวันเดียวเลือกวันเริ่มและวันจบเป็นวันเดียวกัน ระบบดึงวันหยุดไทยให้แล้ว",
   camp: "เพิ่มกิจกรรมของสภาได้ที่นี่ ข่าวจากภายนอกแสดงแยกตามแหล่งข้อมูลและอัปเดตอัตโนมัติ",
@@ -434,6 +435,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                   edit(r.data, r.id);
                 }}
               >
+                {k === "news" && r.data.pinned === true && <strong className="pin-label">ปักหมุด</strong>}
                 {r.data.title} {r.data.year}
               </button>
             ))}
@@ -569,16 +571,17 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               const file =
                 ["image", "logo", "crest", "crown", "more"].includes(f) ||
                 (f === "url" && ["sheet", "portfolio"].includes(k));
-              if (["certified", "consent", "redacted"].includes(f))
+              if (["certified", "consent", "redacted", "pinned"].includes(f))
                 return (
                   <label key={f}>
                     <input
                       type="checkbox"
                       checked={!!d[f]}
-                      required={f !== "certified"}
+                      required={f === "consent" || f === "redacted"}
                       onChange={(e) => set(e.target.checked)}
                     />{" "}
                     {labels[f]}
+                    {f === "pinned" && <small>หน้าแรกแสดง 4 ประกาศ ถ้าปักหมุดเกิน 4 จะเลือกตามวันที่ล่าสุด</small>}
                   </label>
                 );
               return (

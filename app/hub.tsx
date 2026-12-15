@@ -7,19 +7,12 @@ import {
   CalendarDays,
   MessageCircle,
   Megaphone,
-  BookOpen,
-  TentTree,
-  MapPinned,
-  Wind,
-  MessageSquareText,
-  UsersRound,
+  Pin,
   Send,
 } from "lucide-react";
 import type { Data, Row } from "./model";
 import { api, dateText } from "./client";
 import { Insignia } from "./information";
-import { StudyArt } from "./study-art";
-import { Sky } from "./sky";
 import { Poll } from "./community";
 import { Calendar } from "./calendar";
 
@@ -65,85 +58,36 @@ function Heading({
   );
 }
 
-function Latest({ news, site }: { news: Row[]; site: Data }) {
-  const stories: Data[] = news
-    .slice(0, 4)
-    .map(({ id, data }) => ({ ...data, href: "/announcements#" + id }));
-  if (!stories.length)
-    stories.push({
-      href: "/directory",
-      image: "/school.png",
-      tag: "ทำเนียบ",
-      title: "รู้จักทีมสภานักเรียนและคณะสี",
-      body: "ดูรายชื่อคณะกรรมการสภานักเรียน ผู้บริหารโรงเรียน และเพื่อน ๆ ในแต่ละคณะสี",
-    });
-  if (stories.length < 2)
-    stories.push({
-      href: "/policies/academic",
-      study: true,
-      tag: "คลังวิชาการ",
-      title: "ขาดอีกกี่คะแนนถึงจะได้เกรด 4",
-      body: "ใส่คะแนนเก็บ แล้วดูว่าต้องทำข้อสอบอีกกี่คะแนน พร้อมทบทวนจากชีทและแบบทดสอบ",
-    });
+function Latest({ news }: { news: Row[] }) {
+  // Keep the news archive in chronological order. Pins affect only this list.
+  const stories = [...news].sort((a, b) =>
+    Number(b.data.pinned === true) - Number(a.data.pinned === true) ||
+    (b.data.date || "").localeCompare(a.data.date || "")
+  ).slice(0, 4);
   return (
-    <section>
-      <Heading
-        label={news.length ? "Latest" : "Highlights"}
-        title={
-          !news.length
-            ? "เรื่องแนะนำ"
-            : site.noticeTitle && site.noticeTitle !== "ประกาศจากสภา"
-              ? site.noticeTitle
-              : "ข่าวประชาสัมพันธ์"
-        }
-        href={news.length ? "/announcements" : undefined}
-      >
-        {news.length
-          ? "ประกาศ กิจกรรม และเรื่องน่ารู้ในโรงเรียน"
-          : "รู้จักทีมสภาและลองใช้เครื่องมือสำหรับนักเรียน"}
-      </Heading>
-      <div className="news-squares">
-        {stories.map((d) => (
-          <Link className="story" key={d.href} href={d.href}>
-            <div className="story-art">
-              {d.study ? (
-                <StudyArt />
-              ) : (
-                <img
-                  loading="lazy"
-                  src={d.image || site.image || "/school.png"}
-                  alt=""
-                />
-              )}
-            </div>
-            <span className="story-type">
-              {d.study ? (
-                <BookOpen size={13} />
-              ) : d.href === "/directory" ? (
-                <UsersRound size={13} />
-              ) : (
-                <Megaphone size={13} />
-              )}
-              {d.tag || "ประกาศ"}
-            </span>
-            <div className="story-caption">
-              {d.date && (
-                <small>
-                  <CalendarDays size={13} />
-                  {dateText(d.date)}
-                </small>
-              )}
-              <h3>{d.title}</h3>
-              <p>{d.body}</p>
-            </div>
-          </Link>
-        ))}
+    <section className="bulletin" aria-labelledby="latest-title">
+      <div className="bulletin-head">
+        <h2 id="latest-title">ประกาศล่าสุด</h2>
+        <Link href="/announcements">ดูทั้งหมด <ArrowRight size={17} /></Link>
       </div>
-      {news.length > 4 && (
-        <Link className="hub-more" href="/announcements">
-          ดูข่าวทั้งหมด <ArrowRight size={15} />
-        </Link>
-      )}
+      {stories.length ? (
+        <div className="bulletin-list">
+          {stories.map(({id, data: d}) => (
+            <Link className="bulletin-entry" key={id} href={"/announcements#" + id}>
+              {d.image ? <img loading="lazy" src={d.image} alt="" /> :
+                <i aria-hidden="true"><Megaphone size={25}/></i>}
+              <div>
+                <div className="bulletin-meta">
+                  {d.pinned === true && <strong><Pin size={13} /> ปักหมุด</strong>}
+                  {d.date && <time dateTime={d.date}>{dateText(d.date)}</time>}
+                </div>
+                <h3>{d.title}</h3>
+              </div>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      ) : <p className="bulletin-empty"><Megaphone size={22} />ยังไม่มีประกาศจากสภานักเรียน</p>}
     </section>
   );
 }
@@ -323,12 +267,8 @@ type Props = {
   events: Row[];
   camps: Row[];
   social: Row[];
-  theme: string;
-  dark: boolean;
   now: string;
   role: string;
-  weather?: Data;
-  pm?: Data | null;
 };
 export function Hub({
   site,
@@ -336,12 +276,8 @@ export function Hub({
   events,
   camps,
   social,
-  theme,
-  dark,
   now,
   role,
-  weather,
-  pm,
 }: Props) {
   const line = social.find((r) =>
     /^https:\/\/(?:lin\.ee|line\.me|page\.line\.me)\//i.test(r.data.url),
@@ -362,7 +298,6 @@ export function Hub({
           src={site.image || "/school.png"}
           alt=""
         />
-        <Sky theme={theme} dark={dark} />
         <div className="hero-copy">
           <Insignia site={site} />
           <h1>
@@ -383,86 +318,10 @@ export function Hub({
             <br />
             {site.body}
           </p>
-          <div className="hero-buttons">
-            <a
-              className="pill primary"
-              href="#hub"
-              onClick={(e) => {
-                e.preventDefault();
-                history.replaceState(history.state, "", "#hub");
-                document.getElementById("hub")?.scrollIntoView({
-                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                    .matches
-                    ? "instant"
-                    : "smooth",
-                });
-              }}
-            >
-              สำรวจกิจกรรม <ArrowRight size={16} />
-            </a>
-            <Link className="pill" href="/feedback">
-              <MessageSquareText size={17} />
-              ส่งเรื่องถึงสภา
-            </Link>
-          </div>
         </div>
       </section>
-      <div className="quick-links" aria-label="บริการที่ใช้บ่อย">
-        {(
-          [
-            [
-              BookOpen,
-              "/policies/academic",
-              site.shortcut0 || "คลังวิชาการ",
-              "คำนวณเกรดและอ่านชีท",
-            ],
-            [
-              TentTree,
-              "/policies/portfolio-camp#camps",
-              "ค่ายและการแข่งขัน",
-              "ดูกำหนดรับสมัคร",
-            ],
-            [
-              UsersRound,
-              "/policies/community",
-              site.shortcut2 || "คอมมูนิตี้",
-              "ของหายและหาเพื่อนร่วมทีม",
-            ],
-            [
-              MapPinned,
-              "/policies/school-map",
-              site.shortcut3 || "แผนที่โรงเรียน",
-              "ค้นหาห้องเรียน",
-            ],
-            [
-              Wind,
-              "/policies/pm25",
-              "อากาศและฝุ่น",
-              [
-                weather?.temp != null ? weather.temp + "°C" : "",
-                pm?.value != null ? "PM2.5 " + pm.value : "",
-              ]
-                .filter(Boolean)
-                .join(" · ") || "ดูสภาพอากาศ",
-            ],
-          ] as const
-        ).map(([Icon, url, label, caption], index) => (
-          <Link key={url} href={url}>
-            <span>
-              <Icon size={22} />
-            </span>
-            <div>
-              <b className="quick-full">{label}</b>
-              <b className="quick-short">
-                {["วิชาการ", "ค่าย", "ชุมชน", "แผนที่", "อากาศ"][index]}
-              </b>
-              <small>{caption}</small>
-            </div>
-          </Link>
-        ))}
-      </div>
       <div id="hub">
-        <Latest news={news} site={site} />
+        <Latest news={news} />
         <section>
           <Heading
             label="Upcoming"

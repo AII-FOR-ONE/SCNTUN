@@ -19,7 +19,7 @@ export async function pageData(route: string, includeWeather = true) {
   const extra: Data = {};
   const [user, sky] = await Promise.all([
     identity(),
-    includeWeather && (!route || route === "policies/pm25")
+    includeWeather && (route === "policies" || route === "policies/pm25")
       ? conditions()
       : null,
   ]);

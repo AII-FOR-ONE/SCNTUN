@@ -116,7 +116,7 @@ async function handle(req, env, ctx) {
       route.slice(1),
       req.headers.get("x-weather") !== "separate",
     );
-    if (route === "/admin" && !ready) props.extra.sql = schema;
+    if (route === "/admin" && props.role === "super_admin" && !ready) props.extra.sql = schema;
     return Response.json(props, { headers });
   }
   if (routes.includes(path) || path === "/auth/callback") {

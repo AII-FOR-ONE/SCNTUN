@@ -26,7 +26,7 @@ function valid(k: string, d: Data) {
     return false;
   for (const f of fields[k].split(" ")) {
     const value = d[f];
-    if (["consent", "redacted", "certified"].includes(f)) {
+    if (["consent", "redacted", "certified", "pinned"].includes(f)) {
       if (value != null && typeof value !== "boolean") return false;
       continue;
     }

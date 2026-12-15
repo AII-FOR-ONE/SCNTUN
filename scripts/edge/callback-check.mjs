@@ -106,14 +106,14 @@ try {
   assert.equal(page.url(), host + "/");
   assert.equal(returned, false);
   assert.equal(domain, null);
-  await page.goto(host + "/admin");
+  await page.goto(host + "/");
   await page.locator(".student-login").click();
   await page.locator(".hero").waitFor();
   assert.equal(domain, "ntun.ac.th");
   assert.equal(page.url(), host + "/?auth=school");
   assert.equal(returned, false);
   approved = true;
-  await page.goto(host + "/admin");
+  await page.goto(host + "/");
   await page.locator(".student-login").click();
   await page.waitForURL(host + "/policies/community");
   await page.locator(".community").waitFor();
