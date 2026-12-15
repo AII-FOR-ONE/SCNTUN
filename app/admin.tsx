@@ -66,7 +66,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
   const list = rows.filter((r) => r.kind === k),
     keys = fields[k].split(" ");
   const options: Data = {
-    theme: ["default", "songkran", "loykrathong", "mourning"],
+    theme: ["default", "newyear", "valentine", "songkran", "motherday", "halloween", "loykrathong", "christmas", "mourning"],
     ...(k === "person" ? { tag: ["สภา", "บริหาร"] } : {}),
   };
   async function upload(file: File, key: string) {
