@@ -93,10 +93,6 @@ for (const [building, floor, title, x, y, dep] of [
   ["2", "1", "211 ห้องพยาบาล", 68, 76, "งานอนามัย"],
 ])
   add("pin", title, { building, floor, x, y, dep });
-add("game", "สำรวจโรงเรียนใน Roblox", {
-  body: "จุดสังเกต • ลานหน้าเสาธง อาคารเรียน และห้องสมุด\nไกด์ NPC • พบตัวละครสภาที่ประตูโรงเรียนเพื่อเริ่มสำรวจ",
-  url: "https://www.roblox.com/discover/?Keyword=NTUN",
-});
 add("event", "สัปดาห์เตรียมสอบ • ตัวอย่าง", {
   date: "2026-12-16",
   end: "2026-12-22",
