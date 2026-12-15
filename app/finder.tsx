@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ArrowUpRight, X } from "lucide-react";
 import Link from "next/link";
-import type { Row } from "./model";
+import { today, type Row } from "./model";
 import { dateText } from "./client";
 const shortcuts = [
   ["/policies/academic", "คำนวณเกรด", "เกรด 4 คะแนน GPAX"],
@@ -51,6 +51,22 @@ export default function Finder({
     window.addEventListener("keydown", open);
     return () => window.removeEventListener("keydown", open);
   }, []);
+  const days = useMemo(() => {
+    const now = today();
+    const dates = events.filter((r) => r.data.date);
+    const upcoming = dates
+      .filter((r) => (r.data.end || r.data.date) >= now)
+      .sort((a, b) => a.data.date.localeCompare(b.data.date));
+    const past = dates
+      .filter((r) => (r.data.end || r.data.date) < now)
+      .sort((a, b) => b.data.date.localeCompare(a.data.date));
+    return [...upcoming, ...past].map(({ data: d }) => [
+      "/calendar#" + d.date,
+      d.title + " · " + dateText(d.date),
+      "ปฏิทิน " + (d.tag || "") + " " + d.date,
+    ]);
+  }, [events]);
+  const words = term.split(/\s+/);
   const entries = term
     ? [
         ...shortcuts,
@@ -58,14 +74,11 @@ export default function Finder({
         ...camps
           .filter((r) => /^https?:\/\//.test(r.data.url))
           .map((r) => [r.data.url, r.data.title, "ค่ายและการแข่งขัน"]),
-        ...events.map((r) => [
-          "/calendar#" + r.data.date,
-          r.data.title + " · " + dateText(r.data.date),
-          "ปฏิทิน " + (r.data.tag || ""),
-        ]),
-      ].filter(([, title, keywords]) =>
-        (title + " " + keywords).toLowerCase().includes(term),
-      )
+        ...days,
+      ].filter(([, title, keywords]) => {
+        const text = (title + " " + keywords).toLowerCase();
+        return words.every((word) => text.includes(word));
+      })
     : shortcuts;
   return (
     <>

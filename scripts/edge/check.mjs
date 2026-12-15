@@ -21,6 +21,11 @@ try {
   let role = "guest";
   const rows = [
     ...base,
+    ...["2021-04-12", "2099-04-14", "2099-04-13"].map((date) => ({
+      id: "holiday-" + date,
+      kind: "event",
+      data: { title: "วันสงกรานต์", date, end: date, tag: "วันหยุดไทย" },
+    })),
     ...Array.from({ length: 4 }, (_, i) => ({
       kind: "person",
       id: "person" + i,
@@ -325,6 +330,12 @@ try {
       .evaluate((el) => document.activeElement === el),
   );
   await page.keyboard.press("Control+k");
+  const finder = page.getByLabel("คำค้น", { exact: true });
+  await finder.fill("สงกรานต์");
+  const result = page.locator("dialog .find-results a").first();
+  assert.equal(await result.getAttribute("href"), "/calendar#2099-04-13");
+  await finder.fill("สงกรานต์ 2564");
+  assert.equal(await result.getAttribute("href"), "/calendar#2021-04-12");
   await page.getByLabel("คำค้น", { exact: true }).fill("เกรด");
   await page.keyboard.press("Enter");
   await page.waitForURL(host + "/policies/academic");
