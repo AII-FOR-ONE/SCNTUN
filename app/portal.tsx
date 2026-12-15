@@ -2,8 +2,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  Menu,
-  X,
   Moon,
   Sun,
   GraduationCap,
@@ -110,8 +108,7 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
   );
 }
 export default function Portal({ rows, role, route, extra, years, pm }: Props) {
-  const [dark, setDark] = useState(false),
-    [menu, open] = useState(false);
+  const [dark, setDark] = useState(false);
   useEffect(() => {
     setDark(localStorage.mode === "dark");
     if (location.search.includes("auth=failed")) alert("เข้าสู่ระบบไม่สำเร็จ");
@@ -203,7 +200,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <small>STUDENT COUNCIL</small>
             </div>
           </Link>
-          <nav className={menu ? "open" : ""}>
+          <nav aria-label="เมนูหลัก">
             {Object.entries(menuText).map(([k, v]) => (
               <Link
                 key={k}
@@ -227,13 +224,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {dark ? <Sun /> : <Moon />}
             </button>
             {sign}
-            <button
-              className="hamb"
-              aria-label="เมนู"
-              onClick={() => open(!menu)}
-            >
-              {menu ? <X /> : <Menu />}
-            </button>
+
           </div>
         </div>
       </header>
@@ -242,10 +233,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           <section
             className="hero"
             style={{
-              backgroundImage:
-                'linear-gradient(90deg,rgba(6,27,76,.82),rgba(5,34,93,.23) 62%,rgba(8,30,75,.4)),linear-gradient(0deg,#081e5370,transparent 66%),url("' +
-                site.image +
-                '")',
+              backgroundImage: "linear-gradient(115deg, #172b3a 0%, #31505a 55%, #607a72 100%)",
             }}
           >
             <div className="wrap split">
