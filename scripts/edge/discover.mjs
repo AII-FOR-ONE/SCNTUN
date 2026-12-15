@@ -24,7 +24,7 @@ export async function discover(bucket, ctx, hourly = false) {
   try {
     previous = await (await bucket.get(key))?.json();
   } catch {}
-  if (hourly || !previous || !previous.data.CAMPHUB?.archiveAt || Date.now() - previous.checked > 3600000) {
+  if (hourly || !previous || Date.now() - previous.checked > 3600000) {
     const job = sync(bucket, previous?.data, hourly);
     if (hourly || !previous) return publicFeed(await job);
     ctx.waitUntil(job);

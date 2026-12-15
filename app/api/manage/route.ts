@@ -144,8 +144,8 @@ export async function POST(req: Request) {
         if(body.length>180)return bad("พิมพ์ได้ไม่เกิน 180 ตัวอักษร");
         const {data:post}=await client.from("posts").select("id,tag,author").eq("id",id).is("parent_id",null).eq("status","approved").maybeSingle();
         if(!post)return bad("ปิดการสนทนาแล้ว");
-        await client.from("posts").insert({author:person.id,parent_id:id,tag:post.tag,body,owner_reply:post.author===person.id,status:"approved"}).throwOnError();
-        return done();
+        const {data:message}=await client.from("posts").insert({author:person.id,parent_id:id,tag:post.tag,body,owner_reply:post.author===person.id,status:"approved"}).select("id,body,created,owner_reply").single().throwOnError();
+        return done({message});
       }
       if(!boards.includes(d.tag)||body.length<4||body.length>500)return bad("กรอกรายละเอียด 4–500 ตัวอักษร");
       const choices=d.tag==="โพล"?d.choices:null;

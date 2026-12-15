@@ -1,5 +1,5 @@
 "use client";
-import {useState,useEffect} from "react";
+import {useState,useEffect,useRef} from "react";
 import {Flag,MessageCircle,ImagePlus,Send,ChartColumn,Plus,Check,ChevronLeft,ChevronRight} from "lucide-react";
 import {boards,Data} from "./model";
 import {api,dateText,login} from "./client";
@@ -26,6 +26,7 @@ function Report({id,hide}:{id:string;hide:()=>void}){
  return <button className="flag" onClick={async()=>{if(confirm("ส่งให้ผู้ดูแลตรวจสอบ?")&&await api({op:"report",id}))hide()}}><Flag size={15}/> รายงาน</button>
 }
 function Thread({id,poll,guest}:{id:string;poll:boolean;guest:boolean}){
+ const log=useRef<HTMLDivElement>(null);
  const [rows,R]=useState<Data[]>([]),[text,T] =useState(""),[busy,B]=useState(false),[error,E]=useState(""),[version,V]=useState(0);
  useEffect(()=>{
  let stop=false,timer:ReturnType<typeof setTimeout>;
@@ -39,15 +40,16 @@ function Thread({id,poll,guest}:{id:string;poll:boolean;guest:boolean}){
  }catch{if(!stop)E("เชื่อมต่อไม่ได้ กำลังลองอีกครั้ง")}
  finally{if(!stop)timer=setTimeout(read,25000)}
  }
- read();return()=>{stop=true;clearTimeout(timer)}
+ if(version)timer=setTimeout(read,7200);else read();return()=>{stop=true;clearTimeout(timer)}
  },[id,version]);
+ useEffect(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight},[rows.at(-1)?.id]);
  return <div className="thread">
- <small>แชทสาธารณะ · 30 ข้อความล่าสุด · ลบเมื่อครบ 7 วัน</small>
- <div aria-live="polite">{rows.map((r,i)=><div className="bubble" key={r.id}>
+ <small>แชทสาธารณะ · 30 ข้อความล่าสุด · ลบเมื่อครบ 7 วัน · ส่งได้วันละ 40 ข้อความ</small>
+ <div ref={log} aria-live="polite">{rows.map(r=><div className="bubble" key={r.id}>
  <small>{r.owner_reply?<b>{poll?"เจ้าของโพล · สมาชิก "+id.slice(0,4).toUpperCase():"เจ้าของโพสต์"}</b>:"สมาชิก"} · {new Date(r.created).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",dateStyle:"short",timeStyle:"short"})}</small>
  <p>{r.body}</p><Report id={r.id} hide={()=>R(rows.filter(x=>x.id!==r.id))}/></div>)}</div>
  {error&&<p>{error}</p>}
- {guest?<button className="btn" onClick={()=>login()}>เข้าสู่ระบบเพื่อคุย</button>:<form className="chat-line" onSubmit={async e=>{e.preventDefault();B(true);const ok=await api({op:"replyBoard",id,d:{body:text}});B(false);if(ok){T("");V(v=>v+1)}}}>
+ {guest?<button className="btn" onClick={()=>login()}>เข้าสู่ระบบเพื่อคุย</button>:<form className="chat-line" onSubmit={async e=>{e.preventDefault();B(true);const ok=await api({op:"replyBoard",id,d:{body:text}});B(false);if(ok?.message){R(prev=>[...prev.slice(-29),ok.message]);T("");V(v=>v+1)}}}>
  <input aria-label="ข้อความแชท" disabled={busy} maxLength={180} value={text} placeholder="คุยสั้น ๆ งดข้อมูลส่วนตัว" onChange={e=>T(e.target.value)} required/>
  <button className="btn" disabled={busy||!text.trim()} aria-label="ส่งข้อความ"><Send size={18}/></button></form>}
  </div>
@@ -108,7 +110,7 @@ export function Community({role}:{role:string}){
  <div className="tabs">{categories.slice(0,guest?5:6).map((c,i)=><button key={c} className={tab===i?"active":""} onClick={()=>{T(i);O(false);P(0);N("");H("")}}>{c}</button>)}</div>
  <div className="panel between"><div><h2>{categories[tab]}</h2>
  <p>{tab<2?"นัดรับคืนที่ห้องสภานักเรียน เก็บประกาศ 60 วัน":tab===3?"หนึ่งบัญชี หนึ่งเสียง ดูผลได้ทุกคน":tab===5?"20 โพสต์ล่าสุดของคุณ":"โพสต์อยู่ได้ 60 วัน คุยต่อในแชทใต้โพสต์"}</p>
- <small>สภาตรวจก่อนเผยแพร่โพสต์ · แชทผ่านตัวกรองก่อนแสดงสาธารณะ งดข้อมูลติดต่อ</small></div>
+ <small>โพสต์ได้วันละ 6 ครั้ง สภาตรวจก่อนเผยแพร่ · แชทผ่านตัวกรองก่อนแสดงสาธารณะ งดข้อมูลติดต่อ</small></div>
  {tab!==5&&<button className="btn" onClick={()=>guest?login():O(!open)}>{tab===3?<ChartColumn size={18}/>:<Plus size={18}/>}{guest?"เข้าสู่ระบบเพื่อโพสต์":open?"ปิดฟอร์ม":tab===3?"สร้างโพล":"เขียนโพสต์"}</button>}</div>
  {open&&<Composer key={tab} group={tab} done={()=>{O(false);N("ส่งแล้ว ดูสถานะได้ที่โพสต์ของฉัน")}}/>}
  {note&&<p role="status">{note} {note.startsWith("โหลด")&&<button onClick={()=>{N("");V(x=>x+1)}}>ลองอีกครั้ง</button>}</p>}

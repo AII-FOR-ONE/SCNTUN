@@ -90,8 +90,8 @@ try {
       url = new URL(req.url()),
       path = url.pathname;
     if (url.origin !== host) return route.abort();
-    if(path==="/api/manage")return route.fulfill({json:{rows:[],more:false,count:0}});
-    if(path==="/api/board")return route.fulfill({json:{rows:[]}});
+    if(path==="/api/manage")return route.fulfill({json:req.postDataJSON().op==="vote"?{counts:[1,0],pick:1}:{rows:[],more:false,count:0}});
+    if(path==="/api/board")return route.fulfill({json:{rows:url.searchParams.get("tag")==="โพล"?[{id:"poll",body:"คำถาม",choices:["ตัวเลือก ก","ตัวเลือก ข"],counts:[0,0],tag:"โพล",created:"2026-12-01"}]:[]}});
     if (path === "/api/discover")
       return route.fulfill({ json: { rows: [], times: {} } });
     if (path === "/api/page")
@@ -238,6 +238,11 @@ try {
   await page.getByRole("button",{name:"โพล",exact:true}).click();
   await page.getByText("สร้างโพล",{exact:true}).click();
   await page.locator("textarea[name=options]").waitFor();
+  await page.locator(".poll button").first().click();
+  await page.locator(".poll button:disabled").first().waitFor();
+  assert.match(await page.locator(".poll").innerText(),/100%/);
+  await page.getByText("คุยใต้โพสต์").click();
+  await page.getByLabel("ข้อความแชท").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Linked PDF files, quiz, score, portrait and admin role views passed",

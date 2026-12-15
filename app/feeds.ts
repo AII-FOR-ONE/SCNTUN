@@ -181,7 +181,7 @@ export async function refreshFeeds(
       try {
         const age = source === "calendar" ? 86400 : 3600;
         const options = {
-          signal: AbortSignal.timeout(8500),
+          signal: AbortSignal.timeout(10500),
           headers: {
             "User-Agent":
               "SCNTUN/1.0 (+https://scntun.ferbilaygarlamer.workers.dev/contact)",

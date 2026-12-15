@@ -234,7 +234,7 @@ export function Sky({
         </>
       )}
       {theme === "loykrathong" &&
-        [9, 28, 64, 83, 95].map((x, i) => (
+        [53, 65, 74, 83, 92].map((x, i) => (
           <span
             key={x}
             className="lantern"

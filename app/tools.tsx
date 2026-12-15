@@ -913,7 +913,7 @@ export function MapHub({ rows }: { rows: Row[] }) {
     );
   return (
     <>
-      <div className="tabs">
+      {locations.length>0&&<div className="map-filters">
         <input
           placeholder="เลขห้อง ชื่อ หรือฝ่าย"
           aria-label="ค้นหาห้อง"
@@ -924,27 +924,25 @@ export function MapHub({ rows }: { rows: Row[] }) {
             if (r) C(r);
           }}
         />
-        อาคาร{" "}
         <Select
-          label=""
+          label="อาคาร"
           list={locations.map((r) => r.data.building)}
           value={d?.building}
           set={(v) => {
             Q("");
-            C(locations.find((r) => r.data.building === v)!);
+            C(locations.find((r) => r.data.building === v)||locations[0]);
           }}
         />
-        ชั้น{" "}
         <Select
-          label=""
+          label="ชั้น"
           list={level.map((r) => r.data.floor)}
           value={d?.floor}
           set={(v) => {
             Q("");
-            C(level.find((r) => r.data.floor === v)!);
+            C(level.find((r) => r.data.floor === v)||level[0]);
           }}
         />
-      </div>
+      </div>}
       {!matches(q).length ? (
         <p>{locations.length ? "ไม่พบห้อง" : "ยังไม่มีแผนผังโรงเรียน"}</p>
       ) : (
