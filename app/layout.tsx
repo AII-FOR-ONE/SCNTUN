@@ -1,5 +1,6 @@
 import { Anuphan } from "next/font/google";
 import "./style.css";
+import "./redesign.css";
 const font = Anuphan({ subsets: ["thai", "latin"], display: "swap" });
 export const metadata = {
   title: "สภานักเรียน SCNTUN",

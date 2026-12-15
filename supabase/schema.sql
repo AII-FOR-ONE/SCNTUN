@@ -45,7 +45,7 @@ elsif lower(new.email) like '%@ntun.ac.th' then
 insert into public.profiles(id,email,role) values(new.id,new.email,'student')
 on conflict do nothing;
 end if;
-end if;return new;end $;
+end if;return new;end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert or update of email_confirmed_at on auth.users for each row execute function public.bootstrap_profile();
 update public.profiles set role='president' where role='super_admin' and lower(email)<>'aceaa372@gmail.com';
@@ -58,8 +58,10 @@ select id,email,'student' from auth.users
 where raw_app_meta_data->>'provider'='google' and email_confirmed_at is not null and lower(email) like '%@ntun.ac.th'
 on conflict do nothing;
 create or replace function public.owner_change(actor_id uuid,target_id uuid,new_role text) returns void language plpgsql set search_path=public as $$
+declare actor_role text;
 begin
-if not exists(select from profiles where id=actor_id and role='super_admin' for update) then raise exception 'denied';end if;
+select role into actor_role from profiles where id=actor_id for update;
+if actor_role is distinct from 'super_admin' then raise exception 'denied';end if;
 if new_role='rollover' then
 with prev as (update years set current_year=false where current_year returning year)
 insert into years select year+1,true from prev;

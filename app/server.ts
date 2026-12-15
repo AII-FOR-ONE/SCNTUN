@@ -106,7 +106,10 @@ export async function air() {
   try {
     const res = await fetch(
       "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=13.7845&longitude=100.7135&current=pm2_5&timezone=Asia%2FBangkok",
-      { next: { revalidate: 900 }, signal: AbortSignal.timeout(4500) },
+      {
+        next: { revalidate: 900 },
+        signal: AbortSignal.timeout(4500),
+      } as RequestInit & { next: { revalidate: number } },
     );
     const { current } = await res.json();
     if (Number.isFinite(current?.pm2_5))
