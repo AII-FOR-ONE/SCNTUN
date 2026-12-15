@@ -45,7 +45,7 @@ function valid(k: string, d: Data) {
   }
   if (
     k === "site" &&
-    (!["default", "songkran", "loykrathong", "mourning"].includes(d.theme) ||
+    (!["default", "newyear", "valentine", "songkran", "motherday", "halloween", "loykrathong", "christmas", "mourning"].includes(d.theme) ||
       !/^#[a-f0-9]{6}$/i.test(d.color) ||
       (d.start && d.end && d.end < d.start))
   )
