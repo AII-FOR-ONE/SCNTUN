@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
 import { Plan } from "./tools";
@@ -56,10 +57,10 @@ function backup(obj: Data, csv: boolean) {
   a.click();
   URL.revokeObjectURL(a.href);
 }
-async function change(payload: Data) {
-  if (await api(payload)) location.reload();
+async function change(payload: Data, refresh: () => void) {
+  if (await api(payload)) refresh();
 }
-function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
+function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: number; refresh: () => void }) {
   const [id, I] = useState(""),
     [d, D] = useState<Data>({ year: String(year) }),
     [busy, B] = useState(false);
@@ -140,7 +141,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               d: Object.fromEntries(
                 keys.filter((f) => d[f] !== undefined).map((f) => [f, d[f]]),
               ),
-            });
+            }, refresh);
           }}
         >
           <fieldset disabled={busy}>
@@ -263,7 +264,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               <button
                 type="button"
                 onClick={() =>
-                  confirm("ลบรายการนี้?") && change({ op: "delete", k, id })
+                  confirm("ลบรายการนี้?") && change({ op: "delete", k, id }, () => { I(""); D({ year: String(year) }); refresh(); })
                 }
               >
                 ลบ
@@ -287,6 +288,8 @@ export default function Admin({
   role: string;
 }) {
   const available = Object.keys(editors).filter((key) => can(role, key));
+  const router = useRouter();
+  const refresh = () => router.refresh();
   const [k, K] = useState(available[0]),
     [copied, C] = useState(false);
   if (extra.sql)
@@ -329,7 +332,7 @@ export default function Admin({
           <button
             onClick={() =>
               confirm("เก็บทำเนียบปีนี้และเริ่มปี " + (years[0] + 1) + "?") &&
-              change({ op: "owner", k: "profiles", d: { role: "rollover" } })
+              change({ op: "owner", k: "profiles", d: { role: "rollover" } }, refresh)
             }
           >
             เปิดปีการศึกษาใหม่
@@ -369,7 +372,7 @@ export default function Admin({
         ))}
       </div>
       {fields[k] ? (
-        <Editor key={k} k={k} rows={rows} year={years[0]} />
+        <Editor key={k} k={k} rows={rows} year={years[0]} refresh={refresh} />
       ) : k === "analytics" ? (
         <div className="gridcards">
           {Object.keys(fields).map((f) => (
@@ -405,7 +408,7 @@ export default function Admin({
                             : "เปลี่ยนบทบาท?",
                         )
                       )
-                        change({ op: "owner", k, id: item.id, d: { role } });
+                        change({ op: "owner", k, id: item.id, d: { role } }, refresh);
                     }}
                   >
                     {roles.map((r) => (
@@ -434,7 +437,7 @@ export default function Admin({
                             d: Object.fromEntries(
                               new FormData(e.currentTarget),
                             ),
-                          });
+                          }, refresh);
                         }}
                       >
                         <select name="status" defaultValue={item.status}>
@@ -458,7 +461,7 @@ export default function Admin({
                                 k,
                                 id: item.id,
                                 d: { status },
-                              });
+                              }, refresh);
                           }}
                         >
                           {["อนุมัติ", "ปฏิเสธ", "ลบ"][i]}
