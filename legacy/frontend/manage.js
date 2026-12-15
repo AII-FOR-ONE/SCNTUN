@@ -160,7 +160,7 @@ function form(kind, v = {}, student = false) {
         ) +
         field(
           "url",
-          "ลิงก์ HTTPS เช่น ใบสมัคร เกม หรือช่องทางติดต่อ",
+          "ลิงก์ HTTPS เช่น ใบสมัครหรือช่องทางติดต่อ",
           v.url,
           'type="url" pattern="https://.*"',
         )) +

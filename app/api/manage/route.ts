@@ -50,7 +50,7 @@ function valid(k: string, d: Data) {
     return false;
   if (
     (k === "plan" && !d.image) ||
-    (["game", "camp"].includes(k) && !d.url) ||
+    (k === "camp" && !d.url) ||
     (k === "quiz" && !d.body)
   )
     return false;
@@ -108,37 +108,19 @@ export async function POST(req: Request) {
       return bad();
     const { op, k, id, d, code } = await req.json(),
       client = db();
+    if (op === "float" || op === "myFloat") return bad("กิจกรรมปิดแล้ว", 410);
     const done = (out: Data = { ok: true }) => {
       revalidatePath("/", "layout");
       return Response.json(out);
     };
-    if (
-      [
-        "post",
-        "vote",
-        "replyBoard",
-        "myPosts",
-        "closePost",
-        "float",
-        "myFloat",
-      ].includes(op)
-    ) {
+    if (["post", "vote", "replyBoard", "myPosts", "closePost"].includes(op)) {
       const person = await identity();
       if (!person) return bad("เข้าสู่ระบบด้วย Google ก่อน", 403);
-      if (op === "myFloat") {
-        const { data } = await client
-          .from("posts")
-          .select("id,body,created,design,status")
-          .eq("author", person.id)
-          .eq("tag", "กระทง")
-          .maybeSingle()
-          .throwOnError();
-        return Response.json({ mine: data });
-      }
       if (op === "myPosts") {
         let mine = client
           .from("posts")
           .select("id,tag,body,status,created")
+          .neq("tag", "กระทง")
           .eq("author", person.id)
           .is("parent_id", null);
         if (d?.q)
@@ -215,36 +197,6 @@ export async function POST(req: Request) {
       }
       const body = typeof d?.body === "string" ? d.body.trim() : "";
       if (!body || !clean(body)) return bad("กรุณางดคำหยาบ ลิงก์ และข้อมูลติดต่อ");
-      if (op === "float") {
-        if (
-          !/^[ก-ฮเแโใไA-Za-z][ก-์A-Za-z]{0,15}$/.test(body) ||
-          !Array.isArray(d.design) ||
-          ![4, 11].includes(d.design.length) ||
-          !d.design.every(
-            (v: unknown) =>
-              typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 3,
-          )
-        )
-          return bad("ใช้ชื่อเล่นไทยหรืออังกฤษ 1–16 ตัวอักษร");
-        const { data, error } = await client
-          .from("posts")
-          .insert({
-            author: person.id,
-            tag: "กระทง",
-            body: "จาก " + body,
-            design: d.design,
-            status: "approved",
-          })
-          .select("id,body,created,design,status")
-          .single();
-        if (error)
-          return bad(
-            error.code === "23505"
-              ? "คุณมีกระทงในทะเลสาบแล้ว"
-              : "ปล่อยกระทงไม่สำเร็จ",
-          );
-        return Response.json({ mine: data });
-      }
       if (op === "replyBoard") {
         if (body.length > 180) return bad("พิมพ์ได้ไม่เกิน 180 ตัวอักษร");
         const { data: post } = await client

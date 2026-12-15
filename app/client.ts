@@ -40,11 +40,7 @@ export async function login(out = false, staff = false) {
         redirectTo:
           location.origin +
           "/auth/callback" +
-          (staff
-            ? "?admin=1"
-            : location.pathname === "/festival"
-              ? "?festival=1"
-              : "?student=1"),
+          (staff ? "?admin=1" : "?student=1"),
       },
     });
     if (error) throw error;

@@ -41,10 +41,9 @@ export function Information({ route, site }: { route: string; site: Data }) {
   const sections = String(site[key] || docs[key])
     .trim()
     .split(/\n\s*\n/);
-  if (key === "privacy")
-    sections.push(
-      "กิจกรรมลอยกระทง\nชื่อเล่น ลวดลาย และคำอธิษฐานจะแสดงต่อสาธารณะ ระบบผูกกระทงกับบัญชีเพื่อให้ติดตามและลบเองได้ เก็บไว้ 60 วัน ตำแหน่งบนผืนน้ำเป็นภาพจำลองตามเวลาที่ปล่อย ไม่มีการใช้ GPS ของคุณ",
-    );
+  if (key === "guide" && sections[0].startsWith("เริ่มจากหน้าแรก\nแตะทางลัด"))
+    sections[0] =
+      "หาสิ่งที่ต้องการ\nแตะแว่นขยายด้านบน หรือกด Ctrl + K (Mac ใช้ ⌘ + K) แล้วพิมพ์คำสั้น ๆ เช่น เกรด ค่าย หรือวันหยุด เลือกรายการที่ต้องการ หรือกด Enter เพื่อเปิดผลลัพธ์แรก บนมือถือสลับหน้าได้จากแถบด้านล่าง";
   return (
     <div className="info">
       <section className="info-hero">
@@ -85,7 +84,18 @@ export function Information({ route, site }: { route: string; site: Data }) {
                 <p>{text.join("\n")}</p>
                 {index === 0 && urls[i] && (
                   <Link href={urls[i]}>
-                    ไปยังหน้านี้ <ArrowUpRight size={15} />
+                    {
+                      [
+                        "กลับหน้าแรก",
+                        "เปิดคลังชีท",
+                        "คำนวณเกรด",
+                        "ดูปฏิทิน",
+                        "เปิดแผนที่",
+                        "ไปที่คอมมูนิตี้",
+                        "ส่งเรื่องถึงสภา",
+                      ][i]
+                    }{" "}
+                    <ArrowUpRight size={15} />
                   </Link>
                 )}
               </details>

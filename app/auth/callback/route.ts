@@ -17,14 +17,7 @@ export async function GET(req: Request) {
           );
         }
         return NextResponse.redirect(
-          new URL(
-            staff
-              ? "/admin"
-              : url.searchParams.has("festival")
-                ? "/festival#loykrathong"
-                : "/policies/community",
-            url,
-          ),
+          new URL(staff ? "/admin" : "/policies/community", url),
         );
       }
     }

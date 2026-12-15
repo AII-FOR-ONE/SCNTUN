@@ -965,19 +965,6 @@ export function MapHub({ rows }: { rows: Row[] }) {
           </div>
         </>
       )}
-      {rows
-        .filter((r) => r.kind === "game")
-        .map(({ id, data: g }) => (
-          <article key={id} className="panel">
-            {g.image && <img src={g.image} alt="" />}
-            <h3>{g.title}</h3>
-            <p>{g.body}</p>
-            <a className="btn" href={g.url}>
-              {g.url.includes("/discover/") ? "ค้นหาใน Roblox" : "เล่นบน Roblox"}{" "}
-              <ArrowUpRight aria-hidden="true" className="inline" size={16} />
-            </a>
-          </article>
-        ))}
     </>
   );
 }

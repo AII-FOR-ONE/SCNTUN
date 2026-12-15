@@ -90,21 +90,6 @@ try {
       url = new URL(req.url()),
       path = url.pathname;
     if (url.origin !== host) return route.abort();
-    if (path === "/api/manage" && req.postDataJSON().op === "float") {
-      const { body, design } = req.postDataJSON().d;
-      assert.equal(design.length, 11);
-      return route.fulfill({
-        json: {
-          mine: {
-            id: "abcde",
-            status: "approved",
-            body: "จาก " + body,
-            design,
-            created: new Date().toISOString(),
-          },
-        },
-      });
-    }
     if (path === "/api/board" && url.searchParams.get("q") === "นาฬิกา") {
       return route.fulfill({
         json: {
@@ -145,6 +130,13 @@ try {
               : [],
         },
       });
+    if (path === "/api/conditions")
+      return route.fulfill({ json: { weather: null, pm: null } });
+    if (path === "/api/upload/presign")
+      return route.fulfill({
+        json: { signed: host + "/mock-put", url: host + "/school-crest.png" },
+      });
+    if (path === "/mock-put") return route.fulfill({ status: 200, body: "" });
     if (path === "/api/discover")
       return route.fulfill({ json: { rows: [], times: {} } });
     if (path === "/api/page")
@@ -310,26 +302,62 @@ try {
   await page.locator("textarea[name=options]").waitFor();
   await page.locator(".poll button").first().click();
   await page.locator(".poll button:disabled").first().waitFor();
-  await page.locator(".poll").getByText("100%", {exact:true}).waitFor();
+  await page.locator(".poll").getByText("100%", { exact: true }).waitFor();
   assert.match(await page.locator(".poll").innerText(), /100%/);
   await page.getByText("คุยใต้โพสต์").click();
   await page.getByLabel("ข้อความแชท").waitFor();
   await page.getByRole("button", { name: "ของหาย", exact: true }).click();
   await page.getByLabel("ค้นหาโพสต์และแชท").fill("นาฬิกา");
   await page.getByText("ในแชท · นาฬิกา").waitFor();
-  await page.goto(host + "/festival");
-  await page.getByRole("button", { name: "ลอยกระทง", exact: true }).click();
-  await page.getByText("กลีบหยัก", { exact: true }).click();
-  await page.getByRole("button", { name: "กลีบที่ 1 กลีบหยัก" }).click();
-  await page.getByPlaceholder("ใช้ชื่อเล่นเท่านั้น").fill("ฟ้า");
-  await page.getByRole("button", { name: "ปล่อยกระทง", exact: true }).click();
-  await page.locator(".track strong").waitFor();
-  assert.match(await page.locator(".track").innerText(), /จาก ฟ้า/);
+  await page.goto(host + "/");
+  await page.locator(".hero").waitFor();
+  assert.equal(await page.locator('a[href^="/festival"]').count(), 0);
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await page.locator(".find-trigger").click();
+  await page.keyboard.press("Escape");
+  assert.ok(
+    await page
+      .locator(".find-trigger")
+      .evaluate((el) => document.activeElement === el),
+  );
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("คำค้น", { exact: true }).fill("เกรด");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(host + "/policies/academic");
+  await page.goto(host + "/admin#news");
+  const draft = page
+    .locator(".editor-news .edit-form input[type=text]")
+    .first();
+  await draft.fill("ฉบับร่าง");
+  const drop = (type) =>
+    page
+      .locator(".editor-news .file-picker")
+      .first()
+      .evaluate((el, type) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(["fixture"], "example", { type }));
+        el.dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: transfer,
+          }),
+        );
+      }, type);
+  await drop("text/plain");
+  await page.locator(".upload-note[role=alert]").waitFor();
+  await drop("image/png");
+  await page.locator(".media-preview img").waitFor();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/page")),
+    page.evaluate(() => window.dispatchEvent(new Event("scntun:refresh"))),
+  ]);
+  await page.waitForTimeout(250);
+  assert.equal(await draft.inputValue(), "ฉบับร่าง");
   assert.deepEqual(errors, []);
   console.log(
     "Linked PDF files, quiz, score, portrait and admin role views passed",

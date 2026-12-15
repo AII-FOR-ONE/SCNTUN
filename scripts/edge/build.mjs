@@ -52,6 +52,14 @@ await build({
     {
       name: "links",
       setup(b) {
+        b.onResolve({ filter: /^next\/navigation$/ }, () => ({
+          path: "router",
+          namespace: "router",
+        }));
+        b.onLoad({ filter: /.*/, namespace: "router" }, () => ({
+          contents:
+            'const router={refresh:()=>window.dispatchEvent(new Event("scntun:refresh"))};export const useRouter=()=>router;',
+        }));
         b.onResolve({ filter: /^next\/link$/ }, () => ({
           path: "link",
           namespace: "html",

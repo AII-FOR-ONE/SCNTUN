@@ -44,6 +44,8 @@ async function cached(url, seconds, ctx, run) {
 }
 async function handle(req, env, ctx) {
   const path = new URL(req.url).pathname.replace(/\/$/, "") || "/";
+  if (path === "/festival")
+    return Response.redirect(new URL("/#hub", req.url).href, 302);
   if (req.method === "POST") {
     if (
       req.headers.has("origin") &&

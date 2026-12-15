@@ -12,7 +12,6 @@ import {
   MessageSquareText,
   BookOpen,
   UsersRound,
-  LogIn,
   LogOut,
   ArrowRight,
   ArrowUpRight,
@@ -21,14 +20,12 @@ import {
   MapPinned,
   Backpack,
   CloudSun,
-  MessageCircle,
   CheckCircle2,
   ShieldCheck,
   CircleHelp,
   Phone,
   School,
   Mail,
-  Sparkles,
 } from "lucide-react";
 import { Row, Data, today, copyLabels } from "./model";
 import { login, dateText } from "./client";
@@ -38,8 +35,8 @@ import { Weather, Social, Information } from "./information";
 import Admin from "./admin";
 import { useDiscovery } from "./discover";
 import { Community } from "./community";
+import Finder from "./finder";
 import { Hub, GoogleIcon } from "./hub";
-import { Festival } from "./festival";
 import { season } from "./seasons";
 import { Sky, toggleSky } from "./sky";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
@@ -77,7 +74,7 @@ const benefits = [
     "ดูอุณหภูมิและโอกาสฝนตก",
     "ดูคำแนะนำก่อนทำกิจกรรมกลางแจ้ง",
   ],
-  ["ค้นหาห้องตามเลขหรือชื่อ", "เลือกอาคารและชั้นเรียน", "สำรวจโรงเรียนผ่าน Roblox"],
+  ["ค้นหาห้องตามเลขหรือชื่อ", "เลือกอาคารและชั้นเรียน", "ดูตำแหน่งบนแผนผัง"],
 ];
 function Seal({ logo }: { logo?: string }) {
   return (
@@ -214,7 +211,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     ...copyLabels,
     ...rows.find((r) => r.id === "site")!.data,
   } as Data;
-  const discovery = useDiscovery(route);
+  const [searching, setSearching] = useState(false);
+  const discovery = useDiscovery(searching ? "" : route);
   const external = discovery?.rows || [];
   const camps = [
     ...rows.filter((r) => r.kind === "camp"),
@@ -261,7 +259,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         ...menuText,
         feedback: site.feedbackLabel,
         contact: site.contactLabel,
-        festival: "เทศกาลของเรา",
         admin: "ระบบผู้ดูแล",
         pdpa: site.pdpaLabel,
       } as Data
@@ -277,7 +274,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   }, [route, heading, site.webTitle, site.name, site.title]);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    if (route) return;
     const track = () => setScrolled(window.scrollY > 32);
     track();
     window.addEventListener("scroll", track, { passive: true });
@@ -286,7 +282,10 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   useEffect(() => {
     if (!menu) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") open(false);
+      if (e.key === "Escape") {
+        open(false);
+        document.querySelector<HTMLButtonElement>(".hamb")?.focus();
+      }
     };
     const outside = (e: PointerEvent) => {
       if (!(e.target as Element).closest("header")) open(false);
@@ -301,7 +300,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   const policyGrid = (
     <div className="policies">
       {policies.map(({ id, data }, i) => {
-        const Icon = icons[i];
+        const Icon = icons[ids.indexOf(id)];
         return (
           <Link
             className={"policy panel t" + [1, 3, 0, 4, 5][i]}
@@ -318,7 +317,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               </span>
             </div>
             {data.image && <img src={data.image} alt="" />}
-            <small className="eyebrow">{id.replace("-", " ")}</small>
+
             <h3>{data.title}</h3>
             <p>{data.body}</p>
             <ul>
@@ -344,7 +343,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         key={key}
         href={"/" + key}
         className={route.split("/")[0] === key ? "active" : ""}
-        aria-current={route === key ? "page" : undefined}
+        aria-current={
+          route === key
+            ? "page"
+            : route.split("/")[0] === key
+              ? "location"
+              : undefined
+        }
       >
         <Icon size={16} />
         <span>{label}</span>
@@ -388,26 +393,28 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       style={{ "--brand": accent } as React.CSSProperties}
     >
       {route && route !== "admin" && <Sky theme={theme} dark={dark} compact />}
+      <a
+        className="skip-main"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.querySelector("main")?.focus();
+        }}
+      >
+        ข้ามไปเนื้อหา
+      </a>
       <header className={scrolled ? "scrolled" : ""}>
         <div className="nav">
-          {route ? (
-            brand
-          ) : (
-            <Link href="/" className="brand">
-              {emblem}
-              {site.name}
-            </Link>
-          )}
-          {route && <nav>{links}</nav>}
+          <Link className="brand" href="/" aria-label="SCNTUN หน้าแรก">
+            {emblem}
+            <div>
+              {site.title}
+              <small>{site.name}</small>
+            </div>
+          </Link>
+          <nav aria-label="เมนูหลัก">{links}</nav>
           <div className="nav-end">
-            <Link
-              href="/guide"
-              aria-label="คู่มือการใช้งาน"
-              title="คู่มือการใช้งาน"
-              className="guide-icon"
-            >
-              <CircleHelp size={20} />
-            </Link>
+            <Finder {...{ news, events, camps }} onSearch={setSearching} />
             <button
               className="mode"
               aria-label="เปลี่ยนโหมดสี"
@@ -423,14 +430,9 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 <ShieldCheck size={21} />
               </Link>
             )}
-            {guest && !route ? (
-              <button className="btn sign" onClick={() => login()}>
+            {guest ? (
+              <Link className="btn sign" href="/admin" aria-label="เข้าสู่ระบบ">
                 <GoogleIcon />
-                <span>เข้าสู่ระบบด้วย Google</span>
-              </button>
-            ) : guest ? (
-              <Link href="/admin" aria-label="เข้าสู่ระบบ" className="btn sign">
-                <LogIn size={17} />
                 <span>เข้าสู่ระบบ</span>
               </Link>
             ) : (
@@ -446,6 +448,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             <button
               className="hamb"
               aria-label="เมนู"
+              aria-controls={menu ? "navigation-menu" : undefined}
               aria-expanded={menu}
               onClick={() => open(!menu)}
             >
@@ -453,13 +456,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             </button>
           </div>
           {menu && (
-            <div className="drop panel" onClick={() => open(false)}>
+            <div
+              id="navigation-menu"
+              className="drop panel"
+              onClick={() => open(false)}
+            >
               {links}
-              {!route && <Weather compact weather={extra.weather} pm={pm} />}
-              <Link href="/festival">
-                <Sparkles size={16} />
-                เทศกาลของเรา
-              </Link>
+
               <Link href="/guide">
                 <CircleHelp size={16} />
                 คู่มือการใช้งาน
@@ -478,19 +481,23 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           )}
         </div>
       </header>
-      {route && (
-        <nav aria-label="เมนูด้านล่าง" className="bottom">
-          {links}
-        </nav>
-      )}
+      <nav aria-label="เมนูด้านล่าง" className="bottom">
+        {links}
+      </nav>
       {!route ? (
         <Hub
           {...{ site, news, camps, events, theme, dark, role }}
+          weather={extra.weather}
+          pm={pm}
           social={get("social")}
           now={todayDate}
         />
       ) : (
-        <main className={"wrap content " + (loginPage ? "auth-layout" : "")}>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={"wrap content " + (loginPage ? "auth-layout" : "")}
+        >
           {isDoc ? (
             <Information site={site} route={route} />
           ) : loginPage ? (
@@ -499,7 +506,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <h1>เข้าสู่ระบบ</h1>
               <p>{site.school}</p>
               <button className="btn student-login" onClick={() => login()}>
-                <strong>G</strong>เข้าสู่ระบบนักเรียนด้วย Google
+                <GoogleIcon />
+                เข้าสู่ระบบนักเรียนด้วย Google
               </button>
               <small>ใช้บัญชีโรงเรียน @ntun.ac.th เท่านั้น</small>
               <button
@@ -518,6 +526,21 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             <>
               {route && !["feedback", "admin"].includes(route) && (
                 <div className="page-title">
+                  {!current && (
+                    <small className="section-kicker">
+                      {
+                        (
+                          {
+                            announcements: "Latest",
+                            calendar: "Academic Calendar",
+                            directory: "Directory",
+                            policies: "Student Services",
+                            contact: "Contact",
+                          } as Data
+                        )[route]
+                      }
+                    </small>
+                  )}
                   {current && (
                     <Link href="/policies" className="eyebrow">
                       บริการนักเรียน / {site.name}
@@ -537,7 +560,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   src={current.data.image}
                 />
               )}
-              {route === "festival" && <Festival theme={theme} role={role} />}
               {route === "calendar" && (
                 <Calendar rows={events} synced={discovery?.times.calendar} />
               )}
@@ -648,20 +670,6 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           </small>
         </div>
       </footer>
-      {route &&
-        !["feedback", "admin", "festival", "policies/community"].includes(
-          route,
-        ) && (
-          <Link className="floating" href="/feedback" aria-label="ส่งข้อเสนอแนะ">
-            <span>
-              {emblem}
-              <span>
-                เสนอแนะได้ที่นี่<small>แจ้งปัญหา / ติดตามเรื่อง</small>
-              </span>
-            </span>
-            <MessageCircle />
-          </Link>
-        )}
     </div>
   );
 }

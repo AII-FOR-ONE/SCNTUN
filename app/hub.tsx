@@ -7,15 +7,19 @@ import {
   CalendarDays,
   MessageCircle,
   Megaphone,
+  BookOpen,
+  TentTree,
+  MapPinned,
+  Wind,
+  MessageSquareText,
+  UsersRound,
   Send,
 } from "lucide-react";
 import type { Data, Row } from "./model";
 import { api, dateText } from "./client";
 import { Insignia } from "./information";
+import { StudyArt } from "./study-art";
 import { Sky } from "./sky";
-import { eventTitles } from "./festival";
-import { themes } from "./seasons";
-import { LakeScene, Lotus } from "./lake";
 import { Poll } from "./community";
 import { Calendar } from "./calendar";
 
@@ -75,34 +79,35 @@ function Latest({ news, site }: { news: Row[]; site: Data }) {
     });
   if (stories.length < 2)
     stories.push({
-      href: "/festival#loykrathong",
-      lake: true,
-      tag: "กิจกรรมออนไลน์",
-      title: eventTitles.loykrathong,
-      body: "เลือกใบตอง ตกแต่งด้วยดอกไม้ แล้วปล่อยกระทงของเราลงในทะเลสาบหน้าโรงเรียน",
+      href: "/policies/academic",
+      study: true,
+      tag: "คลังวิชาการ",
+      title: "ขาดอีกกี่คะแนนถึงจะได้เกรด 4",
+      body: "ใส่คะแนนเก็บ แล้วดูว่าต้องทำข้อสอบอีกกี่คะแนน พร้อมทบทวนจากชีทและแบบทดสอบ",
     });
   return (
     <section>
       <Heading
-        label="Latest"
+        label={news.length ? "Latest" : "Highlights"}
         title={
-          site.noticeTitle && site.noticeTitle !== "ประกาศจากสภา"
-            ? site.noticeTitle
-            : "ข่าวประชาสัมพันธ์"
+          !news.length
+            ? "เรื่องแนะนำ"
+            : site.noticeTitle && site.noticeTitle !== "ประกาศจากสภา"
+              ? site.noticeTitle
+              : "ข่าวประชาสัมพันธ์"
         }
-        href="/announcements"
+        href={news.length ? "/announcements" : undefined}
       >
-        อัปเดตจากสภานักเรียน — ประกาศ กิจกรรม และเรื่องน่ารู้ในโรงเรียน
+        {news.length
+          ? "ประกาศ กิจกรรม และเรื่องน่ารู้ในโรงเรียน"
+          : "รู้จักทีมสภาและลองใช้เครื่องมือสำหรับนักเรียน"}
       </Heading>
       <div className="news-squares">
         {stories.map((d) => (
           <Link className="story" key={d.href} href={d.href}>
             <div className="story-art">
-              {d.lake ? (
-                <>
-                  <LakeScene />
-                  <Lotus design={[1, 0, 1, 0]} />
-                </>
+              {d.study ? (
+                <StudyArt />
               ) : (
                 <img
                   loading="lazy"
@@ -112,7 +117,13 @@ function Latest({ news, site }: { news: Row[]; site: Data }) {
               )}
             </div>
             <span className="story-type">
-              <Megaphone size={13} />
+              {d.study ? (
+                <BookOpen size={13} />
+              ) : d.href === "/directory" ? (
+                <UsersRound size={13} />
+              ) : (
+                <Megaphone size={13} />
+              )}
               {d.tag || "ประกาศ"}
             </span>
             <div className="story-caption">
@@ -316,6 +327,8 @@ type Props = {
   dark: boolean;
   now: string;
   role: string;
+  weather?: Data;
+  pm?: Data | null;
 };
 export function Hub({
   site,
@@ -327,6 +340,8 @@ export function Hub({
   dark,
   now,
   role,
+  weather,
+  pm,
 }: Props) {
   const line = social.find((r) =>
     /^https:\/\/(?:lin\.ee|line\.me|page\.line\.me)\//i.test(r.data.url),
@@ -339,7 +354,7 @@ export function Hub({
     .sort((a, b) => a.data.date.localeCompare(b.data.date));
   const activities = [...upcoming, ...deadlines].slice(0, 3);
   return (
-    <main>
+    <main id="main" tabIndex={-1}>
       <section className="hero">
         <img
           className="campus-photo"
@@ -375,30 +390,77 @@ export function Hub({
               onClick={(e) => {
                 e.preventDefault();
                 history.replaceState(history.state, "", "#hub");
-                document
-                  .getElementById("hub")
-                  ?.scrollIntoView({
-                    behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                      .matches
-                      ? "instant"
-                      : "smooth",
-                  });
+                document.getElementById("hub")?.scrollIntoView({
+                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "instant"
+                    : "smooth",
+                });
               }}
             >
               สำรวจกิจกรรม <ArrowRight size={16} />
             </a>
-            <Link className="pill" href="/calendar">
-              {site.shortcut1 === "ปฏิทินกิจกรรม"
-                ? "ปฏิทินกิจกรรมโรงเรียน"
-                : site.shortcut1}
+            <Link className="pill" href="/feedback">
+              <MessageSquareText size={17} />
+              ส่งเรื่องถึงสภา
             </Link>
-            <Link className="pill" href="/policies">
-              {site.policiesLabel} <ArrowRight size={16} />
-            </Link>
-            <MessageButton line={line} label={site.shortcut2} />
           </div>
         </div>
       </section>
+      <div className="quick-links" aria-label="บริการที่ใช้บ่อย">
+        {(
+          [
+            [
+              BookOpen,
+              "/policies/academic",
+              site.shortcut0 || "คลังวิชาการ",
+              "คำนวณเกรดและอ่านชีท",
+            ],
+            [
+              TentTree,
+              "/policies/portfolio-camp#camps",
+              "ค่ายและการแข่งขัน",
+              "ดูกำหนดรับสมัคร",
+            ],
+            [
+              UsersRound,
+              "/policies/community",
+              site.shortcut2 || "คอมมูนิตี้",
+              "ของหายและหาเพื่อนร่วมทีม",
+            ],
+            [
+              MapPinned,
+              "/policies/school-map",
+              site.shortcut3 || "แผนที่โรงเรียน",
+              "ค้นหาห้องเรียน",
+            ],
+            [
+              Wind,
+              "/policies/pm25",
+              "อากาศและฝุ่น",
+              [
+                weather?.temp != null ? weather.temp + "°C" : "",
+                pm?.value != null ? "PM2.5 " + pm.value : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || "ดูสภาพอากาศ",
+            ],
+          ] as const
+        ).map(([Icon, url, label, caption], index) => (
+          <Link key={url} href={url}>
+            <span>
+              <Icon size={22} />
+            </span>
+            <div>
+              <b className="quick-full">{label}</b>
+              <b className="quick-short">
+                {["วิชาการ", "ค่าย", "ชุมชน", "แผนที่", "อากาศ"][index]}
+              </b>
+              <small>{caption}</small>
+            </div>
+          </Link>
+        ))}
+      </div>
       <div id="hub">
         <Latest news={news} site={site} />
         <section>
@@ -410,13 +472,6 @@ export function Hub({
             กิจกรรมในโรงเรียน ค่าย และการแข่งขันที่ยังเปิดรับสมัคร
           </Heading>
           <div className="activities">
-            {eventTitles[theme] && (
-              <Link href="/festival">
-                <small>{themes[theme]}</small>
-                <h3>{eventTitles[theme]}</h3>
-                <ArrowRight size={18} />
-              </Link>
-            )}
             {activities.map(({ id, kind, data: d }) => {
               const camp = kind === "camp";
               return (
@@ -435,9 +490,7 @@ export function Hub({
                 </Link>
               );
             })}
-            {!activities.length && !eventTitles[theme] && (
-              <p>ยังไม่มีกิจกรรมที่กำหนดวันไว้</p>
-            )}
+            {!activities.length && <p>ยังไม่มีกิจกรรมที่กำหนดวันไว้</p>}
           </div>
           <Link className="hub-more" href="/policies/portfolio-camp#camps">
             ดูค่ายและการแข่งขันทั้งหมด <ArrowRight size={15} />

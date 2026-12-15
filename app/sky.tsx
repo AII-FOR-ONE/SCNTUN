@@ -192,6 +192,7 @@ export function Sky({
       newyear: PartyPopper,
       children: Smile,
       lunar: Flower2,
+      motherday: Flower2,
       valentine: Heart,
       science: Atom,
       halloween: Ghost,

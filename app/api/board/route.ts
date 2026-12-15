@@ -11,26 +11,8 @@ export async function GET(req: Request) {
       return Response.json({ error: true }, { status: 400 });
     const client = db();
     const term = query.get("q")?.trim().slice(0, 80);
-    if (query.has("lake")) {
-      const size = 24;
-      let lake = client
-        .from("posts")
-        .select("id,body,created,design", { count: "exact" })
-        .eq("status", "approved")
-        .eq("tag", "กระทง");
-      if (term)
-        lake = lake.ilike("body", "%" + term.replace(/[%_*\\]/g, "") + "%");
-      const { data, count } = await lake
-        .order("created", { ascending: false })
-        .order("id")
-        .range(page * size, (page + 1) * size - 1)
-        .throwOnError();
-      return Response.json({
-        rows: data,
-        count,
-        more: (page + 1) * size < (count || 0),
-      });
-    }
+    if (query.has("lake"))
+      return Response.json({ rows: [], closed: true }, { status: 410 });
     if (id) {
       const { data: parent } = await client
         .from("posts")

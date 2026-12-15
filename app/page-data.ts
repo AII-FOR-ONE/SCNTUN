@@ -33,6 +33,7 @@ export async function pageData(route: string, includeWeather = true) {
         client
           .from("content")
           .select("kind,id,data")
+          .neq("kind", "game")
           .order("updated", { ascending: false })
           .order("id")
           .range(offset, offset + 499)

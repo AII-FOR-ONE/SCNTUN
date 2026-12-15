@@ -10,11 +10,11 @@ export default async function Page({
   params: Promise<{ path?: string[] }>;
 }) {
   const route = (await params).path?.join("/") || "";
+  if (route==="festival") redirect("/#hub");
   if (
     ![
       "",
       "admin",
-      "festival",
       "announcements",
       "calendar",
       "directory",

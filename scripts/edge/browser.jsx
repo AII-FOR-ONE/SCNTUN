@@ -166,13 +166,7 @@ async function start() {
           location.replace(staff ? "/" : "/?auth=school");
           return;
         }
-        location.replace(
-          staff
-            ? "/admin"
-            : params.has("festival")
-              ? "/festival#loykrathong"
-              : "/policies/community",
-        );
+        location.replace(staff ? "/admin" : "/policies/community");
         return;
       }
     }
@@ -203,6 +197,9 @@ async function start() {
   setInterval(refreshSky, 60000);
   document.addEventListener("visibilitychange", refreshSky);
   installPull(() => load(true));
+  window.addEventListener("scntun:refresh", () => {
+    if (path() === "/admin") void load(true);
+  });
   document.addEventListener("click", (event) => {
     const a = event.target.closest?.("a[href]");
     if (

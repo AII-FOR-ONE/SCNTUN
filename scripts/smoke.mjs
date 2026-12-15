@@ -18,7 +18,6 @@ try {
   for (const path of [
     "",
     "announcements",
-    "festival",
     "calendar",
     "directory",
     "policies",
@@ -38,7 +37,7 @@ try {
     assert.equal(res.status(), 200);
     console.log(path, await page.locator("h1").innerText());
     if (!path) await page.screenshot({ path: "/tmp/desktop.png" });
-    if (path === "festival") await page.locator(".events-page").waitFor();
+    assert.equal(await page.locator('a[href^="/festival"]').count(), 0);
     if (path === "calendar") {
       const days = page.locator(".month button");
       assert.ok((await days.count()) >= 28);
@@ -78,8 +77,9 @@ try {
       await page.screenshot({ path: "/tmp/mobile.png" });
       assert.equal(
         await page.locator(".hero-buttons .pill:visible").count(),
-        4,
+        2,
       );
+      assert.equal(await page.locator(".quick-links a").count(), 5);
       await page.locator('a[href="#hub"]').click();
       await page.waitForFunction(
         () =>
@@ -95,7 +95,7 @@ try {
         await page
           .locator("#hub .story")
           .first()
-          .evaluate((el) => el.offsetWidth === el.offsetHeight),
+          .evaluate((el) => el.offsetWidth >= el.offsetHeight),
         true,
       );
       await page.getByRole("button", { name: "เมนู", exact: true }).click();

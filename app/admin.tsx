@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   UploadCloud,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Portrait } from "./portrait";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -102,7 +103,9 @@ function backup(obj: Data, csv: boolean) {
   URL.revokeObjectURL(a.href);
 }
 async function change(payload: Data) {
-  if (await api(payload)) location.reload();
+  const result = await api(payload);
+  if (result) window.dispatchEvent(new Event("scntun:saved"));
+  return !!result;
 }
 const ranks: Record<string, string> = {
   super_admin: "เจ้าของเว็บ",
@@ -119,7 +122,7 @@ const modules = [
   ["ข่าวและกิจกรรม", CalendarDays, ["news", "event", "camp"]],
   ["ทำเนียบ", UsersRound, ["person", "house"]],
   ["ห้องเรียน", BookOpen, ["sheet", "quiz", "subject", "portfolio"]],
-  ["แผนที่และเกม", MapPinned, ["plan", "pin", "game"]],
+  ["แผนที่โรงเรียน", MapPinned, ["plan", "pin"]],
   ["รับฟังนักเรียน", MessagesSquare, ["posts", "tickets"]],
   ["ข้อมูลและสิทธิ์", ShieldCheck, ["profiles", "analytics", "activity_logs"]],
 ] as const;
@@ -147,7 +150,6 @@ const tips: Record<string, string> = {
     "ตรวจคำหยาบ ข้อมูลส่วนตัว และความปลอดภัยก่อนอนุมัติ รายการที่มีคนรายงานจะถูกซ่อนไว้ก่อน",
   plan: "ใส่ชื่ออาคารและชั้น อัปโหลดแผนผังแล้วบันทึกก่อนเพิ่มหมุด",
   pin: "ใส่อาคารและชั้นให้ตรงกับผัง แตะตำแหน่งห้องในภาพ แล้วตรวจเลขห้องก่อนบันทึก",
-  game: "ใส่ลิงก์สถานที่ในเกมพร้อมภาพและคำแนะนำ",
   news: "ตั้งหัวข้อ วันที่ หมวด และเพิ่มรายละเอียด เลือกรายการทางซ้ายเพื่อแก้ไขข่าวเก่า",
   event:
     "เพิ่มเฉพาะกิจกรรมของโรงเรียน หากจัดวันเดียวเลือกวันเริ่มและวันจบเป็นวันเดียวกัน ระบบดึงวันหยุดไทยให้แล้ว",
@@ -259,7 +261,9 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     [search, query] = useState("");
   const [id, I] = useState(k === "site" ? first?.id || "" : ""),
     [d, D] = useState<Data>(defaults),
-    [busy, B] = useState(false);
+    [busy, B] = useState(false),
+    [over, drag] = useState(""),
+    [uploadNote, notify] = useState({ key: "", message: "", error: false });
   const list = rows.filter((r) => r.kind === k),
     keys = fields[k].split(" ");
   const options: Data = {
@@ -271,6 +275,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     I(id);
     D(data);
     mark(false);
+    notify({ key: "", message: "", error: false });
     section(0);
     requestAnimationFrame(() =>
       form.current?.scrollIntoView({ block: "start", behavior: "smooth" }),
@@ -307,24 +312,51 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
   async function send(file: File) {
     const res = await fetch("/api/upload/presign", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: k, size: file.size, type: file.type }),
     });
-    if (!res.ok) throw Error();
+    if (!res.ok)
+      throw Error(
+        res.status === 403
+          ? "ตรวจสิทธิ์อัปโหลดและชนิดไฟล์"
+          : "ขอลิงก์อัปโหลดไม่สำเร็จ (" + res.status + ")",
+      );
     const { signed, url } = await res.json();
-    if (
-      !(
-        await fetch(signed, {
-          method: "PUT",
-          headers: { "Content-Type": file.type },
-          body: file,
-        })
-      ).ok
-    )
-      throw Error();
+    const uploaded = await fetch(signed, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+    if (!uploaded.ok)
+      throw Error("ส่งไฟล์ไป R2 ไม่สำเร็จ (" + uploaded.status + ")");
     return url;
   }
   async function upload(files: File[], key: string) {
+    if (
+      busy ||
+      !files.length ||
+      (k === "portfolio" && !(d.consent && d.redacted))
+    )
+      return;
+    const pdf = ["url", "more"].includes(key);
+    const fail = (message: string) => notify({ key, message, error: true });
+    if (files.length > 1 && k !== "sheet") return fail("เลือกครั้งละ 1 ไฟล์");
+    if (files.some((file) => !file.size || file.size > 104857600))
+      return fail("แต่ละไฟล์ต้องมีข้อมูลและขนาดไม่เกิน 100 MB");
+    if (
+      files.some((file) =>
+        pdf
+          ? file.type !== "application/pdf"
+          : !["image/png", "image/jpeg", "image/webp"].includes(file.type),
+      )
+    )
+      return fail(pdf ? "ใช้ไฟล์ PDF เท่านั้น" : "ใช้รูป PNG, JPG หรือ WebP");
     B(true);
+    notify({
+      key,
+      message: "กำลังอัปโหลด " + files.length + " ไฟล์…",
+      error: false,
+    });
     try {
       const urls: string[] = [];
       for (let n = 0; n < files.length; n += 3)
@@ -344,8 +376,19 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                 : {}),
             },
       );
-    } catch {
-      alert("อัปโหลดไม่ได้ ตรวจชนิดไฟล์ ขนาดไม่เกิน 100 MB และ CORS ของ R2");
+      notify({
+        key,
+        message: "อัปโหลดแล้ว " + files.length + " ไฟล์ กดบันทึกเพื่อเผยแพร่",
+        error: false,
+      });
+    } catch (error) {
+      fail(
+        error instanceof TypeError
+          ? "เชื่อมต่อพื้นที่เก็บไฟล์ไม่ได้ ตรวจเครือข่ายแล้วลองอีกครั้ง"
+          : error instanceof Error
+            ? error.message
+            : "อัปโหลดไม่สำเร็จ",
+      );
     } finally {
       B(false);
     }
@@ -432,7 +475,16 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               d: Object.fromEntries(
                 keys.filter((f) => d[f] !== undefined).map((f) => [f, d[f]]),
               ),
-            }).finally(() => B(false));
+            })
+              .then((ok) => {
+                if (ok && !id) {
+                  D(defaults);
+                  notify({ key: "", message: "", error: false });
+                  mark(false);
+                  query("");
+                }
+              })
+              .finally(() => B(false));
           }}
         >
           <fieldset disabled={busy}>
@@ -511,6 +563,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               const props = {
                 value: d[f] ?? "",
                 required: required(k, f),
+                "aria-describedby": "hint-" + f,
                 onChange: (e: any) => set(e.target.value),
               };
               const file =
@@ -634,6 +687,17 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       />
                     )}
                   </label>
+                  <small className="input-help" id={"hint-" + f}>
+                    {f === "end"
+                      ? "เลือกวันที่สิ้นสุดตั้งแต่วันเริ่มต้นขึ้นไป"
+                      : f === "zoom"
+                        ? "ระบุค่าระหว่าง 1 ถึง 1.8 ทีละ 0.05"
+                        : ["order", "houseOrder"].includes(f)
+                          ? "ใช้จำนวนเต็มตั้งแต่ 1 ขึ้นไป"
+                          : options[f] || f === "sheetId"
+                            ? "เลือกรายการที่ต้องการ"
+                            : "กรอกข้อมูลให้ครบ ไม่เว้นว่าง"}
+                  </small>
                   {choices[f] && (
                     <datalist id={"choices-" + f}>
                       {Array.from(new Set(choices[f].filter(Boolean))).map(
@@ -664,9 +728,22 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                     </div>
                   )}
                   {file && (
-                    <label className="file-picker">
+                    <label
+                      className={"file-picker" + (over === f ? " over" : "")}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (!busy) drag(f);
+                      }}
+                      onDragLeave={() => drag("")}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        drag("");
+                        void upload(Array.from(e.dataTransfer.files), f);
+                      }}
+                    >
                       <UploadCloud size={18} />
-                      {["url", "more"].includes(f) ? "เลือก PDF" : "เลือกรูป"}
+                      {["url", "more"].includes(f) ? "เลือก PDF" : "เลือกรูป"}{" "}
+                      หรือวางไฟล์ที่นี่
                       <input
                         multiple={k === "sheet"}
                         type="file"
@@ -686,6 +763,14 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                         }}
                       />
                     </label>
+                  )}
+                  {uploadNote.key === f && (
+                    <small
+                      className="upload-note"
+                      role={uploadNote.error ? "alert" : "status"}
+                    >
+                      {uploadNote.message}
+                    </small>
                   )}
                 </div>
               );
@@ -718,7 +803,10 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                   type="button"
                   className="danger"
                   onClick={() =>
-                    confirm("ลบรายการนี้?") && change({ op: "delete", k, id })
+                    confirm("ลบรายการนี้?") &&
+                    change({ op: "delete", k, id }).then((ok) => {
+                      if (ok) edit(defaults);
+                    })
                   }
                 >
                   <Trash2 size={17} /> ลบรายการ
@@ -779,11 +867,36 @@ export default function Admin({
     [search, S] = useState(""),
     [status, F] = useState("pending"),
     [batch, D] = useState<Data>();
+  const router = useRouter();
+  const [revision, tick] = useState(0),
+    [success, setSuccess] = useState(false);
+  useEffect(() => {
+    let hide: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      if (document.hidden) return;
+      router.refresh();
+      tick((n) => n + 1);
+    };
+    function saved() {
+      refresh();
+      setSuccess(true);
+      clearTimeout(hide);
+      hide = setTimeout(() => setSuccess(false), 2900);
+    }
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("scntun:saved", saved);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(hide);
+      window.removeEventListener("scntun:saved", saved);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router]);
   const paged = ["profiles", "posts", "tickets", "activity_logs"].includes(k);
   useEffect(() => {
     if (!paged) return;
     let active = true;
-    D(undefined);
     const timer = setTimeout(async () => {
       const result = await api({
         op:
@@ -801,7 +914,7 @@ export default function Admin({
       active = false;
       clearTimeout(timer);
     };
-  }, [k, rank, page, search, status, paged]);
+  }, [k, rank, page, search, status, paged, revision]);
   if (extra.sql)
     return (
       <section className="panel">
@@ -842,6 +955,11 @@ export default function Admin({
   };
   return (
     <div className="command">
+      {success && (
+        <div role="status" className="save-toast">
+          บันทึกเรียบร้อยแล้ว
+        </div>
+      )}
       <div className="console-banner">
         <div>
           <small>

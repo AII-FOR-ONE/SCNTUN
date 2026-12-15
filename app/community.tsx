@@ -501,7 +501,7 @@ export function Community({ role }: { role: string }) {
           </button>
         ))}
       </div>
-      <div className="panel between">
+      <div className="panel between board-heading">
         <div>
           <h2>{categories[tab]}</h2>
           <p>

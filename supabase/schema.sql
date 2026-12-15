@@ -225,3 +225,6 @@ insert into public.content(id,kind,data) values
 ('subject13','subject','{"title":"สอวน.คณิต"}'),
 ('subject14','subject','{"title":"TGAT/TPAT"}') on conflict do nothing;
 commit;
+-- Keep joins and account cleanup indexed as the school roster grows.
+create index if not exists poll_votes_voter_idx on public.poll_votes (voter);
+create index if not exists tickets_submitter_idx on public.tickets (submitter_id);
