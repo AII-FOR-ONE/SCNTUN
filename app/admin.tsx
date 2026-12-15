@@ -29,6 +29,8 @@ import {
 } from "./model";
 import { api, login } from "./client";
 import docs from "./docs.json";
+import { themes } from "./seasons";
+import { BulkPins } from "./bulk-pins";
 import { Plan } from "./tools";
 const labels: Data = {
   ...copyLabels,
@@ -260,7 +262,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
   const list = rows.filter((r) => r.kind === k),
     keys = fields[k].split(" ");
   const options: Data = {
-    theme: ["default", "songkran", "loykrathong", "mourning"],
+    theme: Object.keys(themes),
     ...(k === "person" ? { tag: ["สภา", "บริหาร"] } : {}),
   };
   function edit(data: Data, id = "") {
@@ -346,7 +348,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     }
   }
   return (
-    <div className={"edit-work " + k}>
+    <div className={"edit-work editor-" + k}>
       {k !== "site" && (
         <div className="panel records">
           <h3>
@@ -451,6 +453,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                 {editors[k]}
               </h3>
             )}
+            {k==="site"&&part===1&&<p>เลือกอัตโนมัติเพื่อเปลี่ยนตามปฏิทินไทย หากต้องการกำหนดเอง ให้เลือกธีมและช่วงวัน เมื่อหมดช่วงจะกลับเป็นอัตโนมัติ</p>}
             {invalid && (
               <p role="alert" className="field-error">
                 ตรวจช่องที่มีขอบสีแดง แล้วกดบันทึกอีกครั้ง
@@ -558,16 +561,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                         <option value="">เลือก</option>
                         {options[f].map((o: string) => (
                           <option key={o} value={o}>
-                            {f === "theme"
-                              ? (
-                                  {
-                                    default: "ปกติ",
-                                    songkran: "สงกรานต์",
-                                    loykrathong: "ลอยกระทง",
-                                    mourning: "ไว้อาลัย",
-                                  } as Record<string, string>
-                                )[o]
-                              : o}
+                            {f==="theme"?themes[o]:o}
                           </option>
                         ))}
                       </select>
@@ -880,6 +874,7 @@ export default function Admin({
               </details>
             </>
           )}
+          {k === "pin" && <BulkPins rows={rows} />}
           {fields[k] ? (
             <Editor key={k} k={k} rows={rows} year={years[0]} />
           ) : k === "analytics" ? (

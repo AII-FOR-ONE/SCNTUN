@@ -77,11 +77,13 @@ jobs:
           import urllib.request as req,re,concurrent.futures as f,urllib.parse as u
           def inspect(url):
             try:
-              page=req.urlopen(req.Request(url,headers={'User-Agent':'SCNTUN/1.0 contact scntun.ferbilaygarlamer.workers.dev/contact'}),timeout=16).read(3000000).decode(errors='replace')
+              page=req.urlopen(req.Request(url,headers={'User-Agent':'SCNTUN/1.0 contact scntun.ferbilaygarlamer.workers.dev/contact'}),timeout=35).read(3000000).decode(errors='replace')
               print(url[:70],len(page),page.count('<item>'),re.findall('<title>(.*?)</title>',page)[:3],sorted(set(re.findall('<category><!\\[CDATA\\[(.*?)\\]\\]>',page)))[:26],re.findall(r'[^<>]{0,16}(?:สนามกีฬา|ผังโรงเรียน|สนามฟุตบอล|สนามบาส)[^<>]{0,20}',page)[:6])
               if 'overpass' in url: print(page[:1200])
+              if 'calendar' in url: print('loy', [e[:320] for e in page.split('BEGIN:VEVENT') if 'ลอยกระทง' in e])
+              if 'ntun.ac.th' in url:print(re.findall('href="([^"]{1,120})',page)[:25])
             except Exception as e:print(url[:70],str(e)[:75])
           over='[out:json][timeout:15];nwr["amenity"="school"]["name"~"นวมินทราชินูทิศ.*เตรียมอุดมศึกษาน้อมเกล้า"](13.71,100.62,13.82,100.77);out center;'
-          urls=['https://www.camphub.in.th/feed/','https://www.camphub.in.th/category/contest/feed/','https://contest-thailand.com/feed/','https://www.contestwar.com/rss.xml','https://contestwar.com/rss.xml','https://www.dek-d.com/activity/','https://www.ipst.ac.th/feed','https://www.nectec.or.th/feed','https://www.nstda.or.th/home/feed/','https://www.posn.or.th/feed','https://www.ntun.ac.th/','https://www.scisoc.or.th/feed/','https://www.itsci.mju.ac.th/feed/','https://www.camphub.in.th/feed/?paged=2','https://overpass-api.de/api/interpreter?data='+u.quote(over)]
+          urls=['https://www.ntun.ac.th/mainpage','https://www.ntun.ac.th/mainpage.html','https://www.ntun.ac.th/sitemap.xml','https://www.ntun.ac.th/school-map','https://overpass.kumi.systems/api/interpreter?data='+u.quote(over),'https://overpass-api.de/api/interpreter?data='+u.quote(over),'https://calendar.google.com/calendar/ical/th.th%23holiday%40group.v.calendar.google.com/public/basic.ics']
           with f.ThreadPoolExecutor(max_workers=4) as ex:list(ex.map(inspect,urls))
           PY

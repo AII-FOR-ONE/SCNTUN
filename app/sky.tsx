@@ -1,4 +1,5 @@
 "use client";
+import {PartyPopper,Smile,Flower2,Heart,Atom,Ghost,Snowflake} from "lucide-react";
 import { flushSync } from "react-dom";
 
 export function toggleSky(
@@ -20,21 +21,12 @@ export function toggleSky(
   const html = document.documentElement;
   if (html.classList.contains("changing-sky")) return;
   html.classList.add("changing-sky");
-  const fog = document.createElement("div");
-  fog.setAttribute("aria-hidden", "true");
-  fog.className = "mist";
-  document.body.appendChild(fog);
-  const finish = () => {
-    html.classList.remove("changing-sky");
-    fog.remove();
-  };
+  const finish=()=>html.classList.remove("changing-sky");
   if (document.startViewTransition) {
-    const transition = document.startViewTransition(commit);
-    transition.finished.finally(finish);
+    document.startViewTransition(commit).finished.then(finish,finish);
   } else {
-    fog.classList.add("fallback");
-    setTimeout(commit, 460);
-    setTimeout(finish, 1100);
+    commit();
+    finish();
   }
 }
 function Bowl({ other = false }) {
@@ -124,6 +116,7 @@ export function Sky({
 }) {
   if (theme === "mourning") return null;
   const night = dark || theme === "loykrathong";
+  const Deco=({newyear:PartyPopper,children:Smile,lunar:Flower2,valentine:Heart,science:Atom,halloween:Ghost,christmas:Snowflake} as Record<string,typeof Heart>)[theme];
   return (
     <div
       aria-hidden="true"
@@ -131,6 +124,7 @@ export function Sky({
         "atmosphere " + (night ? "night" : "day") + (compact ? " compact" : "")
       }
     >
+      {Deco && <div className="festival">{[0,1,2,3,4].map(i=><Deco key={i} size={[28,19,40,23,32][i]} style={{animationDelay:-i*1.3+"s"}}/>)}</div>}
       {night && (
         <div className="stars">
           {Array.from({ length: 68 }, (_, i) => (

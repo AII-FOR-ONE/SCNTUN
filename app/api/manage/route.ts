@@ -1,3 +1,4 @@
+import { themes } from "../../seasons";
 import { db, identity, digest } from "../../server";
 import {
   can,
@@ -42,7 +43,7 @@ function valid(k: string, d: Data) {
   }
   if (
     k === "site" &&
-    (!["default", "songkran", "loykrathong", "mourning"].includes(d.theme) ||
+    (!Object.hasOwn(themes,d.theme) ||
       !/^#[a-f0-9]{6}$/i.test(d.color) ||
       (d.start && d.end && d.end < d.start))
   )
@@ -226,6 +227,14 @@ export async function POST(req: Request) {
         .throwOnError();
     } else if (Object.hasOwn(fields, k)) {
       const table = client.from("content");
+      if (k === "pin" && op === "bulk") {
+        if (!Array.isArray(d)||!d.length||d.length>300||!d.every(item=>valid(k,item)&&item.building===d[0].building&&item.floor===d[0].floor))return bad();
+        const {data:plan}=await client.from("content").select("id").eq("kind","plan").contains("data",{building:d[0].building,floor:d[0].floor}).limit(1).throwOnError();
+        if(!plan?.length)return bad("ไม่พบผัง");
+        await table.insert(d.map(data=>({kind:k,data}))).throwOnError();
+        await client.from("activity_logs").insert({actor:actor.id,action:"bulk pin",target:plan[0].id+" / "+d.length}).throwOnError();
+        return done();
+      }
       if (k === "quiz" && op !== "delete") {
         const { data: sheet } = await client
           .from("content")

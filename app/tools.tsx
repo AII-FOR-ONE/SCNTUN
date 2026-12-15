@@ -946,7 +946,7 @@ export function Plan({
   return (
     <>
       <div
-        className="plan"
+        className="plan" hidden={!src}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           place?.(
@@ -955,7 +955,7 @@ export function Plan({
           );
         }}
       >
-        {src && <img src={src} alt="ผังชั้น" />}
+        {src && <img src={src} alt="ผังชั้น" draggable={false} />}
         {pins.map((r) => (
           <button
             type="button"
@@ -975,14 +975,16 @@ export function Plan({
 }
 export function MapHub({ rows }: { rows: Row[] }) {
   const pins = rows.filter((r) => r.kind === "pin"),
-    [chosen, C] = useState(pins[0]),
+    plans = rows.filter((r)=>r.kind==="plan"),
+    locations = [...pins,...plans.filter(p=>!pins.some(r=>p.data.building===r.data.building && p.data.floor===r.data.floor))],
+    [chosen, C] = useState(locations[0]),
     [q, Q] = useState("");
   const d = chosen?.data,
-    level = pins.filter((r) => r.data.building === d?.building);
+    level = locations.filter((r) => r.data.building === d?.building);
   const same = (r: Row) =>
     r.data.building === d?.building && r.data.floor === d?.floor;
   const matches = (v: string) =>
-    pins.filter((r) =>
+    locations.filter((r) =>
       [r.data.title, r.data.dep, r.data.building]
         .join(" ")
         .toLowerCase()
@@ -1004,11 +1006,11 @@ export function MapHub({ rows }: { rows: Row[] }) {
         อาคาร{" "}
         <Select
           label=""
-          list={pins.map((r) => r.data.building)}
+          list={locations.map((r) => r.data.building)}
           value={d?.building}
           set={(v) => {
             Q("");
-            C(pins.find((r) => r.data.building === v)!);
+            C(locations.find((r) => r.data.building === v)!);
           }}
         />
         ชั้น{" "}
@@ -1023,11 +1025,11 @@ export function MapHub({ rows }: { rows: Row[] }) {
         />
       </div>
       {!matches(q).length ? (
-        <p>{pins.length ? "ไม่พบห้อง" : "ยังไม่มีห้องที่ปักหมุดไว้"}</p>
+        <p>{locations.length ? "ไม่พบห้อง" : "ยังไม่มีแผนผังโรงเรียน"}</p>
       ) : (
         <>
           <h3>
-            {d.title} • {d.dep}
+            {[d.title,d.dep].filter(Boolean).join(" • ")}
           </h3>
           <Plan
             src={rows.find((r) => r.kind === "plan" && same(r))?.data.image}

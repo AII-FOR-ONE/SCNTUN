@@ -45,6 +45,7 @@ import { Calendar } from "./calendar";
 import { Weather, Insignia, Social, Information } from "./information";
 import Admin from "./admin";
 import { useDiscovery } from "./discover";
+import { season } from "./seasons";
 import { Sky, toggleSky } from "./sky";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
 const icons = [BookOpen, Backpack, UsersRound, Wind, MapPinned];
@@ -229,7 +230,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     ...rows.filter((r) => r.kind === "event"),
     ...external.filter((r) => r.kind === "event"),
   ];
-  const todayDate = today();
+  const [todayDate,updateDay]=useState(today);
+  useEffect(()=>{const tick=()=>updateDay(today()); const timer=setInterval(tick,30000);document.addEventListener("visibilitychange",tick);return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",tick)}},[]);
   const upcoming = events
     .filter((r) => r.data.end >= todayDate)
     .sort((a, b) => a.data.date.localeCompare(b.data.date));
@@ -240,11 +242,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       k === "feedback" ? v : site[(k || "home") + "Label"] || v,
     ]),
   );
-  const theme =
-    (!site.start || todayDate >= site.start) &&
-    (!site.end || todayDate <= site.end)
-      ? site.theme
-      : "default";
+  const theme = season(todayDate,site);
   const get = (kind: string) => rows.filter((r) => r.kind === kind);
   const news = get("news").sort((a, b) =>
     b.data.date.localeCompare(a.data.date),
@@ -402,7 +400,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       ].join(" ")}
       style={{ "--brand": accent } as React.CSSProperties}
     >
-      {route && <Sky theme={theme} dark={dark} compact />}
+      {route && route!=="admin" && <Sky theme={theme} dark={dark} compact />}
       <header>
         <div className="nav">
           {brand}
@@ -481,7 +479,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             className="hero"
             style={{
               backgroundImage:
-                'linear-gradient(90deg,rgba(2,6,23,.94),rgba(10,19,39,.76) 52%,rgba(2,9,24,.44)),url("' +
+                'linear-gradient(90deg,rgba(2,6,23,.77),rgba(10,19,39,.46) 44%,rgba(2,9,24,.06) 82%),url("' +
                 site.image +
                 '")',
             }}
