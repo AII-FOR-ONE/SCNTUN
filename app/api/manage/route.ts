@@ -52,7 +52,7 @@ function valid(k: string, d: Data) {
     return false;
   if (
     (k === "plan" && !d.image) ||
-    (["game", "camp"].includes(k) && !d.url) ||
+    (k === "camp" && !d.url) ||
     (k === "quiz" && !d.body)
   )
     return false;
