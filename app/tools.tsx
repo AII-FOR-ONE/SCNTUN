@@ -103,9 +103,14 @@ export function Browse({
             : i === 1
               ? "camp"
               : "portfolio";
+  const festivalActivity = (d: Data) =>
+    /กิจกรรมออนไลน์|ลอยกระทง|สงกรานต์|วาเลนไทน์|คริสต์มาส|ฮาโลวีน|ตรุษจีน|ปีใหม่|วันแม่|วันเด็ก|วันไหว้ครู/i.test(
+      [d.title, d.tag, d.body].filter(Boolean).join(" "),
+    );
   const all = rows.filter(
     (r) =>
       r.kind === kind &&
+      !(kind === "event" && festivalActivity(r.data)) &&
       (kind !== "person" || r.data.tag === (i ? "บริหาร" : "สภา")) &&
       (!["house", "person"].includes(kind) || String(r.data.year) === year),
   );
