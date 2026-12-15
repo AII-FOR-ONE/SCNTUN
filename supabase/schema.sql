@@ -45,7 +45,7 @@ elsif lower(new.email) like '%@ntun.ac.th' then
 insert into public.profiles(id,email,role) values(new.id,new.email,'student')
 on conflict do nothing;
 end if;
-end if;return new;end $;
+end if;return new;end $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert or update of email_confirmed_at on auth.users for each row execute function public.bootstrap_profile();
 update public.profiles set role='president' where role='super_admin' and lower(email)<>'aceaa372@gmail.com';
