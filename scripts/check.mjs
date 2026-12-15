@@ -14,6 +14,7 @@ const db = new PGlite(),
 await db.exec(
   "create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid default gen_random_uuid() primary key,email text,raw_app_meta_data jsonb,email_confirmed_at timestamptz);",
 );
+assert.ok(fs.readFileSync("supabase/schema.sql","utf8").includes(fs.readFileSync("supabase/migrations/20261216_community.sql","utf8")));
 await db.exec(sql);
 await db.exec(
   `insert into auth.users(email,raw_app_meta_data,email_confirmed_at) values ('owner@example.com','{"provider":"google"}',now()),('student@example.com','{"provider":"google"}',now());set role service_role;select owner_change((select id from profiles where role='super_admin'),null,'rollover');select owner_change((select id from profiles where role='super_admin'),(select id from profiles where role='student'),'super_admin');reset role;`,

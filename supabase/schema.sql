@@ -142,7 +142,7 @@ drop policy if exists backend on public.poll_votes;
 create policy backend on public.poll_votes for all to service_role using(true) with check(true);
 
 create or replace function public.cast_vote(p uuid, actor uuid, pick integer) returns integer[]
-language plpgsql set search_path='' as $
+language plpgsql set search_path='' as $$
 declare tally integer[];
 begin
  select counts into tally from public.posts where id=p and tag='โพล' and status='approved' and parent_id is null and created>now()-interval '4 months' for update;
@@ -152,11 +152,11 @@ begin
    update public.posts set counts[pick]=counts[pick]+1 where id=p returning counts into tally;
  end if;
  return tally;
-end $;
+end $$;
 revoke all on function public.cast_vote(uuid,uuid,integer) from public,anon,authenticated;
 grant execute on function public.cast_vote(uuid,uuid,integer) to service_role;
 
-create or replace function public.clean_community() returns void language plpgsql set search_path='' as $
+create or replace function public.clean_community() returns void language plpgsql set search_path='' as $$
 begin
  update public.posts set photo=null where photo is not null and
  (created < (date_trunc('month',now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok') or status='rejected');
@@ -164,7 +164,7 @@ begin
  or (parent_id is null and tag='โพล' and created <= now()-interval '4 months')
  or (parent_id is null and tag<>'โพล' and created < now()-interval '60 days');
  delete from public.throttle where expires<now();
-end $;
+end $$;
 revoke all on function public.clean_community() from public,anon,authenticated;
 grant execute on function public.clean_community() to service_role;
 update public.content set data=jsonb_set(data,'{body}','"แจ้งของหาย หาเพื่อนร่วมทีม ตั้งโพล และคุยกัน"') where id='community' and data->>'body'='ตามหาของหายและหาเพื่อนร่วมทีม';

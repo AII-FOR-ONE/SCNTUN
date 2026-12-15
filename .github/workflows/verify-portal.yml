@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci && npm ci --prefix scripts/edge
-      - run: npm test && npx tsc --noEmit && npm run build
+      - run: npx tsc --noEmit && npm test && npm run build
       - run: touch .env.local && node scripts/edge/build.mjs
       - run: |
           npx playwright install chromium --with-deps
