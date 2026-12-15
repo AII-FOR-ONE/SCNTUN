@@ -60,7 +60,7 @@ try {
     if (path.endsWith("academic")) {
       await page.getByRole("button", { name: "เพิ่มวิชา" }).click();
       await page.getByRole("button", { name: "ลบวิชา 2" }).click();
-      await page.getByText("ชีทเรียนและแบบทดสอบ", { exact: true }).click();
+      await page.getByRole("button", { name: "ชีทเรียนและแบบทดสอบ", exact: true }).click();
       const heights = await page
         .locator(".filter-line > *")
         .evaluateAll((els) =>

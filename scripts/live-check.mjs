@@ -39,6 +39,11 @@ if(process.argv.includes("--webkit")){
     await page.locator("h1").first().waitFor();
     assert.equal(await page.locator('a[href^="/festival"]').count(),0);
     if(route==="/"){
+      await page.locator(".find-trigger").click();
+      const search=page.getByRole("searchbox",{name:"คำค้น"});
+      await search.fill("เกรด");
+      await page.locator("dialog[open]").getByRole("link",{name:"คำนวณเกรด"}).waitFor();
+      await page.getByRole("button",{name:"ปิดการค้นหา"}).click();
       await page.locator(".mode").click();
       await page.waitForSelector(".dark");
       assert.equal(await page.locator(".mist").count(),0);
