@@ -160,7 +160,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                     "body",
                   ].includes(f) ||
                   (k === "plan" && f === "image") ||
-                  (["camp", "game", "sheet", "portfolio"].includes(k) &&
+                  (["camp", "sheet", "portfolio"].includes(k) &&
                     f === "url") ||
                   (k === "quiz" && f === "body"),
                 onChange: (e: any) => set(e.target.value),
