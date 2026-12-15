@@ -813,3 +813,72 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .hero, .panel, .notice, .btn { animation: none !important; transition: none !important; }
 }
+
+
+/* Direct-access navigation and a custom, image-free seasonal identity. */
+@media (max-width: 1040px) {
+  .nav { flex-wrap: wrap; gap: 8px 14px; }
+  .nav nav {
+    display: flex !important;
+    position: static !important;
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    padding: 2px 0 5px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    scrollbar-width: thin;
+  }
+  .nav nav a { flex: 0 0 auto; padding: 8px 11px; }
+  .nav nav > div { display: none !important; }
+  .nav > div { margin-left: auto; }
+  .nav > div .sign { display: inline-flex !important; }
+}
+@media (max-width: 760px) {
+  .nav { border-radius: 10px; }
+  .nav nav { gap: 2px; }
+  .nav nav a { font-size: 13px; padding: 7px 9px; }
+}
+.hero {
+  --hero-a: #172b3a;
+  --hero-b: #607a72;
+  position: relative;
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse at 82% 18%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 38%),
+    linear-gradient(115deg, var(--hero-a), var(--hero-b)) !important;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  width: min(42vw, 520px);
+  aspect-ratio: 1;
+  right: -12%;
+  top: -42%;
+  border: 1px solid #ffffff22;
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px #ffffff08, 0 0 0 68px #ffffff06;
+  pointer-events: none;
+  animation: orbit-drift 18s ease-in-out infinite alternate;
+}
+.hero > .wrap { position: relative; z-index: 1; }
+.page.newyear .hero { --hero-a:#253a4c; --hero-b:#9b713e; }
+.page.valentine .hero { --hero-a:#4b283b; --hero-b:#a85b76; }
+.page.songkran .hero { --hero-a:#10465b; --hero-b:#3992a1; }
+.page.motherday .hero { --hero-a:#44304d; --hero-b:#94618c; }
+.page.halloween .hero { --hero-a:#211d31; --hero-b:#87512f; }
+.page.loykrathong .hero { --hero-a:#152d43; --hero-b:#98713c; }
+.page.christmas .hero { --hero-a:#153b35; --hero-b:#52836b; }
+.page.mourning .hero { --hero-a:#34383a; --hero-b:#65696a; }
+@keyframes orbit-drift {
+  from { transform: translate3d(0,0,0) rotate(-8deg); }
+  to { transform: translate3d(-18px,14px,0) rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero::after { animation: none !important; }
+}
