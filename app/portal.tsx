@@ -113,9 +113,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     setDark(localStorage.mode === "dark");
     if (location.search.includes("auth=failed")) alert("เข้าสู่ระบบไม่สำเร็จ");
   }, []);
+  const siteRow = rows.find((r) => r.id === "site");
   const site = {
     ...copyLabels,
-    ...rows.find((r) => r.id === "site")!.data,
+    ...(siteRow?.data || {}),
+    name: siteRow?.data.name || "SCNTUN",
+    title: siteRow?.data.title || "พื้นที่ของนักเรียน",
+    body: siteRow?.data.body || "ข่าวสาร บริการ และพื้นที่แสดงความคิดเห็นจากสภานักเรียน",
   } as Data;
   const menuText = Object.fromEntries(
     Object.entries(nav).map(([k, v]) => [
@@ -230,16 +234,13 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       </header>
       {!route ? (
         <>
-          <section
-            className="hero"
-            style={{
-              backgroundImage: "linear-gradient(115deg, #172b3a 0%, #31505a 55%, #607a72 100%)",
-            }}
-          >
+          {extra.error && <div className="data-warning wrap" role="status">เชื่อมต่อข้อมูล Supabase ไม่สำเร็จ ขณะนี้แสดงเฉพาะโครงหน้าเว็บ และไม่ได้ใช้ข้อมูลตัวอย่างแทนข้อมูลจริง</div>}
+          <section className="hero">
+            <div className="hero-orbit" aria-hidden="true" />
             <div className="wrap split">
               <div className="intro">
                 <span className="year">
-                  <Sparkles size={16} /> ปีการศึกษา {years[0]}
+                  <Sparkles size={16} /> ปีการศึกษา {years[0] || "—"}
                 </span>
                 <h1>
                   {site.title}
@@ -344,6 +345,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         </>
       ) : (
         <main className="wrap content">
+          {extra.error && <div className="data-warning" role="status">เชื่อมต่อข้อมูล Supabase ไม่สำเร็จ กรุณาตรวจการเชื่อมต่อก่อนใช้งานข้อมูลจริง</div>}
           <Link href="/">หน้าแรก</Link> / {heading}
           <h1>{heading}</h1>
           {current && <p>{current.data.body}</p>}
@@ -379,7 +381,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       )}
       <footer className="wrap">
         <b>
-          {site.name} • {years[0]}
+          {site.name} • {years[0] || "—"}
         </b>
         <Link href="/feedback">รับฟังความคิดเห็น</Link>
         <Link href="/pdpa">PDPA</Link>

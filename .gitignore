@@ -9,3 +9,4 @@ scratch/
 shared/
 generated_images/
 next-env.d.ts
+.open-next/

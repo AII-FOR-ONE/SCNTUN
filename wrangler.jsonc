@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "scntun",
+  "account_id": "f6334defd345d4bf8207d7a5b34f051d",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "scntun"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "scntun"
+    },
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "scntun"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://yghjdqbtgreoktnpplne.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RTkAm0USn52qI3-66UTPHA_AGGG8sWj",
+    "R2_BUCKET_NAME": "scntun",
+    "R2_ENDPOINT": "https://f6334defd345d4bf8207d7a5b34f051d.r2.cloudflarestorage.com",
+    "R2_PUBLIC_URL": "https://pub-cf2942af0b924250bed0728cf15c4623.r2.dev",
+    "STATIC_ASSET_RELEASE": "v1797333099296"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}
