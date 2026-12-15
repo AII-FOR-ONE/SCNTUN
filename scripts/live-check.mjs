@@ -1,0 +1,54 @@
+import { strict as assert } from "node:assert";
+import { webkit } from "playwright";
+const baseURL = process.env.TEST_URL;
+async function get(path){
+  const res = await fetch(new URL(path,baseURL));
+  assert.equal(res.status,200,path);
+  return res;
+}
+const html=await (await get("/")).text();
+const js=await (await get("/app.js")).text();
+assert.ok(!js.includes("public-test-key") && js.includes("supabase.co"));
+console.log("Active portal",html.match(/app.js\?v=(v\d+)/)?.[1]);
+await get("/app.css");
+const feed=await (await get("/api/discover")).json();
+console.log("Feeds",Object.keys(feed.times),feed.rows.filter(r=>r.kind==="camp").length);
+const rows=(await (await get("/api/board")).json()).rows;
+assert.ok(Array.isArray(rows)&&rows.every(r=>!("author" in r||"email" in r)));
+for(const op of ["accounts","moderation","backupPage","vote","post"]){
+ const response=await fetch(new URL("/api/manage",baseURL),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,k:"profiles",d:{}})});
+ assert.equal(response.status,403,op);
+}
+console.log("Anonymous role checks OK");
+if(process.argv.includes("--webkit")){
+ const browser=await webkit.launch();
+ try{
+  const page=await browser.newPage({baseURL,hasTouch:true,isMobile:true,viewport:{width:1280,height:820}});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  for(const route of ["/","/policies/community","/policies/school-map","/policies/portfolio-camp#camps"]){
+    await page.goto(route,{waitUntil:"networkidle"});
+    await page.locator("h1").first().waitFor();
+    if(route==="/"){
+      await page.locator(".mode").click();
+      await page.waitForSelector(".dark");
+      assert.equal(await page.locator(".mist").count(),0);
+    }
+    if(route.endsWith("community")){
+      await page.getByRole("button",{name:"โพล",exact:true}).click();
+      await page.getByRole("button",{name:"พบของ",exact:true}).click();
+    }
+    if(route.endsWith("#camps")){
+      await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");
+      await page.getByLabel("ทุกสาขา").selectOption("คณิตศาสตร์");
+    }
+    for(const width of [1280,820,390]){
+      await page.setViewportSize({width,height:820});
+      await page.waitForTimeout(150);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+" "+width);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log("Touch WebKit OK");
+ } finally {await browser.close()}
+}

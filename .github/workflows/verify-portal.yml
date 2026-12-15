@@ -2,6 +2,7 @@ name: Verify portal
 on:
   push:
     branches: [feat/formal-portal]
+    paths-ignore: ["README.md", ".github/workflows/live-check.yml", "scripts/live-check.mjs", ".github/workflows/verify-portal.yml"]
 permissions:
   contents: read
 jobs:
