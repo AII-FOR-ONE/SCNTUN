@@ -89,7 +89,7 @@ export function can(role: string, k: string) {
 export function today() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
 }
-export const boards = ["ของหาย", "พบของ", "แข่งวิชาการ", "อีสปอร์ต", "กลุ่มติว"];
+export const boards = ["ของหาย", "พบของ", "แข่งวิชาการ", "อีสปอร์ต", "กลุ่มติว","คอมพิวเตอร์","คณิตศาสตร์","วิทยาศาสตร์","กีฬา","ดนตรีและศิลปะ","จิตอาสา","ชมรม","แลกเปลี่ยนหนังสือ","ถามเพื่อน","โพล"];
 export function clean(s: string) {
   const v = s
     .normalize("NFKC")

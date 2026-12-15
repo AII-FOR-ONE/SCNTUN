@@ -60,6 +60,7 @@ fs.writeFileSync(
   "supabase/schema.sql",
   fs.readFileSync("scripts/base.sql", "utf8") +
     fs.readFileSync("supabase/migrations/20261215_staff_access.sql", "utf8") +
+    fs.readFileSync("supabase/migrations/20261216_community.sql", "utf8") +
     "\ninsert into public.content(id,kind,data) values\n" +
     rows
       .map(

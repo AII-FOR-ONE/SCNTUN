@@ -43,44 +43,16 @@ export async function pageData(route: string, includeWeather = true) {
         .select("year")
         .order("year", { ascending: false })
         .throwOnError(),
-      collect((offset) =>
-        client
-          .from("posts")
-          .select("id,body,tag,created")
-          .eq("status", "approved")
-          .order("created", { ascending: false })
-          .order("id")
-          .range(offset, offset + 499)
-          .throwOnError(),
-      ),
+      client.from("posts").select("id",{head:true,count:"exact"}).is("parent_id",null).eq("status","approved").throwOnError(),
     ]);
     if (content.data.some((r) => r.id === "site") && archive.data.length) {
       rows = content.data;
       years = archive.data.map((r) => r.year);
-      extra.board = posts.data;
+      extra.boardCount=posts.count||0;
       ready = true;
     }
     if (route === "admin" && ready) {
-      for (const k of ["profiles", "activity_logs", "tickets", "posts"]) {
-        if (can(role, k)) {
-          const { data } = await collect((offset) =>
-            client
-              .from(k)
-              .select(
-                k === "tickets"
-                  ? "id,body,status,reply,created,submitter_id"
-                  : "*",
-              )
-              .order(k === "profiles" ? "email" : "created", {
-                ascending: k === "profiles",
-              })
-              .order("id")
-              .range(offset, offset + 499)
-              .throwOnError(),
-          );
-          extra[k] = data;
-        }
-      }
+      if(can(role,"analytics"))extra.ticketCount=(await client.from("tickets").select("id",{head:true,count:"exact"}).throwOnError()).count;
       if (can(role, "profiles"))
         extra.invites = (
           await client

@@ -112,7 +112,66 @@ export async function POST(req: Request) {
       revalidatePath("/", "layout");
       return Response.json(out);
     };
-    if (["ticket", "lookup", "report", "post"].includes(op)) {
+    if(["post","vote","replyBoard","myPosts","closePost"].includes(op)){
+      const person=await identity();
+      if(!person)return bad("เข้าสู่ระบบด้วย Google ก่อน",403);
+      if(op==="myPosts"){
+        const {data}=await client.from("posts").select("id,tag,body,status,created").eq("author",person.id).is("parent_id",null).order("created",{ascending:false}).limit(20).throwOnError();
+        return Response.json({rows:data});
+      }
+      if(op==="closePost"){
+        await client.from("posts").delete().eq("id",id).eq("author",person.id).throwOnError();
+        return done();
+      }
+      const {data:ok}=await client.rpc("allow_hit",{k:digest(op+person.id+Math.floor(Date.now()/600000)),lim:op==="post"?4:30}).throwOnError();
+      if(!ok)return bad("ส่งหลายครั้งแล้ว กรุณารอสักครู่",429);
+      if(op==="vote"){
+        if(!Number.isInteger(d?.pick))return bad();
+        const {data:counts,error}=await client.rpc("cast_vote",{p:id,actor:person.id,pick:d.pick});
+        if(error)return bad("โพลนี้ปิดแล้ว");
+        const {data}=await client.from("poll_votes").select("choice").eq("post_id",id).eq("voter",person.id).single().throwOnError();
+        return done({counts,pick:data.choice});
+      }
+      const body=typeof d?.body==="string"?d.body.trim():"";
+      if(!body||!clean(body))return bad("กรุณางดคำหยาบ ลิงก์ และข้อมูลติดต่อ");
+      if(op==="replyBoard"){
+        if(body.length>180)return bad("พิมพ์ได้ไม่เกิน 180 ตัวอักษร");
+        const {data:post}=await client.from("posts").select("id,tag,author").eq("id",id).is("parent_id",null).eq("status","approved").maybeSingle();
+        if(!post)return bad("ปิดการสนทนาแล้ว");
+        await client.from("posts").insert({author:person.id,parent_id:id,tag:post.tag,body,owner_reply:post.author===person.id,status:"approved"}).throwOnError();
+        return done();
+      }
+      if(!boards.includes(d.tag)||body.length<4||body.length>500)return bad("กรอกรายละเอียด 4–500 ตัวอักษร");
+      const choices=d.tag==="โพล"?d.choices:null;
+      if(d.tag==="โพล"&&(!Array.isArray(choices)||choices.length<2||choices.length>6||!choices.every((v:unknown)=>typeof v==="string"&&v.trim()===v&&v.length>0&&v.length<=60&&clean(v))||new Set(choices).size!==choices.length))return bad("ระบุตัวเลือก 2–6 ข้อที่ไม่ซ้ำกัน และงดข้อมูลติดต่อ");
+      let photo=null;
+      if(d.photo){
+        if(!boards.slice(0,2).includes(d.tag)||typeof d.photo!=="string"||d.photo.length>45000||!/^data:image\/jpeg;base64,\/9j\/[a-z0-9+/]+=*$/i.test(d.photo))return bad("ตรวจรูปอีกครั้ง");
+        const jpeg=atob(d.photo.split(",")[1]);
+        if(!jpeg.endsWith("\xff\xd9")||jpeg.includes("Exif")||jpeg.includes("http:"))return bad("กรุณาเลือกรูปใหม่");
+        photo=d.photo;
+      }
+      const {error}=await client.from("posts").insert({author:person.id,tag:d.tag,body,choices,counts:choices?.map(()=>0),photo});
+      if(error)return bad(error.code==="23505"?"แนบรูปได้ครั้งละหนึ่งประกาศ ปิดประกาศเดิมที่มีรูปก่อน":"บันทึกโพสต์ไม่ได้");
+      return done();
+    }
+    if(["accounts","moderation","backupPage","records"].includes(op)){
+      const person=await identity();
+      const table=op==="accounts"?"profiles":op==="moderation"?"posts":k;
+      if((op==="records"&&!["activity_logs","tickets"].includes(k))||!person||!["profiles","posts","activity_logs","tickets"].includes(table)||!can(person.role,table)||(op==="backupPage"&&person.role!=="super_admin"))return bad(undefined,403);
+      const n=d.page;
+      if(!Number.isInteger(n)||n<0||n>100000)return bad();
+      const size=op==="backupPage"?400:20;
+      let query=client.from(table).select(op==="backupPage"&&table==="posts"?"id,author,tag,status,created,body,parent_id,choices,counts":table==="tickets"?"id,body,status,reply,created,submitter_id":"*",{count:"exact"});
+      if(op==="accounts"){
+        query=d.rank==="student"?query.eq("role","student"):d.rank==="staff"?query.neq("role","student"):query.eq("role",d.rank);
+        if(d.search)query=query.ilike("email","%"+String(d.search).slice(0,120).replace(/[%_]/g,"")+"%");
+      }
+      if(op==="moderation")query=query.eq("status",d.status);
+      const {data,count}=await query.order(table==="profiles"?"email":"created",{ascending:table==="profiles"}).order("id").range(n*size,(n+1)*size-1).throwOnError();
+      return Response.json({rows:data,count,more:(n+1)*size<(count||0)});
+    }
+    if (["ticket", "lookup", "report"].includes(op)) {
       const ip =
         req.headers.get("x-vercel-forwarded-for") ||
         req.headers.get("x-real-ip") ||
@@ -163,14 +222,6 @@ export async function POST(req: Request) {
           .throwOnError();
         return done();
       }
-      const person = await identity();
-      if (!person || !boards.includes(d.tag) || !clean(d.body))
-        return bad("กรุณาเข้าสู่ระบบ งดคำหยาบและข้อมูลติดต่อ");
-      await client
-        .from("posts")
-        .insert({ author: person.id, tag: d.tag, body: d.body })
-        .throwOnError();
-      return done();
     }
     const actor = await identity();
     if (!actor || !can(actor.role, k)) return bad(undefined, 403);
@@ -209,7 +260,7 @@ export async function POST(req: Request) {
       else if (["approved", "rejected"].includes(d.status))
         await client
           .from(k)
-          .update({ status: d.status })
+          .update({ status: d.status, ...(d.status==="rejected"?{photo:null}:{}) })
           .eq("id", id)
           .throwOnError();
       else return bad();

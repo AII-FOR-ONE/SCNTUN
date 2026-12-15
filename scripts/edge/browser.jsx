@@ -114,7 +114,7 @@ async function load(force = false) {
       rows: data.rows,
       years: data.years,
       role: data.role,
-      extra: { board: data.extra.board || [], error: data.extra.error },
+      extra: { boardCount: data.extra.boardCount || 0, error: data.extra.error },
     };
     readAt = Date.now();
     current = data;

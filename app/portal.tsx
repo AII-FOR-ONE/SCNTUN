@@ -40,11 +40,12 @@ import {
 } from "lucide-react";
 import { Row, Data, today, copyLabels } from "./model";
 import { login, dateText } from "./client";
-import { Browse, Academic, Community, MapHub, Feedback } from "./tools";
+import { Browse, Academic, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
 import { Weather, Insignia, Social, Information } from "./information";
 import Admin from "./admin";
 import { useDiscovery } from "./discover";
+import { Community } from "./community";
 import { season } from "./seasons";
 import { Sky, toggleSky } from "./sky";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
@@ -744,7 +745,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                         UsersRound,
                         site.shortcut2 +
                           " · " +
-                          (extra.board?.length || 0) +
+                          (extra.boardCount || 0) +
                           " โพสต์",
                         "/policies/community",
                       ],
@@ -853,7 +854,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                 </div>
               )}
               {current?.id === "community" && (
-                <Community role={role} posts={extra.board || []} />
+                <Community role={role} />
               )}
               {current?.id === "school-map" && <MapHub rows={rows} />}
               {route === "feedback" && <Feedback role={role} />}

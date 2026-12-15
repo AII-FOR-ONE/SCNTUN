@@ -90,6 +90,8 @@ try {
       url = new URL(req.url()),
       path = url.pathname;
     if (url.origin !== host) return route.abort();
+    if(path==="/api/manage")return route.fulfill({json:{rows:[],more:false,count:0}});
+    if(path==="/api/board")return route.fulfill({json:{rows:[]}});
     if (path === "/api/discover")
       return route.fulfill({ json: { rows: [], times: {} } });
     if (path === "/api/page")
@@ -218,6 +220,24 @@ try {
     if (role === "academic_admin")
       assert.equal(await main.locator("select option[value=test1]").count(), 1);
   }
+  role="super_admin";
+  for(const item of ["pin","plan","profiles"]){
+   await page.goto(host+"/admin#"+item);
+   await page.waitForSelector(item==="profiles"?".account-filters":".editor-"+item);
+   for(const width of [1280,1024,375]){
+     await page.setViewportSize({width,height:850});
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     if(item!=="profiles")assert.ok(await page.locator(".edit-form").evaluate(el=>{const box=el.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&box.width>210&&getComputedStyle(el.parentElement).position!=="absolute"}))
+   }
+   if(item==="profiles"){
+    await page.getByText("แสดงนักเรียน",{exact:true}).click();
+    await page.getByText("ซ่อนนักเรียน",{exact:true}).click();
+   }
+  }
+  await page.goto(host+"/policies/community");
+  await page.getByRole("button",{name:"โพล",exact:true}).click();
+  await page.getByText("สร้างโพล",{exact:true}).click();
+  await page.locator("textarea[name=options]").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Linked PDF files, quiz, score, portrait and admin role views passed",

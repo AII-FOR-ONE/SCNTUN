@@ -723,6 +723,19 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     </div>
   );
 }
+async function fullBackup(rows:Row[],extra:Data,years:number[],csv:boolean) {
+ const out:Data={content:rows,years,invites:extra.invites||[]};
+ for(const k of ["posts","profiles","tickets","activity_logs"]){
+  out[k]=[];
+  for(let page=0;;page++){
+   const result=await api({op:"backupPage",k,d:{page}});
+   if(!result)return;
+   out[k].push(...result.rows);
+   if(!result.more)break;
+  }
+ }
+ backup(out,csv)
+}
 export default function Admin({
   extra,
   rows,
@@ -748,6 +761,18 @@ export default function Admin({
     const key = location.hash.slice(1);
     if (available.includes(key)) K(key);
   }, [role]);
+  const [page,P]=useState(0),[rank,A]=useState("staff"),[search,S]=useState(""),[status,F]=useState("pending"),[batch,D]=useState<Data>();
+  const paged=["profiles","posts","tickets","activity_logs"].includes(k);
+  useEffect(()=>{
+   if(!paged)return;
+   let active=true;
+   D(undefined);
+   const timer=setTimeout(async()=>{
+     const result=await api({op:k==="posts"?"moderation":k==="profiles"?"accounts":"records",k,d:{page,rank,search,status}});
+     if(active)D(result||{rows:[],count:0,error:true});
+   },200);
+   return ()=>{active=false;clearTimeout(timer)}
+  },[k,rank,page,search,status,paged]);
   if (extra.sql)
     return (
       <section className="panel">
@@ -780,7 +805,7 @@ export default function Admin({
   const active =
     groups.find((g) => g.keys.some((key) => key === k)) || groups[0];
   const select = (key: string) => {
-    K(key);
+    D(undefined);P(0);K(key);
     history.replaceState(null, "", "#" + key);
     window.scrollTo({ top: 0 });
   };
@@ -853,18 +878,7 @@ export default function Admin({
                       key={String(csv)}
                       disabled={extra.error}
                       onClick={() =>
-                        backup(
-                          {
-                            content: rows,
-                            years,
-                            profiles: extra.profiles,
-                            invites: extra.invites || [],
-                            posts: extra.posts,
-                            tickets: extra.tickets,
-                            activity_logs: extra.activity_logs,
-                          },
-                          csv,
-                        )
+                        fullBackup(rows,extra,years,csv)
                       }
                     >
                       สำรอง {csv ? "CSV" : "JSON"}
@@ -885,17 +899,28 @@ export default function Admin({
                 </article>
               ))}
               <article className="panel">
-                ผู้ใช้ {extra.students} • เรื่องร้องเรียน {extra.tickets?.length} •
-                โพสต์เผยแพร่ {extra.board.length}
+                ผู้ใช้ {extra.students} • เรื่องร้องเรียน {extra.ticketCount || 0} •
+                โพสต์เผยแพร่ {extra.boardCount || 0}
               </article>
             </div>
           ) : (
             <>
-              {!extra[k]?.length && <p>ไม่มีรายการ</p>}
-              {extra[k]?.map((item: Data) => (
+              {k==="profiles"&&<div className="panel">
+              <div className="tabs">
+              <button className={rank!=="student"?"active":""} onClick={()=>{A("staff");P(0);S("")}}>ผู้ดูแล</button>
+              <button aria-pressed={rank==="student"} className={rank==="student"?"active":""} onClick={()=>{A(rank==="student"?"staff":"student");P(0);S("")}}>{rank==="student"?"ซ่อนนักเรียน":"แสดงนักเรียน"}</button>
+              </div>
+              <div className="account-filters"><input aria-label="ค้นหาอีเมล" placeholder="ค้นหาอีเมล" type="search" value={search} onChange={e=>{S(e.target.value);P(0)}}/>
+              {rank!=="student"&&<select aria-label="กรองตามบทบาท" value={rank} onChange={e=>{A(e.target.value);P(0)}}>
+              <option value="staff">ผู้ดูแลทุกบทบาท</option>
+              {roles.filter(r=>r!=="student").map(r=><option key={r} value={r}>{ranks[r]}</option>)}
+              </select>}</div></div>}
+              {k==="posts"&&<div className="tabs">{["pending","reported","approved","rejected"].map((s,i)=><button key={s} className={s===status?"active":""} onClick={()=>{F(s);P(0)}}>{["รอตรวจ","ถูกรายงาน","เผยแพร่แล้ว","ไม่อนุมัติ"][i]}</button>)}</div>}
+              {batch&&<div className="tabs"><button disabled={!page} onClick={()=>P(page-1)}>ก่อนหน้า</button><small>{batch.error?"โหลดไม่ได้":batch.count+" รายการ · หน้า "+(page+1)}</small><button disabled={!batch.more} onClick={()=>P(page+1)}>ถัดไป</button></div>}
+              {batch?.rows.map((item: Data) => (
                 <article key={item.id} className="panel">
                   <small>
-                    {item.created} {item.status} {item.tag}
+                    {item.created&&new Date(item.created).toLocaleString("th-TH",{timeZone:"Asia/Bangkok"})} {item.tag} {item.parent_id?"· แชท":""}
                   </small>
                   {k === "profiles" ? (
                     <label>
@@ -934,6 +959,8 @@ export default function Admin({
                   ) : (
                     <>
                       <p>{item.body}</p>
+                      {item.photo&&<img alt="รูปที่ส่งตรวจ" src={item.photo}/>}
+                      {item.choices&&<ol>{item.choices.map((v:string,i:number)=><li key={i}>{i+1}. {v} · {item.counts[i]} เสียง</li>)}</ol>}
                       {k === "tickets" ? (
                         role === "advisor" ? (
                           <p>{item.reply}</p>

@@ -1,3 +1,4 @@
+import {GET as board} from "../../app/api/board/route";
 import { discover } from "./discover.mjs";
 import { shell } from "./shell.mjs";
 import { scope, db, identity } from "./server";
@@ -16,6 +17,19 @@ const headers = {
   "x-robots-tag": "noindex, nofollow",
 };
 const prefix = "scntun-site/" + release + "/";
+// Only anonymous, non-personalized responses are shared between visitors.
+async function cached(url,seconds,ctx,run){
+ const key=new Request(url);
+ const cache=caches.default;
+ try{const hit=await cache.match(key); if(hit)return hit}catch{}
+ const response=await run();
+ if(response.ok){
+  const h=new Headers(response.headers);
+  h.set("cache-control","public, max-age="+seconds);
+  ctx.waitUntil(cache.put(key,new Response(response.clone().body,{headers:h})).catch(()=>{}))
+ }
+ return response
+}
 async function handle(req, env, ctx) {
   const path = new URL(req.url).pathname.replace(/\/$/, "") || "/";
   if (req.method === "POST") {
@@ -50,6 +64,11 @@ async function handle(req, env, ctx) {
       headers,
     });
   }
+  if(path==="/api/board"){
+    const url=new URL(req.url);
+    url.searchParams.set("_v",release)
+    return cached(url.toString(),6,ctx,()=>board(req))
+  }
   if (path === "/api/discover")
     return Response.json(await discover(env.FILES, ctx), { headers });
   if (path === "/api/conditions")
@@ -57,6 +76,14 @@ async function handle(req, env, ctx) {
   if (path === "/api/page") {
     const route = (req.headers.get("x-route") || "/").replace(/\/$/, "") || "/";
     if (!routes.includes(route)) return new Response(null, { status: 404 });
+    if(route!=="/admin"&&!req.headers.has("authorization")&&req.headers.get("x-weather")==="separate"){
+      const url=new URL(req.url);
+      url.search="?v="+release+"&route="+encodeURIComponent(route);
+      return cached(url.toString(),25,ctx,async()=>{
+        const {ready,...props}=await pageData(route.slice(1),false);
+        return Response.json(props,{headers});
+      })
+    }
     const { ready, ...props } = await pageData(
       route.slice(1),
       req.headers.get("x-weather") !== "separate",
@@ -113,7 +140,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     if (event.cron === "17 * * * *") {
-      await discover(env.FILES, ctx, true);
+      await Promise.all([discover(env.FILES,ctx,true),db().rpc("clean_community").throwOnError()]);
       return;
     }
     await db().from("years").select("year").limit(1).throwOnError();

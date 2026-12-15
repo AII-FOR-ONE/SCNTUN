@@ -61,7 +61,22 @@ assert.equal(
     .rows[0].role,
   "student",
 );
+await db.exec(`insert into auth.users(email,raw_app_meta_data,email_confirmed_at)
+select 'member'||i||'@example.com','{"provider":"google"}',now() from generate_series(1,4000) i;
+insert into posts(tag,body,choices,counts,status) values('โพล','หัวข้อโพล',array['a','b'],array[0,0],'approved');
+select cast_vote((select id from posts where tag='โพล'),id,1) from profiles where email like 'member%';
+select cast_vote((select id from posts where tag='โพล'),id,2) from profiles where email='member1@example.com';
+insert into posts(tag,body,photo,created) values('ของหาย','รายละเอียด','image',now()-interval '1 month');
+insert into posts(tag,body,parent_id,created) select 'โพล','a',id,now()-interval '8 days' from posts where tag='โพล';
+select clean_community();`);
+assert.deepEqual((await db.query("select counts from posts where tag='โพล'")).rows,[{counts:[4000,0]}]);
+assert.equal((await db.query("select photo from posts where tag='ของหาย'")).rows[0].photo,null);
+assert.equal((await db.query("select email from profiles where role='student' order by email limit 20 offset 3980")).rows.length,20);
+await db.exec("update posts set created=now()-interval '4 months' where tag='โพล'; select clean_community();");
+assert.equal((await db.query("select * from poll_votes")).rows.length,0);
+console.log("4000 profiles, single vote, cleanup, pagination OK");
 await db.exec("set role anon");
+await assert.rejects(db.query("select * from poll_votes"));
 await assert.rejects(db.query("select * from staff_invites"));
 await assert.rejects(db.query("select * from tickets"));
 await assert.rejects(db.query("delete from content"));
