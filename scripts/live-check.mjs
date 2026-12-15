@@ -50,14 +50,13 @@ if(process.argv.includes("--webkit")){
     }
     if(route==="/#hub"){
       await page.waitForFunction(()=>Math.abs(document.querySelector("#hub").getBoundingClientRect().y)<2);
-      await page.locator("#hub .story").first().waitFor();
+      await page.locator("#hub .bulletin").waitFor();
+      assert.ok(await page.locator(".bulletin-entry").count() <= 4);
+      assert.equal(await page.locator("nav.bottom, .hero .atmosphere, a[href='/admin']").count(),0);
       await page.locator("#hub .calendar-layout").waitFor();
       await page.locator("#hub .contact-pair textarea").waitFor();
       await page.reload({waitUntil:"networkidle"});
       await page.waitForFunction(()=>Math.abs(document.querySelector("#hub")?.getBoundingClientRect().y)<2);
-      await page.evaluate(()=>window.scrollTo(0,0));
-      await page.locator('a[href="#hub"]').click();
-      await page.waitForFunction(()=>Math.abs(document.querySelector("#hub").getBoundingClientRect().y)<2);
     }
     if(route.endsWith("community")){
       await page.getByRole("button",{name:"โพล",exact:true}).click();
@@ -67,10 +66,18 @@ if(process.argv.includes("--webkit")){
       await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");
       await page.getByLabel("ทุกสาขา").selectOption("คณิตศาสตร์");
     }
-    for(const width of [1280,820,390]){
+    for(const width of [1440,1280,1110,1024,820,390,320]){
       await page.setViewportSize({width,height:820});
       await page.waitForTimeout(150);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+" "+width);
+      if(route==="/"){
+        const nav=page.locator("header nav");
+        assert.equal(await nav.isVisible(),width>1100);
+        assert.equal(await page.locator(".hamb").isVisible(),width<=1100);
+        assert.ok(await page.evaluate(()=>[...document.querySelectorAll("header .nav-end>button, header nav>a")].every(el=>{
+          const b=el.getBoundingClientRect();return b.left>=-1&&b.right<=innerWidth+1;
+        })),"menu fit "+width);
+      }
     }
   }
   assert.deepEqual(errors,[]);
