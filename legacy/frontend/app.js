@@ -248,7 +248,7 @@ export function render() {
       study: ["calc", "sheet", "quiz"],
       portfolio: ["portfolio", "camp"],
       board: ["lost", "found", "team"],
-      campus: ["map", "game"],
+      campus: ["map"],
     }[r];
     if (keys) {
       k = keys.includes(tab) ? tab : keys[0];
@@ -269,8 +269,6 @@ export function render() {
         "</div>" +
         (k === "calc" ? calculate() : listing(k));
       if (r === "board") html += postForm(k);
-      if (k === "game" && !lookup(k).length)
-        html += "<p>ทีมกำลังเตรียมแมป Roblox สำหรับนักเรียนใหม่</p>";
     } else html += airPage();
   } else if (r === "people" || r === "contact") {
     k = r === "people" ? "person" : "contact";
