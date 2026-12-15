@@ -9,7 +9,6 @@
   --motion: cubic-bezier(.22,.72,.22,1);
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-anuphan, "Anuphan"), system-ui, sans-serif;
 }
 .page.dark {
   --bg: #101b25;
@@ -412,3 +411,10 @@ footer a:hover { color: var(--accent); }
     transition: none !important;
   }
 }
+
+.page.dark .air {
+  background: linear-gradient(145deg, #173e4b, #1b3342);
+  color: #e1f5f4;
+}
+.page.dark .air small { color: #b4d0d3; }
+.page.dark .air span { color: #1d3440 !important; }
