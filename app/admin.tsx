@@ -254,7 +254,7 @@ const exams = [
   "TPAT",
   "A-Level",
 ];
-function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
+function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year: number; selectEditor: (key: string) => void }) {
   const first = rows.find((r) => r.kind === k);
   const defaults =
     k === "site"
@@ -633,10 +633,20 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               </h3>
             )}
             {k === "site" && part === 1 && (
-              <p>
-                เลือกอัตโนมัติเพื่อเปลี่ยนตามปฏิทินไทย หากต้องการกำหนดเอง ให้เลือกธีมและช่วงวัน
-                เมื่อหมดช่วงจะกลับเป็นอัตโนมัติ
-              </p>
+              <div>
+                <p>เลือกธีมใดก็ได้ แล้วกดใช้ตลอดไปเพื่อล้างวันเริ่มและวันสิ้นสุด หรือกำหนดช่วงวันเอง เมื่อหมดช่วงจะกลับเป็นอัตโนมัติ</p>
+                <div className="tabs">
+                  <button type="button" className={!d.start && !d.end ? "active" : ""} onClick={() => D(prev => ({ ...prev, start: "", end: "" }))}>ใช้ตลอดไป · ไม่กำหนดวัน</button>
+                </div>
+                <small>{!d.start && !d.end ? "ไม่กำหนดวันหมดอายุ · กดบันทึกเพื่อใช้งาน" : "กำหนดช่วงวันอยู่"}</small>
+              </div>
+            )}
+            {k === "site" && part === 2 && (
+              <div className="panel">
+                <h3>ลิงก์ติดต่อเพิ่มเติม</h3>
+                <p>เพิ่ม แก้ไข หรือลบช่องทางติดต่อได้หลายรายการ โดยจะแสดงที่หน้าติดต่อและท้ายเว็บไซต์ บันทึกข้อมูลในแท็บนี้ก่อนสลับไปจัดการลิงก์</p>
+                <button type="button" className="btn" onClick={() => selectEditor("social")}>จัดการลิงก์ติดต่อเพิ่มเติม</button>
+              </div>
             )}
             {invalid && (
               <p role="alert" className="field-error">
@@ -1307,7 +1317,7 @@ export default function Admin({
           )}
           {k === "pin" && <BulkPins rows={rows} />}
           {fields[k] ? (
-            <Editor key={k} k={k} rows={rows} year={years[0]} />
+            <Editor key={k} k={k} rows={rows} year={years[0]} selectEditor={select} />
           ) : k === "analytics" ? (
             <div className="gridcards">
               {Object.keys(fields).map((f) => (
