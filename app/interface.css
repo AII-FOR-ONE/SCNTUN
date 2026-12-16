@@ -1636,7 +1636,7 @@ html:has(dialog[open]) {
   padding: 4px 0;
 }
 
-/* SCNTUN: lightweight feathered reveal. Fixed-size gradient, no SVG filters. */
+/* SCNTUN: clean circular reveal; no fog, mask or blur. */
 .page[data-motion]:not([data-motion="admin"]) > main#main,
 .page[data-motion]:not([data-motion="admin"]) > main#main .page-title,
 .page[data-motion="home"] > main#main .hero-copy {
@@ -1645,25 +1645,22 @@ html:has(dialog[open]) {
 .page[data-motion]:not([data-motion="admin"]) > .page-glass {
   display: none !important;
 }
-
-@property --scntun-radius {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
+@keyframes scntun-clean-route {
+  from { clip-path: circle(0px at 0% 100%); }
+  to { clip-path: circle(142vmax at 0% 100%); }
 }
-@keyframes scntun-feather-reveal {
-  from { --scntun-radius: 0px; }
-  to { --scntun-radius: calc(146vmax + 24px); }
+@keyframes scntun-clean-theme {
+  from { clip-path: circle(0px at 100% 0%); }
+  to { clip-path: circle(142vmax at 100% 0%); }
 }
 @keyframes scntun-fast-entrance {
   from { opacity: .35; transform: translateY(7px); }
   to { opacity: 1; transform: none; }
 }
-
 @media (prefers-reduced-motion: no-preference) {
   html.changing-route::view-transition-group(root),
   html.changing-sky::view-transition-group(root) {
-    animation-duration: 460ms;
+    animation-duration: 650ms;
   }
   html.changing-route::view-transition-old(root),
   html.changing-sky::view-transition-old(root),
@@ -1676,19 +1673,14 @@ html:has(dialog[open]) {
   html.changing-sky::view-transition-old(root) { z-index: 1; }
   html.changing-route::view-transition-new(root),
   html.changing-sky::view-transition-new(root) {
-    --scntun-origin: 0% 100%;
     z-index: 2;
-    clip-path: none;
-    -webkit-mask-image: radial-gradient(circle at var(--scntun-origin), #000 max(0px, calc(var(--scntun-radius) - 22px)), transparent var(--scntun-radius));
-    mask-image: radial-gradient(circle at var(--scntun-origin), #000 max(0px, calc(var(--scntun-radius) - 22px)), transparent var(--scntun-radius));
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    mask-mode: alpha;
-    animation: scntun-feather-reveal 460ms cubic-bezier(.25,.7,.3,1) both !important;
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: scntun-clean-route 650ms cubic-bezier(.42,0,.25,1) both !important;
   }
-  html.changing-sky::view-transition-new(root) { --scntun-origin: 100% 0%; }
+  html.changing-sky::view-transition-new(root) {
+    animation-name: scntun-clean-theme !important;
+  }
   html.route-reveal-fallback .page[data-motion]:not([data-motion="admin"]) > main#main {
     animation: scntun-fast-entrance 240ms ease-out both !important;
   }
