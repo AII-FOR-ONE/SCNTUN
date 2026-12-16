@@ -8,16 +8,17 @@ type Point = [number,number,number];
 type Face = {pts:Point[],fill:string,stroke:string,action?:()=>void,key:string};
 export function ReferenceSchoolMap() {
   const [query,Q]=useState("");
+  const [showModel,M]=useState(false);
   const [building,B]=useState(0);
   const [floor,F]=useState(1);
   const [selected,S]=useState("");
-  const [angle,A]=useState(-0.62);
+  const [angle,A]=useState(-0.36);
   const [zoom,Z]=useState(1);
   const drag=useRef<{x:number,a:number,moved:boolean}|null>(null);
   const matches=normalize(query)?referenceRooms.filter(r=>normalize(r.label).includes(normalize(query))):[];
   const chosen=referenceRooms.find(r=>r.id===selected);
   const rooms=referenceRooms.filter(r=>r.building===building&&r.floor===floor);
-  const open=(b:number,f=1)=>{B(b);F(f);S("");Q("");Z(1);};
+  const open=(b:number,f=1)=>{B(b);F(f);Z(1);};
   const pick=(r:Room)=>{B(r.building);F(r.floor);S(r.id);Z(1);};
   const search=(v:string)=>{Q(v);const q=normalize(v);const list=q?referenceRooms.filter(r=>normalize(r.label).includes(q)):[];if(list.length){const hit=list.find(r=>normalize(r.label.split(" ")[0])===q)||list[0];pick(hit);}else S("");};
   const faces:Face[]=[];
@@ -27,50 +28,70 @@ export function ReferenceSchoolMap() {
     [[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]].forEach((ids,i)=>faces.push({pts:ids.map(j=>v[j]),fill:i===0?top:i%2?front:side,stroke,action,key:key+"-"+i}));
   };
   const tag=(key:string,x:number,y:number,z:number,text:string,sub?:string,color?:string,action?:()=>void)=>labels.push({p:[x,y,z],text,sub,color,action,key});
-  // Stylized massing, not a surveyed campus layout. Floors and room IDs use the existing directory.
-  if(!building){
-    box("base",-330,-210,-9,660,420,9,"#dce6d7","#bac9b5","#aabbaa","#b6c4b2");
-    box("plaza",-300,-125,0,600,220,1,"#e9e3d9","#dbd3c7","#dbd3c7","none");
-    const masses=[{b:1,x:-270,z:-115,w:235,d:120},{b:2,x:15,z:-115,w:235,d:95},{b:3,x:-270,z:65,w:140,d:90}];
-    masses.forEach(m=>{
-      const action=()=>open(m.b);const n=levels[m.b-1];
-      for(let f=0;f<n;f++){
-        const y=f*24;
-        box("b"+m.b+"f"+f,m.x,m.z,y,m.w,m.d,22,"#f4eee3","#d6c7b4","#e5d9c7","#b8afa1",action);
-        box("band"+m.b+"f"+f,m.x-1,m.z-1,y+18,m.w+2,m.d+2,4,"#7b454b","#854951","#663c44","#71434b",action);
-        for(let j=0;j<Math.floor(m.w/27);j++)box("window"+m.b+"-"+f+"-"+j,m.x+7+j*27,m.z+m.d+.5,y+5,18,1,10,"#55748c","#617f93","#3f5b73","none",action);
+  // Exterior massing inspired by supplied street and aerial photos; no surveyed interior geometry.
+  const cream="#f3ead7",wall="#d6c7ac",red="#ae494c",darkRed="#803638",glass="#546b76";
+  const block=(key:string,x:number,z:number,w:number,d:number,n:number,activeFloor:number,action?:()=>void)=>{
+    for(let i=0;i<n;i++){
+      const y=i*22,active=activeFloor===i+1;
+      box(key+"mass"+i,x,z,y,w,d,20,cream,active?"#dfb45d":wall,active?"#e5c478":"#e9dcc4","#b5a58f",action);
+      box(key+"rail"+i,x-1,z-1,y+2,w+2,d+2,3,active?"#ffd66e":red,active?"#d79e2c":darkRed,active?"#d79e2c":red,"none",action);
+      // Window bands and cream pillars suggest the repeated open balconies in the reference.
+      const cols=Math.max(2,Math.floor(w/25));
+      for(let j=0;j<cols;j++){
+        const ww=(w-8)/cols,xx=x+4+j*ww;
+        box(key+"win"+i+"-"+j,xx,z+d+.6,y+7,ww-5,0.9,10,glass,active?"#9c7436":"#46545b",glass,"none",action);
+        box(key+"pill"+i+"-"+j,xx-1,z+d+1.1,y+5,2.5,1,15,cream,cream,wall,"none",action);
       }
-      box("roof"+m.b,m.x-3,m.z-3,n*24,m.w+6,m.d+6,6,m.b===1?"#344b66":"#b1bdc4","#526980","#637b8b","none",action);
-      tag("building"+m.b,m.x+m.w/2,n*24+22,m.z+m.d/2,"อาคาร "+m.b,n+" ชั้น","#193451",action);
-    });
-    box("pitch",35,35,0,235,135,2,"#7eaa78","#638d60","#638d60","#5d8a5b");
-    box("court",-110,80,0,110,70,2,"#7ca4b4","#628d9f","#628d9f","#628d9f");
-    tag("pitch-label",152,12,100,"สนามฟุตบอล","สัญลักษณ์ประกอบ","#2e6043");
-    tag("court-label",-55,12,115,"สนามบาสเกตบอล",undefined,"#355c75");
-    for(let i=0;i<6;i++){box("tree-trunk"+i,-290+i*112,185,0,5,5,15,"#9d866a","#8b765d","#7c6650","none");box("tree"+i,-302+i*112,174,14,28,28,22,"#8fb38a","#6b966a","#78a278","none");}
-  }else{
-    const h=24;
-    for(let i=0;i<floor;i++){
-      box("slab"+i,-235,-125,i*h,470,250,5,i===floor-1?"#d8e3ea":"#d6dce0","#b8c5cd","#c1ced5","#a5b5c0");
-      if(i<floor-1){
-        box("shell"+i,-235,-125,i*h+5,470,250,17,"#e8e1d6","#d4c4b1","#e0d1bf","#a9a8a2");
-        box("trim"+i,-236,-126,i*h+19,472,252,3,"#88545a","#825158","#70474d","none");
-      }
+      const sideCols=Math.max(1,Math.floor(d/27));
+      for(let j=0;j<sideCols;j++)box(key+"sidewin"+i+"-"+j,x+w+.7,z+4+j*(d-8)/sideCols,y+7,1,(d-8)/sideCols-5,10,glass,glass,active?"#9c7436":"#52646d","none",action);
     }
-    const y=(floor-1)*h+5;
-    // Room cards are symbolic blocks on the selected level; not a measured interior.
-    const count=rooms.length,cols=Math.min(6,Math.max(1,count)),rowsN=Math.max(1,Math.ceil(count/cols)),cellW=430/cols,cellD=206/rowsN;
-    rooms.forEach((r,i)=>{
-      const x=-215+(i%cols)*cellW+4,z=-103+Math.floor(i/cols)*cellD+4,active=r.id===selected;
-      box("room"+r.id,x,z,y,cellW-8,cellD-8,active?19:13,active?"#f7ce65":"#f3f0e7",active?"#c89024":"#c9c2b5",active?"#e3b342":"#d6cdbf",active?"#9c6510":"#a8aaab",()=>pick(r));
-      const number=r.label.match(/^\d{4}/)?.[0]||r.label;
-      tag("label"+r.id,x+(cellW-8)/2,y+(active?22:15),z+(cellD-8)/2,number,undefined,active?"#9a600a":"#304a62",()=>pick(r));
-    });
-    tag("floor-title",0,y+53,-130,"อาคาร "+building+" · ชั้น "+floor,"มุมมองแบบจำลอง","#1554a2");
+    box(key+"roof",x-2,z-2,n*22,w+4,d+4,5,red,darkRed,red,"#8e3d40",action);
+  };
+  if(showModel){
+    if(!building){
+      box("ground",-430,-132,-10,860,264,10,"#d6dfcf","#a6b39f","#bac7b1","#aebba8");
+      box("walk",-425,-92,0,850,185,1,"#dedbd2","#c5c2b9","#c5c2b9","none");
+      const b1=()=>open(1),b2=()=>open(2),b3=()=>open(3);
+      block("b1main",32,-92,245,38,7,0,b1);
+      block("b1west",32,-54,42,123,7,0,b1);
+      block("b1east",235,-54,42,123,7,0,b1);
+      box("court",78,-49,1,153,105,1,"#7c9ca9","#668693","#668693","none");
+      box("tower",145,-96,0,20,47,169,"#f1eadc","#e0d9ca","#eee7d6","#b8b0a4",b1);
+      box("tower-base",140,-99,0,30,52,28,red,darkRed,red,"none",b1);
+      block("b2",-115,-89,117,94,7,0,b2);
+      block("b3",294,-87,103,52,2,0,b3);
+      box("hall",-242,-91,0,104,96,43,"#ede3d0","#d8cbb8","#ded1bd","#b9ad9d");
+      box("hallroof",-245,-94,43,110,102,7,red,darkRed,red,"none");
+      box("field",-414,-89,0,153,166,2,"#82a777","#63895e","#63895e","#6c9167");
+      const mark="#e8efda";
+      box("field-line1",-407,-82,2,139,1.5,.4,mark,mark,mark,"none");
+      box("field-line2",-407,68,2,139,1.5,.4,mark,mark,mark,"none");
+      box("field-line3",-407,-82,2,1.5,151,.4,mark,mark,mark,"none");
+      box("field-line4",-269,-82,2,1.5,151,.4,mark,mark,mark,"none");
+      box("field-mid",-338,-82,2,1.5,151,.4,mark,mark,mark,"none");
+      for(let i=0;i<11;i++){const x=-410+i*78;box("trunk"+i,x,104,1,4,4,12,"#9d8568","#8c755d","#8c755d","none");box("leaf"+i,x-6,98,12,16,16,16,"#7ea77a","#5d895a","#6f9968","none");}
+      tag("b1",157,196,-69,"อาคาร 1","7 ชั้น","#824046",b1);
+      tag("b2",-57,181,-46,"อาคาร 2","7 ชั้น","#824046",b2);
+      tag("b3",344,63,-60,"อาคาร 3","2 ชั้นตามผัง","#824046",b3);
+      tag("hall",-190,65,-43,"อาคารกีฬา",undefined,"#6b5050");
+      tag("field",-338,16,-7,"สนามฟุตบอล",undefined,"#365e41");
+    }else{
+      const action=()=>{};
+      const n=levels[building-1];
+      box("detailbase",-260,-125,-5,520,250,5,"#d6dfd2","#bdc9b8","#bdc9b8","none");
+      if(building===1){
+        block("detail-main",-210,-94,420,65,n,floor,action);
+        block("detail-left",-210,-29,74,135,n,floor,action);
+        block("detail-right",136,-29,74,135,n,floor,action);
+        box("detailcourt",-130,-24,0,260,123,2,"#88a7b3","#748d98","#748d98","none");
+        box("detailtower",-13,-99,0,26,76,169,"#f1eadc","#e0d9ca","#eee7d6","#b8b0a4");
+      }else block("detail",-205,-80,410,160,n,floor,action);
+      tag("level",0,n*22+25,-62,"อาคาร "+building+" · ชั้น "+floor,"แถบสีทอง = ชั้นที่เลือก","#955b0e");
+    }
   }
   const ca=Math.cos(angle),sa=Math.sin(angle);
-  const scale=(building?1.28:1.1)*zoom;
-  const centerY=building?340:330;
+  const scale=(building?1.23:.90)*zoom;
+  const centerY=building?365:365;
   const project=(p:Point)=>[(p[0]*ca-p[2]*sa)*scale+480,(p[0]*sa+p[2]*ca)*.44*scale-p[1]*scale+centerY];
   const depth=(p:Point)=>p[0]*sa+p[2]*ca+p[1]*.40;
   faces.sort((a,b)=>a.pts.reduce((s,p)=>s+depth(p),0)/a.pts.length-b.pts.reduce((s,p)=>s+depth(p),0)/b.pts.length);
@@ -83,15 +104,18 @@ export function ReferenceSchoolMap() {
     ...labels.map(l=>{const [x,y]=project(l.p);const w=Math.min(230,Math.max(42,l.text.length*9+18));return h("g",{key:l.key,...clickable(l.action)},h("rect",{x:x-w/2,y:y-16,width:w,height:l.sub?36:25,rx:7,fill:"#fff",stroke:l.color||"#94a3b8",strokeWidth:1.1}),h("text",{x,y:y+1,textAnchor:"middle",fontSize:l.sub?15:13,fontWeight:700,fill:l.color||"#17324d",pointerEvents:"none"},l.text),l.sub?h("text",{x,y:y+14,textAnchor:"middle",fontSize:10,fill:"#53677b",pointerEvents:"none"},l.sub):null);})
   );
   const button=(label:string,fn:()=>void,active=false)=>h("button",{type:"button",className:active?"active":"",onClick:fn,key:label,"aria-pressed":active},label);
-  return h("section",{className:"panel",style:{display:"grid",gap:14}},
-    h("div",null,h("small",{style:{letterSpacing:"0.13em",color:"#2563eb",fontWeight:700}},"SCNTUN · CAMPUS EXPLORER"),h("h2",{style:{margin:"6px 0"}},"สำรวจโรงเรียน 3D"),h("p",null,"ค้นหาหมายเลขหรือชื่อห้อง แล้วเปิดอาคารและชั้นที่เกี่ยวข้อง")),
+  return h("section",{className:"panel",style:{display:"grid",gap:16}},
+    h("div",null,h("small",{style:{letterSpacing:"0.12em",color:"#2563eb",fontWeight:700}},"SCNTUN · ROOM FINDER"),h("h2",{style:{margin:"6px 0"}},"ค้นหาห้องเรียนและสถานที่"),h("p",null,"ระบุหมายเลขหรือชื่อห้อง เพื่อดูอาคารและชั้นที่ต้องการ")),
     h("label",null,"ค้นหาห้อง",h("input",{type:"search",value:query,placeholder:"เช่น 1717 หรือ ห้องสมุด",onChange:(e:any)=>search(e.target.value)})),
-    normalize(query)?h("div",{className:"tabs",style:{flexWrap:"wrap",maxHeight:150,overflowY:"auto"}},...(matches.length?matches.map(r=>button(r.label+" · อาคาร "+r.building+" ชั้น "+r.floor,()=>pick(r),r.id===selected)):[h("span",{key:"none"},"ไม่พบห้องในข้อมูลอ้างอิง")])):null,
-    h("div",{className:"tabs",style:{flexWrap:"wrap"}},button("ภาพรวม",()=>open(0),!building),...[1,2,3].map(b=>button("อาคาร "+b,()=>open(b),building===b))),
-    building?h("div",{className:"tabs",style:{flexWrap:"wrap"}},...Array.from({length:levels[building-1]},(_,i)=>button("ชั้น "+(i+1),()=>{F(i+1);S("");Q("");},floor===i+1))):null,
-    h("div",{style:{border:"1px solid #b8c8da",borderRadius:18,overflow:"hidden",background:"#e5eef7"}},svg,h("div",{className:"tabs",style:{padding:10,justifyContent:"center",flexWrap:"wrap"}},button("หมุนซ้าย",()=>A(a=>a-.35)),button("หมุนขวา",()=>A(a=>a+.35)),button("−",()=>Z(v=>Math.max(.65,v-.15))),button("+",()=>Z(v=>Math.min(1.65,v+.15))),button("คืนมุมมอง",()=>{A(-.62);Z(1);}),building?button("กลับภาพรวม",()=>open(0)):null)),
-    chosen?h("div",{className:"panel",role:"status",style:{border:"2px solid #2563eb"}},h("small",null,"ผลการค้นหา · ข้อมูลอ้างอิง 2565"),h("h3",null,chosen.label),h("p",null,"อาคาร "+chosen.building+" • ชั้น "+chosen.floor)):null,
-    building?h("div",null,h("h3",null,"รายการห้อง · อาคาร "+building+" ชั้น "+floor),h("div",{className:"tabs",style:{flexWrap:"wrap",maxHeight:240,overflowY:"auto"}},...rooms.map(r=>button(r.label,()=>pick(r),selected===r.id)))):null,
-    h("small",null,"แบบจำลองเชิงสัญลักษณ์ ไม่ใช่ตำแหน่งหรือสัดส่วนที่สำรวจจริง บล็อกห้องจัดเพื่อค้นหาและเลือกชั้น ไม่ใช่ผังทางเดินจริง ข้อมูลห้องอ้างอิงเอกสาร 31 ต.ค. 2565 โปรดตรวจสอบข้อมูลปัจจุบันกับโรงเรียน")
+    chosen?h("div",{className:"panel",role:"status",style:{border:"2px solid #2563eb",display:"grid",gap:10}},h("small",null,"ผลการค้นหา · ข้อมูลอ้างอิง 2565"),h("h2",{style:{margin:0}},chosen.label),h("div",{style:{display:"flex",flexWrap:"wrap",gap:12}},h("strong",null,"อาคาร "+chosen.building),h("strong",null,"ชั้น "+chosen.floor)),h("button",{type:"button",className:"btn",onClick:()=>{B(chosen.building);F(chosen.floor);Z(1);M(true);}},"ดูอาคารและชั้นบนโมเดล 3D")):null,
+    normalize(query)?h("div",{className:"tabs",style:{flexWrap:"wrap",maxHeight:160,overflowY:"auto"}},...(matches.length?matches.map(r=>button(r.label+" · อาคาร "+r.building+" ชั้น "+r.floor,()=>pick(r),r.id===selected)):[h("span",{key:"none"},"ไม่พบห้องในข้อมูลอ้างอิง")])):null,
+    h("div",{style:{border:"1px solid #b8c8da",borderRadius:16,padding:14,display:"grid",gap:10}},h("h3",{style:{margin:0}},"โมเดลโรงเรียน 3D"),h("p",{style:{margin:0}},"ตัวช่วยดูภาพรวมอาคารจากภาพอ้างอิง เปิดเฉพาะเมื่อต้องการ"),h("button",{type:"button",className:"btn",onClick:()=>M(v=>!v),"aria-expanded":showModel},showModel?"ซ่อนโมเดล":"เปิดโมเดล 3D"),
+      showModel?h("div",{style:{display:"grid",gap:10}},
+        h("div",{className:"tabs",style:{flexWrap:"wrap"}},button("ภาพรวม",()=>open(0),!building),...[1,2,3].map(b=>button("อาคาร "+b,()=>open(b),building===b))),
+        building?h("div",{className:"tabs",style:{flexWrap:"wrap"}},...Array.from({length:levels[building-1]},(_,i)=>button("ชั้น "+(i+1),()=>F(i+1),floor===i+1))):null,
+        h("div",{style:{border:"1px solid #b8c8da",borderRadius:14,overflow:"hidden",background:"#e5eef7"}},svg,h("div",{className:"tabs",style:{padding:10,justifyContent:"center",flexWrap:"wrap"}},button("หมุนซ้าย",()=>A(a=>a-.30)),button("หมุนขวา",()=>A(a=>a+.30)),button("−",()=>Z(v=>Math.max(.65,v-.15))),button("+",()=>Z(v=>Math.min(1.5,v+.15))),button("คืนมุมมอง",()=>{A(-.36);Z(1);}),building?button("กลับภาพรวม",()=>open(0)):null)),
+        h("small",null,"รูปทรงภายนอกและสีอิงภาพที่ได้รับ เป็นแบบจำลองโดยประมาณ ไม่ใช่แบบสำรวจจริง และไม่แสดงตำแหน่งภายในห้องแบบละเอียด")
+      ):null),
+    h("small",null,"ข้อมูลหมายเลขห้องอ้างอิงผังอาคารเรียน 31 ต.ค. 2565 ชื่อห้องและการใช้งานอาจเปลี่ยนแปลง โปรดตรวจสอบกับโรงเรียน")
   );
 }

@@ -125,7 +125,7 @@ async function handle(req, env, ctx) {
         release +
         '&amp;motion=clean-seals-v4"><script type="module" src="/app.js?v=' +
         release +
-        '&amp;motion=campus-3d-v1"></script></head><body style="font-family:Anuphan,sans-serif">' +
+        '&amp;motion=campus-3d-v2"></script></head><body style="font-family:Anuphan,sans-serif">' +
         shell +
         "</body></html>",
       { headers: { ...headers, "content-type": "text/html;charset=utf-8" } },
