@@ -60,7 +60,9 @@ try {
     if (path.endsWith("academic")) {
       await page.getByRole("button", { name: "เพิ่มวิชา" }).click();
       await page.getByRole("button", { name: "ลบวิชา 2" }).click();
-      await page.getByRole("button", { name: "ชีทเรียนและแบบทดสอบ", exact: true }).click();
+      await page
+        .getByRole("button", { name: "ชีทเรียนและแบบทดสอบ", exact: true })
+        .click();
       const heights = await page
         .locator(".filter-line > *")
         .evaluateAll((els) =>
@@ -75,10 +77,23 @@ try {
     await page.setViewportSize({ width: 375, height: 812 });
     if (!path) {
       await page.screenshot({ path: "/tmp/mobile.png" });
-      assert.equal(await page.locator("nav.bottom, .hero .atmosphere, .hero-buttons").count(), 0);
-      assert.ok(await page.locator(".bulletin-entry").count() <= 4);
+      assert.equal(
+        await page.locator("nav.bottom, .hero .atmosphere").count(),
+        0,
+      );
+      assert.equal(
+        await page.locator(".hero-buttons .pill:visible").count(),
+        4,
+      );
+      await page.locator('.hero-buttons a[href="#hub"]').click();
+      await page.waitForFunction(
+        () =>
+          Math.abs(document.getElementById("hub").getBoundingClientRect().top) <
+          2,
+      );
+      assert.ok((await page.locator(".bulletin-entry").count()) <= 4);
       await page.locator(".bulletin").waitFor();
-      assert.equal(await page.locator('a[href="/admin"]').count(),0);
+      assert.equal(await page.locator('a[href="/admin"]').count(), 0);
       await page.getByRole("button", { name: "เมนู", exact: true }).click();
       await page.locator(".nav nav.expanded").waitFor();
       for (const path of [
@@ -89,7 +104,9 @@ try {
         "/feedback",
         "/policies",
       ])
-        await page.locator('.nav nav.expanded a[href="' + path + '"]').waitFor();
+        await page
+          .locator('.nav nav.expanded a[href="' + path + '"]')
+          .waitFor();
       await page.getByRole("button", { name: "เมนู", exact: true }).click();
     }
     assert.ok(

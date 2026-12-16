@@ -10,6 +10,8 @@ export async function POST(req: Request) {
       ["application/pdf", "pdf"],
       ["image/png", "png"],
       ["image/jpeg", "jpg"],
+      ["video/mp4", "mp4"],
+      ["video/webm", "webm"],
       ["image/webp", "webp"],
     ]).get(type);
     if (
@@ -20,6 +22,7 @@ export async function POST(req: Request) {
       !Number.isInteger(size) ||
       size < 1 ||
       size > 104857600 ||
+      (type.startsWith("video/") && kind !== "site") ||
       (ext === "pdf"
         ? !["sheet", "portfolio"].includes(kind)
         : !fields[kind].includes("image"))

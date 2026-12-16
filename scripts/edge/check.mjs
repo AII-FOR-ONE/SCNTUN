@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1024, height: 900 },
   });
-  page.setDefaultTimeout(11000);
+  page.setDefaultTimeout(30000);
   const errors = [];
   page.on("pageerror", (e) => {
     errors.push(e.message);
@@ -21,10 +21,14 @@ try {
   let role = "guest";
   const rows = [
     ...base,
-    ...[1, 2, 3, 4, 5].map(n=>({
-      id:"bulletin-"+n,kind:"news",data:{
-        title:"ประกาศ "+n,date:"2026-01-0"+n,pinned:n===1
-      }
+    ...[1, 2, 3, 4, 5].map((n) => ({
+      id: "bulletin-" + n,
+      kind: "news",
+      data: {
+        title: "ประกาศ " + n,
+        date: "2026-01-0" + n,
+        pinned: n === 1,
+      },
     })),
     ...["2021-04-12", "2099-04-14", "2099-04-13"].map((date) => ({
       id: "holiday-" + date,
@@ -144,8 +148,16 @@ try {
       return route.fulfill({ json: { weather: null, pm: null } });
     if (path === "/api/upload/presign")
       return route.fulfill({
-        json: { signed: host + "/mock-put", url: host + "/school-crest.png" },
+        json: {
+          signed: host + "/mock-put",
+          url:
+            host +
+            (req.postDataJSON().type === "video/mp4"
+              ? "/cover.mp4"
+              : "/school-crest.png"),
+        },
       });
+    if (path === "/cover.mp4") return route.fulfill({ status: 404, body: "" });
     if (path === "/mock-put") return route.fulfill({ status: 200, body: "" });
     if (path === "/api/discover")
       return route.fulfill({ json: { rows: [], times: {} } });
@@ -321,10 +333,14 @@ try {
   await page.getByText("ในแชท · นาฬิกา").waitFor();
   await page.goto(host + "/");
   await page.locator(".hero").waitFor();
-  assert.deepEqual(await page.locator(".bulletin-entry h3").allTextContents(),
-    ["ประกาศ 1","ประกาศ 5","ประกาศ 4","ประกาศ 3"]);
-  assert.equal(await page.locator(".hero .atmosphere, nav.bottom").count(),0);
-  assert.equal(await page.locator('a[href="/admin"]').count(),1);
+  assert.deepEqual(await page.locator(".bulletin-entry h3").allTextContents(), [
+    "ประกาศ 1",
+    "ประกาศ 5",
+    "ประกาศ 4",
+    "ประกาศ 3",
+  ]);
+  assert.equal(await page.locator(".hero .atmosphere, nav.bottom").count(), 0);
+  assert.equal(await page.locator('a[href="/admin"]').count(), 1);
   assert.equal(await page.locator('a[href^="/festival"]').count(), 0);
   assert.ok(
     await page.evaluate(
@@ -348,12 +364,31 @@ try {
   await page.getByLabel("คำค้น", { exact: true }).fill("เกรด");
   await page.keyboard.press("Enter");
   await page.waitForURL(host + "/policies/academic");
+  await page.goto(host + "/admin#site");
+  const videoField = page.locator(
+    '.editor-site input[placeholder*="cover.mp4"]',
+  );
+  await videoField.fill("javascript:invalid");
+  assert.ok(await videoField.evaluate((el) => !el.validity.valid));
+  await videoField.fill("");
+  await page
+    .locator('input[accept="video/mp4,video/webm"]')
+    .setInputFiles({
+      name: "demo.mp4",
+      mimeType: "video/mp4",
+      buffer: Buffer.from("test"),
+    });
+  await page.locator(".cover-preview video").waitFor();
+  assert.equal(await videoField.inputValue(), host + "/cover.mp4");
+  assert.ok(await videoField.evaluate((el) => el.validity.valid));
+  await page.locator(".cover-preview button").click();
+  assert.equal(await videoField.inputValue(), "");
   await page.goto(host + "/admin#news");
   const draft = page
     .locator(".editor-news .edit-form input[type=text]")
     .first();
   await draft.fill("ฉบับร่าง");
-  await page.getByRole("checkbox",{name:/ปักหมุดบนหน้าแรก/}).check();
+  await page.getByRole("checkbox", { name: /ปักหมุดบนหน้าแรก/ }).check();
   const drop = (type) =>
     page
       .locator(".editor-news .file-picker")

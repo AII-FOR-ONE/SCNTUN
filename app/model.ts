@@ -52,7 +52,7 @@ export const copyLabels: Record<string, string> = {
 };
 export const fields: Record<string, string> = {
   site:
-    "title name school body image logo color theme start end contact url privacy hero webTitle subtitle crest crown terms guide " +
+    "title name school body image logo color theme start end contact url privacy hero headline video webTitle subtitle crest crown terms guide " +
     Object.keys(copyLabels).join(" "),
   policy: "title body image benefits",
   social: "title url body image",
@@ -122,6 +122,8 @@ export function required(k: string, f: string) {
       "crest",
       "crown",
       "hero",
+      "headline",
+      "video",
       "webTitle",
       "subtitle",
     ].includes(f)

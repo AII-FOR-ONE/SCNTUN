@@ -31,7 +31,7 @@ import { Row, Data, today, roles, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
-import { Weather, Social, Information } from "./information";
+import { Weather, Social, Information, Insignia } from "./information";
 import Admin from "./admin";
 import { useDiscovery } from "./discover";
 import { Community } from "./community";
@@ -321,13 +321,20 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
 
             <h3>{data.title}</h3>
             <p>{data.body}</p>
-            {id === "pm25" && (extra.weather?.temp != null || pm?.value != null) && (
-              <strong className="conditions-link">
-                <CloudSun size={20} />
-                {[extra.weather?.temp != null ? extra.weather.temp + "°C" : "",
-                  pm?.value != null ? "PM2.5 " + pm.value + " µg/m³" : ""].filter(Boolean).join(" · ")}
-              </strong>
-            )}
+            {id === "pm25" &&
+              (extra.weather?.temp != null || pm?.value != null) && (
+                <strong className="conditions-link">
+                  <CloudSun size={20} />
+                  {[
+                    extra.weather?.temp != null
+                      ? extra.weather.temp + "°C"
+                      : "",
+                    pm?.value != null ? "PM2.5 " + pm.value + " µg/m³" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </strong>
+              )}
             <ul>
               {(data.benefits?.trim()
                 ? String(data.benefits).split("\n")
@@ -411,11 +418,20 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       <header className={scrolled ? "scrolled" : ""}>
         <div className="nav">
           <Link className="brand" href="/" aria-label="SCNTUN หน้าแรก">
-            {emblem}
-            <div>
-              {site.title}
-              <small>{site.name}</small>
-            </div>
+            {route ? (
+              <>
+                {emblem}
+                <div>
+                  {site.title}
+                  <small>{site.name}</small>
+                </div>
+              </>
+            ) : (
+              <>
+                <Insignia site={site} />
+                <b>{site.name}</b>
+              </>
+            )}
           </Link>
           <div className="nav-end">
             <Finder {...{ news, events, camps }} onSearch={setSearching} />
@@ -430,9 +446,16 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
             {guest && !loginPage && (
-              <button className="btn sign student-login" onClick={() => login()} aria-label="เข้าสู่ระบบด้วยบัญชีโรงเรียน">
+              <button
+                className="btn sign student-login"
+                onClick={() => login()}
+                aria-label="เข้าสู่ระบบด้วยบัญชีโรงเรียน"
+              >
                 <GoogleIcon />
-                <span>เข้าสู่ระบบ</span>
+                <span>
+                  เข้าสู่ระบบ
+                  {!route && <span className="google-label">ด้วย Google</span>}
+                </span>
               </button>
             )}
             {!guest && (
@@ -455,17 +478,25 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {menu ? <X size={19} /> : <Menu size={19} />} <span>เมนู</span>
             </button>
           </div>
-          <nav id="navigation-menu" aria-label="เมนูหลัก"
+          <nav
+            id="navigation-menu"
+            aria-label="เมนูหลัก"
             className={menu ? "expanded" : ""}
-            onClick={() => open(false)}>
+            onClick={() => open(false)}
+          >
             {links}
             {staff && (
-              <Link href="/admin" className={"staff-link" + (route === "admin" ? " active" : "")}
-                aria-current={route === "admin" ? "page" : undefined}>
+              <Link
+                href="/admin"
+                className={"staff-link" + (route === "admin" ? " active" : "")}
+                aria-current={route === "admin" ? "page" : undefined}
+              >
                 <ShieldCheck size={17} /> แผงผู้ดูแล
               </Link>
             )}
-            <Link href="/guide" className="mobile-help"><CircleHelp size={16} /> คู่มือการใช้งาน</Link>
+            <Link href="/guide" className="mobile-help">
+              <CircleHelp size={16} /> คู่มือการใช้งาน
+            </Link>
           </nav>
         </div>
       </header>
@@ -488,7 +519,10 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {brand}
               <h1>เข้าสู่ระบบ</h1>
               <p>{site.school}</p>
-              <button className="btn staff-login" onClick={() => login(false, true)}>
+              <button
+                className="btn staff-login"
+                onClick={() => login(false, true)}
+              >
                 <GoogleIcon /> เข้าสู่ระบบด้วย Google
               </button>
               <small>ใช้บัญชีที่ได้รับสิทธิ์จากสภานักเรียน</small>
@@ -561,7 +595,9 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               {current?.id === "community" && <Community role={role} />}
               {current?.id === "school-map" && <MapHub rows={rows} />}
               {route === "feedback" && <Feedback role={role} />}
-              {route === "admin" && staff && <Admin {...{ extra, role, rows, years }} />}
+              {route === "admin" && staff && (
+                <Admin {...{ extra, role, rows, years }} />
+              )}
               {route === "contact" && (
                 <div className="gridcards">
                   <section className="panel t0">

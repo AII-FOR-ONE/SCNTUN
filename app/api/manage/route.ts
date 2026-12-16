@@ -57,6 +57,12 @@ function valid(k: string, d: Data) {
   for (const key of ["url", "image", "logo", "crest", "crown"])
     if (d[key] && !/^(https:\/\/[^\s]+|\/(?![\/\\])[^\s]*)$/.test(d[key]))
       return false;
+  if (
+    k === "site" &&
+    d.video &&
+    !/^https:\/\/[^\s]+\.(mp4|webm)(?:[?#][^\s]*)?$/i.test(d.video)
+  )
+    return false;
   if (k === "portfolio" && !(d.consent === true && d.redacted === true))
     return false;
   if (["sheet", "portfolio"].includes(k)) {

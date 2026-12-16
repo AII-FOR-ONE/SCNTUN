@@ -55,6 +55,8 @@ const labels: Data = {
   name: "ชื่อย่อ",
   school: "โรงเรียน",
   body: "เนื้อหา / คำถาม",
+  headline: "คำโปรยตัวใหญ่บนหน้าปก (เว้นว่างเพื่อใช้ Your Voice. Our School.)",
+  video: "คลิปพื้นหลังหน้าแรก (ไม่บังคับ)",
   image: "ภาพ",
   logo: "โลโก้",
   color: "สีหลัก",
@@ -229,7 +231,7 @@ function Staff({ invites }: { invites: Data[] }) {
 const siteParts = [
   [
     "ชื่อและรูปภาพ",
-    "title name school body hero webTitle subtitle image logo crest crown",
+    "title name school body hero headline webTitle subtitle image video logo crest crown",
   ],
   ["ธีมและสี", "theme color start end"],
   ["ติดต่อ", "contact url"],
@@ -340,18 +342,27 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     )
       return;
     const pdf = ["url", "more"].includes(key);
+    const video = key === "video";
     const fail = (message: string) => notify({ key, message, error: true });
     if (files.length > 1 && k !== "sheet") return fail("เลือกครั้งละ 1 ไฟล์");
     if (files.some((file) => !file.size || file.size > 104857600))
       return fail("แต่ละไฟล์ต้องมีข้อมูลและขนาดไม่เกิน 100 MB");
     if (
       files.some((file) =>
-        pdf
-          ? file.type !== "application/pdf"
-          : !["image/png", "image/jpeg", "image/webp"].includes(file.type),
+        video
+          ? !["video/mp4", "video/webm"].includes(file.type)
+          : pdf
+            ? file.type !== "application/pdf"
+            : !["image/png", "image/jpeg", "image/webp"].includes(file.type),
       )
     )
-      return fail(pdf ? "ใช้ไฟล์ PDF เท่านั้น" : "ใช้รูป PNG, JPG หรือ WebP");
+      return fail(
+        video
+          ? "ใช้คลิป MP4 หรือ WebM เท่านั้น"
+          : pdf
+            ? "ใช้ไฟล์ PDF เท่านั้น"
+            : "ใช้รูป PNG, JPG หรือ WebP",
+      );
     B(true);
     notify({
       key,
@@ -435,7 +446,9 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                   edit(r.data, r.id);
                 }}
               >
-                {k === "news" && r.data.pinned === true && <strong className="pin-label">ปักหมุด</strong>}
+                {k === "news" && r.data.pinned === true && (
+                  <strong className="pin-label">ปักหมุด</strong>
+                )}
                 {r.data.title} {r.data.year}
               </button>
             ))}
@@ -569,7 +582,9 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                 onChange: (e: any) => set(e.target.value),
               };
               const file =
-                ["image", "logo", "crest", "crown", "more"].includes(f) ||
+                ["image", "logo", "crest", "crown", "more", "video"].includes(
+                  f,
+                ) ||
                 (f === "url" && ["sheet", "portfolio"].includes(k));
               if (["certified", "consent", "redacted", "pinned"].includes(f))
                 return (
@@ -581,7 +596,11 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       onChange={(e) => set(e.target.checked)}
                     />{" "}
                     {labels[f]}
-                    {f === "pinned" && <small>หน้าแรกแสดง 4 ประกาศ ถ้าปักหมุดเกิน 4 จะเลือกตามวันที่ล่าสุด</small>}
+                    {f === "pinned" && (
+                      <small>
+                        หน้าแรกแสดง 4 ประกาศ ถ้าปักหมุดเกิน 4 จะเลือกตามวันที่ล่าสุด
+                      </small>
+                    )}
                   </label>
                 );
               return (
@@ -631,6 +650,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       </select>
                     ) : [
                         "body",
+                        "headline",
                         "choices",
                         "privacy",
                         "terms",
@@ -649,25 +669,29 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                         {...props}
                         list={choices[f] ? "choices-" + f : undefined}
                         placeholder={
-                          f === "room"
-                            ? "เลือกชั้น / ห้อง หรือพิมพ์เอง"
-                            : choices[f]
-                              ? "เลือกหรือพิมพ์เอง"
-                              : undefined
+                          f === "video"
+                            ? "https://…/cover.mp4"
+                            : f === "room"
+                              ? "เลือกชั้น / ห้อง หรือพิมพ์เอง"
+                              : choices[f]
+                                ? "เลือกหรือพิมพ์เอง"
+                                : undefined
                         }
                         pattern={
-                          props.required &&
-                          ![
-                            "date",
-                            "start",
-                            "end",
-                            "color",
-                            "order",
-                            "zoom",
-                            "houseOrder",
-                          ].includes(f)
-                            ? ".*\\S.*"
-                            : undefined
+                          f === "video"
+                            ? "https://[^\\s]+\\.(?:[Mm][Pp]4|[Ww][Ee][Bb][Mm])(?:[?#][^\\s]*)?"
+                            : props.required &&
+                                ![
+                                  "date",
+                                  "start",
+                                  "end",
+                                  "color",
+                                  "order",
+                                  "zoom",
+                                  "houseOrder",
+                                ].includes(f)
+                              ? ".*\\S.*"
+                              : undefined
                         }
                         min={
                           ["order", "zoom", "houseOrder"].includes(f)
@@ -691,15 +715,17 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                     )}
                   </label>
                   <small className="input-help" id={"hint-" + f}>
-                    {f === "end"
-                      ? "เลือกวันที่สิ้นสุดตั้งแต่วันเริ่มต้นขึ้นไป"
-                      : f === "zoom"
-                        ? "ระบุค่าระหว่าง 1 ถึง 1.8 ทีละ 0.05"
-                        : ["order", "houseOrder"].includes(f)
-                          ? "ใช้จำนวนเต็มตั้งแต่ 1 ขึ้นไป"
-                          : options[f] || f === "sheetId"
-                            ? "เลือกรายการที่ต้องการ"
-                            : "กรอกข้อมูลให้ครบ ไม่เว้นว่าง"}
+                    {f === "video"
+                      ? "ใช้ลิงก์ HTTPS ไปยังไฟล์ MP4 หรือ WebM โดยตรง"
+                      : f === "end"
+                        ? "เลือกวันที่สิ้นสุดตั้งแต่วันเริ่มต้นขึ้นไป"
+                        : f === "zoom"
+                          ? "ระบุค่าระหว่าง 1 ถึง 1.8 ทีละ 0.05"
+                          : ["order", "houseOrder"].includes(f)
+                            ? "ใช้จำนวนเต็มตั้งแต่ 1 ขึ้นไป"
+                            : options[f] || f === "sheetId"
+                              ? "เลือกรายการที่ต้องการ"
+                              : "กรอกข้อมูลให้ครบ ไม่เว้นว่าง"}
                   </small>
                   {choices[f] && (
                     <datalist id={"choices-" + f}>
@@ -710,7 +736,35 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       )}
                     </datalist>
                   )}
-                  {file && d[f] && !["url", "more"].includes(f) && (
+                  {f === "video" && (
+                    <small>
+                      แนะนำ MP4 (H.264) แนวนอน 10–20 วินาที ไม่เกิน 100 MB
+                      คลิปจะเล่นวนแบบปิดเสียง ใช้ภาพปกเมื่อคลิปเล่นไม่ได้
+                    </small>
+                  )}
+                  {f === "video" && d[f] && /^https:\/\//i.test(d[f]) && (
+                    <div className="cover-preview">
+                      <video
+                        key={d[f]}
+                        src={d[f]}
+                        muted
+                        controls
+                        playsInline
+                        preload="metadata"
+                        aria-label="ดูตัวอย่างคลิปปก"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          set("");
+                          notify({ key: "", message: "", error: false });
+                        }}
+                      >
+                        เอาคลิปออกและใช้ภาพปก
+                      </button>
+                    </div>
+                  )}
+                  {file && d[f] && !["url", "more", "video"].includes(f) && (
                     <div
                       className={
                         ["person", "house"].includes(k)
@@ -745,7 +799,11 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       }}
                     >
                       <UploadCloud size={18} />
-                      {["url", "more"].includes(f) ? "เลือก PDF" : "เลือกรูป"}{" "}
+                      {f === "video"
+                        ? "เลือกคลิป"
+                        : ["url", "more"].includes(f)
+                          ? "เลือก PDF"
+                          : "เลือกรูป"}{" "}
                       หรือวางไฟล์ที่นี่
                       <input
                         multiple={k === "sheet"}
@@ -755,9 +813,11 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                           k === "portfolio" && !(d.consent && d.redacted)
                         }
                         accept={
-                          ["url", "more"].includes(f)
-                            ? "application/pdf"
-                            : "image/png,image/jpeg,image/webp"
+                          f === "video"
+                            ? "video/mp4,video/webm"
+                            : ["url", "more"].includes(f)
+                              ? "application/pdf"
+                              : "image/png,image/jpeg,image/webp"
                         }
                         onChange={(e) => {
                           const files = Array.from(e.target.files || []);

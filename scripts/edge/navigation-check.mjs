@@ -158,7 +158,7 @@ try {
   await page
     .locator("#refresh[aria-busy=false]")
     .waitFor({ state: "attached" });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelector("#refresh")?.getBoundingClientRect().height === 0);
   assert.equal((await page.locator("#refresh").boundingBox())?.height || 0, 0);
   assert.equal(await hero.evaluate((el) => el.isConnected), true);
   assert.equal(reads, 2);

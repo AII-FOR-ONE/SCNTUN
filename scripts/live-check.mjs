@@ -71,6 +71,7 @@ if(process.argv.includes("--webkit")){
       await page.waitForTimeout(150);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+" "+width);
       if(route==="/"){
+        assert.equal(await page.locator(".hero-buttons .pill:visible").count(),4);
         const nav=page.locator("header nav");
         assert.equal(await nav.isVisible(),width>1100);
         assert.equal(await page.locator(".hamb").isVisible(),width<=1100);

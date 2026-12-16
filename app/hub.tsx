@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,10 +9,12 @@ import {
   Megaphone,
   Pin,
   Send,
+  Pause,
+  Play,
 } from "lucide-react";
 import type { Data, Row } from "./model";
 import { api, dateText } from "./client";
-import { Insignia } from "./information";
+
 import { Poll } from "./community";
 import { Calendar } from "./calendar";
 
@@ -60,34 +62,70 @@ function Heading({
 
 function Latest({ news }: { news: Row[] }) {
   // Keep the news archive in chronological order. Pins affect only this list.
-  const stories = [...news].sort((a, b) =>
-    Number(b.data.pinned === true) - Number(a.data.pinned === true) ||
-    (b.data.date || "").localeCompare(a.data.date || "")
-  ).slice(0, 4);
+  const stories = [...news]
+    .sort(
+      (a, b) =>
+        Number(b.data.pinned === true) - Number(a.data.pinned === true) ||
+        (b.data.date || "").localeCompare(a.data.date || ""),
+    )
+    .slice(0, 4);
   return (
     <section className="bulletin" aria-labelledby="latest-title">
-      <div className="bulletin-head">
-        <h2 id="latest-title">ประกาศล่าสุด</h2>
-        <Link href="/announcements">ดูทั้งหมด <ArrowRight size={17} /></Link>
+      <div className="section-title">
+        <small>Latest</small>
+        <h2 id="latest-title">ข่าวประชาสัมพันธ์</h2>
+        <p>อัปเดตจากสภานักเรียน ทั้งประกาศ กิจกรรม และเรื่องสำคัญของโรงเรียน</p>
       </div>
       {stories.length ? (
-        <div className="bulletin-list">
-          {stories.map(({id, data: d}) => (
-            <Link className="bulletin-entry" key={id} href={"/announcements#" + id}>
-              {d.image ? <img loading="lazy" src={d.image} alt="" /> :
-                <i aria-hidden="true"><Megaphone size={25}/></i>}
-              <div>
-                <div className="bulletin-meta">
-                  {d.pinned === true && <strong><Pin size={13} /> ปักหมุด</strong>}
-                  {d.date && <time dateTime={d.date}>{dateText(d.date)}</time>}
-                </div>
-                <h3>{d.title}</h3>
+        <div className="news-squares">
+          {stories.map(({ id, data: d }) => (
+            <Link
+              className="story bulletin-entry"
+              key={id}
+              href={"/announcements#" + id}
+            >
+              <div className="story-art">
+                {d.image ? (
+                  <img loading="lazy" src={d.image} alt="" />
+                ) : (
+                  <Megaphone className="news-mark" aria-hidden="true" />
+                )}
               </div>
-              <ArrowUpRight size={18} aria-hidden="true" />
+              <div className="story-labels">
+                <span className="story-type">
+                  <Megaphone size={13} />
+                  {d.tag || "ประกาศ"}
+                </span>
+                {d.pinned === true && (
+                  <strong className="story-type">
+                    <Pin size={13} />
+                    ปักหมุด
+                  </strong>
+                )}
+              </div>
+              <div className="story-caption">
+                {d.date && (
+                  <small>
+                    <CalendarDays size={13} />
+                    {dateText(d.date)}
+                  </small>
+                )}
+                <h3>{d.title}</h3>
+                {d.body && <p>{d.body}</p>}
+              </div>
             </Link>
           ))}
         </div>
-      ) : <p className="bulletin-empty"><Megaphone size={22} />ยังไม่มีประกาศจากสภานักเรียน</p>}
+      ) : (
+        <p className="bulletin-empty">
+          <Megaphone size={22} /> ยังไม่มีประกาศจากสภานักเรียน
+        </p>
+      )}
+      {stories.length > 0 && (
+        <Link className="hub-more" href="/announcements">
+          ดูข่าวทั้งหมด <ArrowRight size={15} />
+        </Link>
+      )}
     </section>
   );
 }
@@ -261,6 +299,80 @@ function Contact({ line }: { line?: string }) {
     </section>
   );
 }
+function CoverVideo({ src, poster }: { src: string; poster: string }) {
+  const el = useRef<HTMLVideoElement>(null);
+  const [playing, show] = useState(false);
+  const [failed, fail] = useState(false);
+  const paused = useRef(false);
+  useEffect(() => {
+    const video = el.current;
+    if (!video) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const sync = () => {
+      if (
+        !visible ||
+        document.hidden ||
+        paused.current ||
+        motion.matches ||
+        (navigator as Navigator & { connection?: { saveData?: boolean } })
+          .connection?.saveData
+      )
+        video.pause();
+      else video.play().catch(() => {});
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.01;
+        sync();
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(video);
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      video.pause();
+    };
+  }, []);
+  if (failed) return null;
+  return (
+    <>
+      <video
+        ref={el}
+        className="campus-photo cover-film"
+        aria-hidden="true"
+        poster={poster}
+        src={src}
+        loop
+        muted
+        playsInline
+        preload="none"
+        onPlaying={() => show(true)}
+        onPause={() => show(false)}
+        onError={() => fail(true)}
+      />
+      <button
+        type="button"
+        className="film-control"
+        aria-label={playing ? "หยุดคลิปพื้นหลังชั่วคราว" : "เล่นคลิปพื้นหลัง"}
+        onClick={() => {
+          const v = el.current;
+          if (!v) return;
+          paused.current = !v.paused;
+          if (v.paused) v.play().catch(() => fail(true));
+          else v.pause();
+        }}
+      >
+        {playing ? <Pause size={17} /> : <Play size={17} />}
+      </button>
+    </>
+  );
+}
+
 type Props = {
   site: Data;
   news: Row[];
@@ -270,15 +382,7 @@ type Props = {
   now: string;
   role: string;
 };
-export function Hub({
-  site,
-  news,
-  events,
-  camps,
-  social,
-  now,
-  role,
-}: Props) {
+export function Hub({ site, news, events, camps, social, now, role }: Props) {
   const line = social.find((r) =>
     /^https:\/\/(?:lin\.ee|line\.me|page\.line\.me)\//i.test(r.data.url),
   )?.data.url;
@@ -298,29 +402,52 @@ export function Hub({
           src={site.image || "/school.png"}
           alt=""
         />
+        {site.video && (
+          <CoverVideo
+            key={site.video}
+            src={site.video}
+            poster={site.image || "/school.png"}
+          />
+        )}
         <div className="hero-copy">
-          <Insignia site={site} />
-          <h1>
-            {site.hero || site.title}
-            <br />
-            <em>
-              {site.name}
-              <svg viewBox="0 0 300 20" aria-hidden="true">
-                <path
-                  d="M3 17 Q110 -1 295 8 Q160 6 56 18"
-                  fill="currentColor"
-                />
-              </svg>
-            </em>
-          </h1>
+          <div className="hero-kicker">Student Council · NTUN</div>
+          <h1>{site.headline?.trim() || "Your Voice.\nOur School."}</h1>
           <p>
-            {site.school}
+            {site.hero || site.title} {site.school}
             <br />
             {site.body}
           </p>
+          <div className="hero-buttons">
+            <a
+              className="pill primary"
+              href="#hub"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                const hub = document.getElementById("hub");
+                history.replaceState(history.state, "", "#hub");
+                hub?.focus({ preventScroll: true });
+                hub?.scrollIntoView({
+                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "instant"
+                    : "smooth",
+                });
+              }}
+            >
+              สำรวจกิจกรรม <ArrowRight size={17} />
+            </a>
+            <Link className="pill" href="/calendar">
+              ปฏิทินกิจกรรมทั้งหมด
+            </Link>
+            <Link className="pill" href="/policies">
+              บริการนักเรียน <ArrowRight size={16} />
+            </Link>
+            <MessageButton line={line} label="คอมมูนิตี้นักเรียน" />
+          </div>
         </div>
       </section>
-      <div id="hub">
+      <div id="hub" tabIndex={-1}>
         <Latest news={news} />
         <section>
           <Heading
