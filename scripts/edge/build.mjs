@@ -31,6 +31,8 @@ for (const f of [
   ...fs.readdirSync("public").filter((f) => /^floor-\d\d\.png$/.test(f)),
   "campus-wide.jpg",
   "campus-tall.jpg",
+  "campus-access-wide.jpg",
+  "campus-access-tall.jpg",
   "ntun-2565.pdf",
   "school.png",
   "school-crest.png",

@@ -150,6 +150,32 @@ try {
     await page.locator(".cm-walk").click();
     await page.locator(".cm-eye").waitFor();
   }
+  await page
+    .locator(".cm-places")
+    .getByRole("button", { name: "ทางเข้า–ออก", exact: true })
+    .click();
+  assert.equal(new URL(page.url()).hash, "#place-12");
+  assert.match(await info.innerText(), /รามคำแหง 110/);
+  if (!gl) {
+    await page.waitForFunction(() => {
+      const poster = document.querySelector(".cm-poster img");
+      return (
+        poster?.currentSrc.includes("campus-access-") && poster.naturalWidth > 0
+      );
+    });
+  }
+  for (const [term, number, label] of [
+    ["บ้านไม้เอไอ", 16, "บ้านไม้ AI"],
+    ["ป้ายรถ", 14, "ป้ายรถเมล์"],
+    ["ป้อมยาม", 13, "ป้อมยาม"],
+    ["อัศจันทร์", 10, "อัฒจันทร์"],
+    ["ทางออก", 12, "ทางเข้า–ออก"],
+  ]) {
+    await input.fill(term);
+    await input.press("Enter");
+    assert.equal(new URL(page.url()).hash, "#place-" + number);
+    assert.ok((await info.innerText()).includes(label));
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Campus search, deep link, duplicate 2502, 16 floor plans and responsive layout passed",

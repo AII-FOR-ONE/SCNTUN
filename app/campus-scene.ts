@@ -1,7 +1,14 @@
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { campusModel, story } from "./campus-model";
-import { footprint, places, rooms, type View, type Room } from "./campus";
+import {
+  accessView,
+  footprint,
+  places,
+  rooms,
+  type View,
+  type Room,
+} from "./campus";
 
 const pi = Math.PI;
 function disposeTree(root: T.Object3D) {
@@ -100,7 +107,7 @@ export function createCampus(
   controls.rotateSpeed = 0.62;
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0xd5eaf0, 0.00051);
-  const { model, buildings } = campusModel();
+  const { model, buildings, overlay: roads } = campusModel();
   const sun = new T.DirectionalLight(0xffefcf, 2.48);
   sun.position.set(-135, 165, 112);
   const light = new T.HemisphereLight(0xe0f3ff, 0xffe1d7, 1.46);
@@ -142,12 +149,16 @@ export function createCampus(
       const w = el.offsetWidth / 2 || 40;
       const visible =
         !street &&
-        (!view.place || selected) &&
+        (view.place === accessView
+          ? [2, 7, 13, 14, 17].includes(index)
+          : !view.place || selected) &&
         !view.room &&
         !view.floor &&
         (selected ||
-          ![8, 9, 10, 11].includes(index) ||
+          view.place === accessView ||
+          index <= 7 ||
           camera.position.distanceTo(controls.target) < 266) &&
+        index !== accessView &&
         v.z < 1 &&
         v.z > 0 &&
         x > w &&
@@ -161,7 +172,8 @@ export function createCampus(
         y < height &&
         !occupied.some(
           ([x1, y1, w1]) =>
-            Math.abs(x - x1) < w + w1 + 5 && Math.abs(y - y1) < 50,
+            Math.abs(x - x1) < w + w1 + 5 &&
+            Math.abs(y - y1) < (width < 600 ? 38 : 46),
         );
       el.style.visibility = visible ? "visible" : "hidden";
       if (visible) {
@@ -237,9 +249,9 @@ export function createCampus(
       camera.fov = width / height < 1 ? 68 : 54;
       camera.updateProjectionMatrix();
       move(
-        new T.Vector3(55, 9, 2),
-        width / height < 1 ? 75 : 68,
-        -0.09,
+        new T.Vector3(53, 9, -4),
+        width / height < 1 ? 78 : 66,
+        0.085,
         0.01,
         snap,
       );
@@ -263,6 +275,22 @@ export function createCampus(
       ratio = width / height,
       tall = ratio < 1.18 && !place,
       top = action === "top";
+    if (place === accessView) {
+      const narrow = ratio < 1.08;
+      // A longer lens keeps the side lane visible between the two roofs.
+      const extent = Math.max((narrow ? 203 : 241) / ratio, narrow ? 281 : 193);
+      const distance = Math.min(900, extent * 3.55);
+      camera.fov = (2 * Math.atan(extent / (2 * distance)) * 180) / pi;
+      camera.updateProjectionMatrix();
+      move(
+        new T.Vector3(37, 0, 44),
+        distance,
+        narrow ? pi / 2 : 0,
+        top ? 1.564 : 1.525,
+        snap,
+      );
+      return;
+    }
     const elev = top
       ? 1.564
       : floor
@@ -282,12 +310,18 @@ export function createCampus(
         : tall
           ? 1.37
           : place === 6
-            ? -0.09
+            ? 0.12
             : place === 7
-              ? 0.39
-              : place
-                ? -0.38
-                : -0.24;
+              ? 1.16
+              : place === 10
+                ? 1.32
+                : place === 4
+                  ? 0.55
+                  : place === 16
+                    ? 0.23
+                    : place
+                      ? -0.38
+                      : -0.19;
     const target = new T.Vector3(
       p.x,
       place ? (floor ? floor * story : p.y * 0.36) : 3,
@@ -301,14 +335,14 @@ export function createCampus(
     }
     const fitHeight = !place
       ? tall
-        ? 420
-        : 191
+        ? 433
+        : 232
       : room
         ? Math.max(41, span * 0.72)
         : floor
           ? [0, 74, 40, 43][place]
           : span * (place === 1 ? 0.7 : 0.97);
-    const fitWidth = tall ? 199 : span;
+    const fitWidth = tall ? 250 : span;
     const dist = Math.max(fitWidth / ratio, fitHeight) / 0.554;
     move(target, Math.min(930, dist), yaw, elev, snap);
   }
@@ -327,6 +361,7 @@ export function createCampus(
     if (next.floor !== view.floor || (next.floor && next.place !== view.place))
       renderer.shadowMap.needsUpdate = true;
     view = next;
+    roads.visible = next.place === accessView;
     buildings.forEach((list, b) =>
       list.forEach(
         (g, i) =>
@@ -375,7 +410,7 @@ export function createCampus(
     const object = ray.intersectObject(model, true)[0]?.object;
     if (!object) return;
     const b = buildings.findIndex((group) =>
-      group.some((g) => object.parent === g),
+      group.some((g) => object.parent === g || object.parent?.parent === g),
     );
     if (b > 0 && b !== view.place) choose(b);
   }

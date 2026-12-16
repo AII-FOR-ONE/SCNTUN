@@ -139,6 +139,8 @@ async function handle(req, env, ctx) {
       "/school.png",
       "/campus-wide.jpg",
       "/campus-tall.jpg",
+      "/campus-access-wide.jpg",
+      "/campus-access-tall.jpg",
       "/ntun-2565.pdf",
       "/pdf.min.mjs",
       "/pdf.worker.min.mjs",

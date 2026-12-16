@@ -47,19 +47,78 @@ export function matchesRoom(r: Room, s: string) {
         : text.includes(t),
   );
 }
+// School-local axes (measured from the relative positions in the aerial views).
+// Building 1 is the anchor. Use the same footprint for the structure and room slices.
+export const blocks = {
+  two: { x: -19, z: -13, width: 27, depth: 40 },
+  three: { x: 139, z: -25.5, width: 52, depth: 16 },
+};
+export const accessView = 12;
 export const places = [
-  { title: "ทั้งโรงเรียน", x: -10, z: 6, y: 0, span: 427 },
+  { title: "ทั้งโรงเรียน", x: 10, z: 43, y: 0, span: 437 },
   { title: "อาคาร 1", x: 58, z: -10, y: 28, span: 132 },
-  { title: "อาคาร 2", x: -19, z: -18, y: 28, span: 67 },
-  { title: "อาคาร 3", x: 135, z: -20, y: 9, span: 68 },
-  { title: "สนามฟุตบอล", x: -137, z: -9, y: 0, span: 117 },
-  { title: "สนามบาสและวอลเลย์", x: -66, z: -10, y: 15, span: 83 },
-  { title: "ประตูโรงเรียน", x: 49, z: 38, y: 5, span: 51 },
-  { title: "เซเว่น", x: 24, z: 59, y: 6, span: 41 },
-  { title: "ลานหน้าเสาธง", x: 58, z: 0, y: 2, span: 67 },
-  { title: "ยิม", x: -110, z: 34, y: 6, span: 42 },
-  { title: "อัฒจันทร์", x: -137, z: -46, y: 7, span: 84 },
-  { title: "อาคารข้างยิม", x: -151, z: 34, y: 6, span: 42 },
+  { title: "อาคาร 2", ...blocks.two, y: 28, span: 75 },
+  { title: "อาคาร 3", ...blocks.three, y: 9, span: 81 },
+  {
+    title: "สนามฟุตบอล",
+    aliases: "สนามบอล ลู่วิ่ง",
+    x: -108,
+    z: 6,
+    y: 0,
+    span: 129,
+  },
+  { title: "สนามบาสและวอลเลย์", x: -56, z: -9, y: 15, span: 99 },
+  { title: "ประตูโรงเรียน", x: 43, z: 25, y: 5, span: 57 },
+  { title: "เซเว่น", x: 43, z: 55, y: 6, span: 44 },
+  { title: "ลานหน้าเสาธง", x: 58, z: 0, y: 2, span: 72 },
+  { title: "ยิม", x: -96, z: 53, y: 6, span: 49 },
+  {
+    title: "อัฒจันทร์",
+    aliases: "อัศจันทร์ อัฒจรรย์ สแตนด์ เชียร์",
+    hint: "อยู่ริมสนามฟุตบอลฝั่งเหนือ แบ่งเป็นสองช่วง",
+    x: -146,
+    z: 5,
+    y: 7,
+    span: 83,
+  },
+  { title: "อาคารข้างยิม", x: -128, z: 53, y: 6, span: 50 },
+  {
+    title: "ทางเข้า–ออก",
+    x: 49,
+    z: 39,
+    y: 0,
+    span: 225,
+    aliases: "วนรถ รับส่ง รับ-ส่ง ทางรถ ถนน ซอยรามคำแหง 110 สัมมากร หมู่บ้าน ทางออก",
+    hint: "แนวถนนโดยประมาณจากซอยรามคำแหง 110 ผ่านป้อมยามไปลานวนรถ · ให้ยึดป้ายจราจรและคำแนะนำของโรงเรียน",
+  },
+  { title: "ป้อมยาม", x: 29, z: 25, y: 4, span: 34, aliases: "จุดคัดกรอง รปภ" },
+  {
+    title: "ป้ายรถเมล์",
+    x: 83,
+    z: 39,
+    y: 4,
+    span: 52,
+    aliases: "รถโดยสาร ศาลา ป้ายรถประจำทาง",
+    hint: "ข้างสวนและบ่อน้ำ ใกล้ลานรับส่ง",
+  },
+  {
+    title: "สวนและบ่อน้ำ",
+    x: 111,
+    z: 27,
+    y: 1,
+    span: 74,
+    aliases: "แอ่งน้ำ สวนหย่อม",
+  },
+  {
+    title: "บ้านไม้ AI",
+    x: 140,
+    z: 7,
+    y: 6,
+    span: 57,
+    aliases: "บ้านไม้เอไอ เรือนไม้",
+    hint: "กลางสนามหญ้าหน้าอาคาร 3 · รูปทรงจำลองจากภาพมุมสูง",
+  },
+  { title: "ลานรับส่ง", x: 88, z: 58, y: 1, span: 77, aliases: "ที่จอดรถ จุดรับส่ง" },
 ];
 export type View = { place: number; floor: number; room?: Room };
 // From the entrance, building 2 is on the left. Page 1 has it on the
@@ -76,17 +135,18 @@ export function footprint(r: Room) {
       w: (w * 104) / 900,
       d: (h * 50) / 434,
     };
+  const { two, three } = blocks;
   if (r.building === 2)
     return {
-      x: -38 + ((u - x0 - 7) * 38) / 398,
-      z: -31 + ((v - y0 - 6) * 26) / 121,
-      w: (w * 38) / 398,
-      d: (h * 26) / 121,
+      x: two.x + ((v - y0 - 6) / 121 - 0.5) * two.width,
+      z: two.z + (0.5 - (u - x0 - 7) / 398) * two.depth,
+      w: (h * two.width) / 121,
+      d: (w * two.depth) / 398,
     };
   return {
-    x: 112 + ((v - 90) * 46) / 540,
-    z: -34 + ((u - x0 - 7) * 28) / 361,
-    w: (h * 46) / 540,
-    d: (w * 28) / 361,
+    x: three.x + ((v - 90) / 540 - 0.5) * three.width,
+    z: three.z + ((u - x0 - 7) / 361 - 0.5) * three.depth,
+    w: (h * three.width) / 540,
+    d: (w * three.depth) / 361,
   };
 }

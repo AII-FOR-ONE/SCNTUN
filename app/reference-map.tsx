@@ -9,6 +9,12 @@ import {
   DoorOpen,
   Expand,
   FileText,
+  Route,
+  Bus,
+  House,
+  Trees,
+  CarFront,
+  Shield,
   Flag,
   Footprints,
   Goal,
@@ -27,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  accessView,
   floorInfo,
   levels,
   matchesRoom,
@@ -51,6 +58,17 @@ const icons = [
   Volleyball,
   Flag,
   Building2,
+  Route,
+  Shield,
+  Bus,
+  Trees,
+  House,
+  CarFront,
+];
+const placeOrder = [
+  0,
+  accessView,
+  ...places.map((_, i) => i).filter((i) => i !== 0 && i !== accessView),
 ];
 const home = { place: 0, floor: 0 };
 function PlanLevel({
@@ -130,6 +148,7 @@ export function ReferenceSchoolMap() {
     b = levels[place] ? place : 1;
   const noGL = status === "failed",
     paper = plan || (noGL && !!floor);
+  const poster = place === accessView ? "/campus-access-" : "/campus-";
   const currentFloor = rooms.filter(
     (r) => r.building === place && r.floor === floor,
   );
@@ -137,14 +156,19 @@ export function ReferenceSchoolMap() {
     choices = rooms
       .filter((r) => matchesRoom(r, query))
       .sort((a, b) => Number(b.code === query) - Number(a.code === query));
-  const landmarks = places
-    .map((p, i) => ({ i, title: p.title }))
+  const term = query.toLowerCase().replace(/\s+/g, "");
+  const landmarks = placeOrder
+    .map((i) => ({ i, title: places[i].title }))
     .filter(
       (p) =>
         p.i &&
-        (p.title.includes(query) ||
+        (p.title.toLowerCase().replace(/\s+/g, "").includes(term) ||
+          places[p.i].aliases
+            ?.toLowerCase()
+            .replace(/\s+/g, "")
+            .includes(term) ||
           (p.i === 7 && /^(7([- ]?eleven)?|7\/11|เซเว|seven)$/i.test(query)) ||
-          (p.i === 6 && /ทางเข้า|หน้าโรงเรียน/.test(query))),
+          (p.i === 6 && /^(ทางเข้า|หน้าโรงเรียน)$/.test(query))),
     );
   const hits = [
     ...landmarks.map((p) => ({
@@ -174,7 +198,11 @@ export function ReferenceSchoolMap() {
       "",
       location.pathname +
         location.search +
-        (next.room ? "#room-" + next.room.id : ""),
+        (next.room
+          ? "#room-" + next.room.id
+          : next.place
+            ? "#place-" + next.place
+            : ""),
     );
   }
   function pick(r: Room, keep = false) {
@@ -188,7 +216,7 @@ export function ReferenceSchoolMap() {
   useEffect(() => {
     const row = strip.current;
     if (row) {
-      const item = row.children[place] as HTMLElement;
+      const item = row.children[placeOrder.indexOf(place)] as HTMLElement;
       if (
         item.offsetLeft + item.offsetWidth > row.scrollLeft + row.clientWidth ||
         item.offsetLeft < row.scrollLeft
@@ -201,6 +229,13 @@ export function ReferenceSchoolMap() {
   latest.current = view;
   useEffect(() => {
     function restore() {
+      const focus = Number(location.hash.match(/^#place-(\d+)$/)?.[1]);
+      if (places[focus]) {
+        setView({ place: focus, floor: 0 });
+        setQ("");
+        flat(false);
+        return;
+      }
       const key = location.hash.replace(/^#room-/, "");
       const r =
         rooms.find((a) => a.id === key) ||
@@ -300,7 +335,7 @@ export function ReferenceSchoolMap() {
               open && hits[index] ? "hit-" + index : undefined
             }
             aria-label="ค้นหาห้อง"
-            placeholder="เลขห้อง ชื่อห้อง หรือชั้นเรียน เช่น ม.4/7"
+            placeholder="เลขห้อง ชั้นเรียน หรือสถานที่"
             value={q}
             enterKeyHint="search"
             onFocus={(e) => {
@@ -384,7 +419,8 @@ export function ReferenceSchoolMap() {
       </div>
       <div className="cm-atlas">
         <div className="cm-places" ref={strip}>
-          {places.map((p, i) => {
+          {placeOrder.map((i) => {
+            const p = places[i];
             const Icon = icons[i];
             return (
               <button
@@ -432,9 +468,16 @@ export function ReferenceSchoolMap() {
                 <picture>
                   <source
                     media="(max-width:740px) and (orientation:portrait)"
-                    srcSet="/campus-tall.jpg"
+                    srcSet={poster + "tall.jpg?v=sammakorn2"}
                   />
-                  <img src="/campus-wide.jpg" alt="ภาพรวมโรงเรียนจากโมเดล 3D" />
+                  <img
+                    src={poster + "wide.jpg?v=sammakorn2"}
+                    alt={
+                      place === accessView
+                        ? "แนวถนนผ่านประตูโรงเรียนและลานวนรถ"
+                        : "ภาพรวมโรงเรียนจากโมเดล 3D"
+                    }
+                  />
                 </picture>
                 <span>
                   {noGL
@@ -554,22 +597,24 @@ export function ReferenceSchoolMap() {
               {room
                 ? room.where +
                   (room.code === "2502" ? " · ผังระบุเลขนี้ทั้งชั้น 5 และ 6" : "")
-                : place === 7
-                  ? "ตำแหน่งโดยประมาณ อิงจากภาพทางเข้า"
-                  : floor
-                    ? "แตะห้องในผังหรือเลือกจากรายการด้านล่าง"
-                    : levels[place]
-                      ? [
-                          "",
-                          "ตรงข้ามประตู รอบลานหน้าเสาธง",
-                          "ฝั่งซ้ายของอาคาร 1 เมื่อมองจากประตู",
-                          "ฝั่งขวาของอาคาร 1 เมื่อมองจากประตู",
-                        ][place] + " · เลือกชั้นเพื่อดูห้อง"
-                      : noGL
-                        ? "เลือกอาคารเพื่อดูผังชั้น"
-                        : paper
-                          ? "เลือกห้องบนผัง"
-                          : "ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม"}
+                : places[place].hint
+                  ? places[place].hint
+                  : place === 7
+                    ? "ตำแหน่งโดยประมาณ อิงจากภาพทางเข้า"
+                    : floor
+                      ? "แตะห้องในผังหรือเลือกจากรายการด้านล่าง"
+                      : levels[place]
+                        ? [
+                            "",
+                            "ตรงข้ามประตู รอบลานหน้าเสาธง",
+                            "ฝั่งซ้ายของอาคาร 1 เมื่อมองจากประตู",
+                            "ฝั่งขวาของอาคาร 1 เมื่อมองจากประตู",
+                          ][place] + " · เลือกชั้นเพื่อดูห้อง"
+                        : noGL
+                          ? "เลือกอาคารเพื่อดูผังชั้น"
+                          : paper
+                            ? "เลือกห้องบนผัง"
+                            : "ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม"}
             </span>
           </div>
           {room && !noGL && (
@@ -614,6 +659,13 @@ export function ReferenceSchoolMap() {
             ผังภาคเรียนที่ 2/2565 · หมายเลขและการใช้ห้องอาจเปลี่ยนไป
             โมเดลแสดงตำแหน่งโดยประมาณ
           </span>
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+          >
+            อ้างอิงแนวถนน © OpenStreetMap contributors
+          </a>
           <a
             target="_blank"
             rel="noreferrer"
