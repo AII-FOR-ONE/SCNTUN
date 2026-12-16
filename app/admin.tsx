@@ -634,11 +634,9 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
             )}
             {k === "site" && part === 1 && (
               <div>
-                <p>เลือกธีมใดก็ได้ แล้วกดใช้ตลอดไปเพื่อล้างวันเริ่มและวันสิ้นสุด หรือกำหนดช่วงวันเอง เมื่อหมดช่วงจะกลับเป็นอัตโนมัติ</p>
-                <div className="tabs">
-                  <button type="button" className={!d.start && !d.end ? "active" : ""} onClick={() => D(prev => ({ ...prev, start: "", end: "" }))}>ใช้ตลอดไป · ไม่กำหนดวัน</button>
-                </div>
-                <small>{!d.start && !d.end ? "ไม่กำหนดวันหมดอายุ · กดบันทึกเพื่อใช้งาน" : "กำหนดช่วงวันอยู่"}</small>
+                <p>เลือกวันเริ่มต้น วันสิ้นสุด หรือเปิดตลอดไปเพื่อให้ธีมเริ่มตามวันที่เลือกโดยไม่มีวันหมดอายุ</p>
+                <label><input type="checkbox" checked={!d.end} onChange={e => D(prev => ({ ...prev, end: e.target.checked ? "" : (prev.start || new Date().toLocaleDateString("sv-SE", {timeZone:"Asia/Bangkok"})) }))} /> ตลอดไป · ไม่กำหนดวันสิ้นสุด</label>
+                <small>{!d.end ? "ไม่มีวันหมดอายุ · กดบันทึกเพื่อใช้งาน" : "กำหนดช่วงวันอยู่"}</small>
               </div>
             )}
             {k === "site" && part === 2 && (
@@ -882,7 +880,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                     ) : (
                       <input
                         {...props}
-                        list={choices[f] ? "choices-" + f : undefined}
+                        disabled={k === "site" && f === "end" && !d.end}
                         placeholder={
                           f === "video"
                             ? "https://…/cover.mp4"
@@ -943,13 +941,14 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                               : "กรอกข้อมูลให้ครบ ไม่เว้นว่าง"}
                   </small>
                   {choices[f] && (
-                    <datalist id={"choices-" + f}>
-                      {Array.from(new Set(choices[f].filter(Boolean))).map(
-                        (v) => (
-                          <option key={v} value={v} />
-                        ),
-                      )}
-                    </datalist>
+                    <details style={{marginTop:8}}>
+                      <summary>เลือกจากรายการ</summary>
+                      <div className="tabs" style={{flexWrap:"wrap",maxHeight:220,overflowY:"auto",padding:6}}>
+                        {Array.from(new Set(choices[f].filter(Boolean))).map(v => (
+                          <button key={v} type="button" className={d[f] === v ? "active" : ""} onClick={e=>{set(v);e.currentTarget.closest("details")?.removeAttribute("open");}}>{v}</button>
+                        ))}
+                      </div>
+                    </details>
                   )}
                   {f === "video" && (
                     <small>
