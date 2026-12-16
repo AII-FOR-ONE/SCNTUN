@@ -92,8 +92,8 @@ function BulkSheets({rows}){
       let found=[];for(const file of files){if(/\.zip$/i.test(file.name))found.push(...await zipPDFs(file));else if(/\.pdf$/i.test(file.name))found.push(normalPDF(file));}
       if(!found.length)throw Error("ไม่พบไฟล์ PDF");
       if(found.length+entries.length>MAX_FILES||[...found,...entries].reduce((s,f)=>s+f.size,0)>MAX_TOTAL)throw Error("รองรับไม่เกิน 300 PDF และขนาดรวม 1 GB");
-      const paths=new Set(entries.map(r=>norm(r.path)));const added=[];
-      for(const f of found){if(paths.has(norm(f.path)))continue;paths.add(norm(f.path));const meta=describeSheet(f.path,fallback);added.push({...f,...meta,id:++seq.current,include:true,status:"new",questions:[],note:""});}
+      const paths=new Set(entries.map(r=>norm(r.path)+"|"+r.grade));const added=[];
+      for(const f of found){const meta=describeSheet(f.path,fallback);const key=norm(f.path)+"|"+meta.grade;if(paths.has(key))continue;paths.add(key);added.push({...f,...meta,id:++seq.current,include:true,status:"new",questions:[],note:""});}
       E(prev=>[...prev,...added].sort((a,b)=>a.grade.localeCompare(b.grade)||a.subject.localeCompare(b.subject,"th")));
       N("เพิ่ม "+added.length+" PDF · ตรวจชั้นและวิชาก่อนสร้างควิซ");
     }catch(e){N(e.message||"เปิดไฟล์ไม่สำเร็จ");}finally{lock.current=false;B("");}
