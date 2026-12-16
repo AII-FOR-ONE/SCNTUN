@@ -1,5 +1,4 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { schoolDomain } from "./access";
 import { Data } from "./model";
 export async function api(payload: Data) {
   try {
@@ -34,9 +33,8 @@ export async function login(out = false, staff = false) {
     const { error } = await client.auth.signInWithOAuth({
       provider: "google",
       options: {
-        queryParams: staff
-          ? { prompt: "select_account" }
-          : { hd: schoolDomain, prompt: "select_account" },
+        // Google must offer invited staff their non-school accounts, too.
+        queryParams: { prompt: "select_account" },
         redirectTo:
           location.origin +
           "/auth/callback" +

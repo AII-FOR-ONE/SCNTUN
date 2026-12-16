@@ -25,6 +25,7 @@ jobs:
       - run: |
           npx playwright install chromium --with-deps
           export CHROMIUM_PATH=$(node -p 'require("playwright").chromium.executablePath()')
+          node scripts/edge/access-check.mjs
           node scripts/edge/check.mjs
           node scripts/edge/navigation-check.mjs
           node scripts/edge/callback-check.mjs

@@ -33,6 +33,8 @@ import docs from "./docs.json";
 import { interests } from "./topics";
 import { themes } from "./seasons";
 import { BulkPins } from "./bulk-pins";
+import { practiceSet } from "./sheet-quiz";
+import { readSheets, sheetDetails } from "./sheet-import";
 import { Plan } from "./tools";
 const labels: Data = {
   ...copyLabels,
@@ -138,7 +140,7 @@ const tips: Record<string, string> = {
   house:
     "ใช้ชื่อสีเดียวกันทั้งกลุ่ม ใส่ลำดับคณะสีที่ประธานเพื่อเรียงกลุ่ม ใส่ลำดับคนเป็น 1 ให้ประธาน ตามด้วยสมาชิกแถวละสามคน",
   sheet:
-    "เลือกวิชาและระดับชั้น เลือก PDF หลายไฟล์พร้อมกันได้ ไฟล์แรกจะแสดงก่อน แล้วจึงไปหน้าเพิ่มข้อสอบ",
+    "วาง PDF แล้วตรวจชื่อ วิชา ชั้น และคำถามที่เว็บเตรียมให้ ลบข้อที่ไม่ต้องการก่อนบันทึก เพิ่มข้อสอบเองได้อีกที่เมนูข้อสอบ",
   quiz: "เลือกชีท พิมพ์ตัวเลือกแยกบรรทัด ใส่เลขตัวเลือกที่ถูก เริ่มที่ 1 แล้วใส่เฉลย",
   subject: "เพิ่มวิชาที่ต้องใช้ ชื่อจะแสดงในตัวเลือกตอนลงชีท",
   portfolio:
@@ -259,6 +261,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
       ? { ...copyLabels, ...docs, ...first?.data }
       : { year: String(year) };
   const form = useRef<HTMLFormElement>(null);
+  const [linksOpen, toggleLinks] = useState(false);
   const [part, section] = useState(0),
     [invalid, mark] = useState(false),
     [search, query] = useState("");
@@ -276,6 +279,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
   function edit(data: Data, id = "") {
     if (busy) return;
     I(id);
+    toggleLinks(false);
     D(data);
     mark(false);
     notify({ key: "", message: "", error: false });
@@ -312,6 +316,34 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
         : ["ผู้อำนวยการ", "รองผู้อำนวยการ", "ประธานสภา", "รองประธานสภา", "กรรมการ"],
     year: [String(year), String(year - 1), String(year - 2)],
   };
+  const practice = practiceSet(d.practice) || [];
+  const pdfLinks = [d.url, ...(d.more || "").split("\n")]
+    .map((v) => v?.trim())
+    .filter(Boolean);
+  async function rebuildPractice() {
+    if (busy || !pdfLinks.length) return;
+    B(true);
+    notify({ key: "sheet", message: "กำลังอ่านเอกสาร…", error: false });
+    try {
+      const { questions } = await readSheets(pdfLinks, 0);
+      if (!questions.length) throw Error();
+      D((prev) => ({ ...prev, practice: JSON.stringify(questions) }));
+      notify({
+        key: "sheet",
+        message: "ตรวจคำถามแล้วกดบันทึกเพื่อใช้ชุดใหม่",
+        error: false,
+      });
+    } catch {
+      notify({
+        key: "sheet",
+        message:
+          "อ่านเนื้อหาได้ไม่พอสำหรับควิซ ลองใช้ PDF ที่เลือกข้อความได้ หรือเพิ่มข้อสอบเอง",
+        error: true,
+      });
+    } finally {
+      B(false);
+    }
+  }
   async function send(file: File) {
     const res = await fetch("/api/upload/presign", {
       method: "POST",
@@ -342,8 +374,10 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
     )
       return;
     const pdf = ["url", "more"].includes(key);
+    if (k === "sheet" && key === "more" && !d.url) key = "url";
     const video = key === "video";
-    const fail = (message: string) => notify({ key, message, error: true });
+    const fail = (message: string) =>
+      notify({ key: k === "sheet" ? "sheet" : key, message, error: true });
     if (files.length > 1 && k !== "sheet") return fail("เลือกครั้งละ 1 ไฟล์");
     if (files.some((file) => !file.size || file.size > 104857600))
       return fail("แต่ละไฟล์ต้องมีข้อมูลและขนาดไม่เกิน 100 MB");
@@ -365,7 +399,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
       );
     B(true);
     notify({
-      key,
+      key: k === "sheet" ? "sheet" : key,
       message: "กำลังอัปโหลด " + files.length + " ไฟล์…",
       error: false,
     });
@@ -373,6 +407,58 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
       const urls: string[] = [];
       for (let n = 0; n < files.length; n += 3)
         urls.push(...(await Promise.all(files.slice(n, n + 3).map(send))));
+      if (k === "sheet") {
+        notify({
+          key: "sheet",
+          message: "อัปโหลดแล้ว กำลังอ่านเนื้อหาเพื่อทำควิซ…",
+          error: false,
+        });
+        const append = key === "more";
+        const offset = append ? pdfLinks.length : 0;
+        const scan = await readSheets(files, offset).catch(() => ({
+          questions: [],
+          summary: "",
+          failed: files.length,
+        }));
+        const guessed = sheetDetails(
+          files[0].name,
+          scan.summary,
+          choices.subject,
+        );
+        const questions = [
+          ...(append ? practice : []),
+          ...scan.questions,
+        ].slice(0, 5);
+        D((prev) => ({
+          ...prev,
+          title: prev.title || guessed.title,
+          subject: prev.subject || guessed.subject,
+          grade: prev.grade || guessed.grade,
+          url: append ? prev.url : urls[0],
+          more: append
+            ? [prev.more, ...urls].filter(Boolean).join("\n")
+            : [...urls.slice(1), prev.more].filter(Boolean).join("\n"),
+          practice: JSON.stringify(questions),
+        }));
+        notify({
+          key: "sheet",
+          message:
+            "อัปโหลดแล้ว " +
+            files.length +
+            " ไฟล์ · " +
+            (scan.questions.length &&
+            questions.length > (append ? practice.length : 0)
+              ? "มีควิซ " + questions.length + " ข้อ ตรวจแล้วกดบันทึก"
+              : questions.length
+                ? "เก็บควิซเดิมไว้แล้ว กดสร้างใหม่เพื่ออ่านรวมทุกไฟล์"
+                : "เนื้อหาไม่พอสร้างควิซ บันทึกชีทได้ หรือใช้ PDF ที่เลือกข้อความได้") +
+            (scan.failed
+              ? " · เปิดอ่านไม่ได้ " + scan.failed + " ไฟล์ โปรดตรวจ PDF ก่อนบันทึก"
+              : ""),
+          error: scan.failed > 0,
+        });
+        return;
+      }
       D((prev) =>
         key === "more"
           ? { ...prev, more: [prev.more, ...urls].filter(Boolean).join("\n") }
@@ -461,6 +547,27 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
           noValidate
           key={id}
           className={"panel edit-form " + (invalid ? "validated" : "")}
+          onDragOver={
+            k === "sheet"
+              ? (e) => {
+                  e.preventDefault();
+                  if (!busy) drag("sheet");
+                }
+              : undefined
+          }
+          onDragLeave={k === "sheet" ? () => drag("") : undefined}
+          onDrop={
+            k === "sheet"
+              ? (e) => {
+                  e.preventDefault();
+                  drag("");
+                  void upload(
+                    Array.from(e.dataTransfer.files),
+                    d.url ? "more" : "url",
+                  );
+                }
+              : undefined
+          }
           onSubmit={(e) => {
             e.preventDefault();
             for (const area of e.currentTarget.querySelectorAll(
@@ -476,6 +583,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               mark(true);
               const parent = el.closest<HTMLElement>("[data-section]");
               if (parent) section(Number(parent.dataset.section));
+              if (k === "sheet" && parent?.hidden) toggleLinks(true);
               requestAnimationFrame(() => {
                 el.focus({ preventScroll: true });
                 el.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -494,6 +602,7 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               .then((ok) => {
                 if (ok && !id) {
                   D(defaults);
+                  toggleLinks(false);
                   notify({ key: "", message: "", error: false });
                   mark(false);
                   query("");
@@ -542,9 +651,94 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               </p>
             )}
             {k === "sheet" && (
-              <p>
-                เลือก PDF หลายไฟล์ได้ในครั้งเดียวที่ช่องลิงก์ บันทึกแล้วไปที่ข้อสอบเพื่อเลือกชีทนี้
-              </p>
+              <div className="sheet-intake">
+                <label className={"file-picker" + (over ? " over" : "")}>
+                  <UploadCloud size={24} />
+                  <strong>
+                    {d.url ? "เพิ่มไฟล์ต่อท้าย" : "ลาก PDF มาวาง หรือแตะเลือกไฟล์"}
+                  </strong>
+                  <span>เลือกหลายไฟล์ได้ · ไฟล์ละไม่เกิน 100 MB</span>
+                  <input
+                    aria-label="เพิ่มไฟล์ชีท"
+                    type="file"
+                    accept="application/pdf"
+                    multiple
+                    onChange={(e) => {
+                      void upload(
+                        Array.from(e.target.files || []),
+                        d.url ? "more" : "url",
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <small>
+                  เว็บช่วยกรอกข้อมูลและทำควิซจากข้อความใน 30 หน้าแรกของแต่ละไฟล์
+                  ตรวจให้เรียบร้อยก่อนบันทึก
+                </small>
+                {uploadNote.key === "sheet" && (
+                  <p
+                    className="upload-note"
+                    role={uploadNote.error ? "alert" : "status"}
+                  >
+                    {uploadNote.message}
+                  </p>
+                )}
+                {pdfLinks.length > 0 && (
+                  <div className="sheet-links">
+                    {pdfLinks.map((url, i) =>
+                      /^https:\/\//.test(url) ? (
+                        <a key={i} target="_blank" rel="noreferrer" href={url}>
+                          เปิดไฟล์ {i + 1}
+                        </a>
+                      ) : null,
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="file-options"
+                  aria-expanded={linksOpen}
+                  onClick={() => toggleLinks(!linksOpen)}
+                >
+                  {linksOpen ? "ซ่อนการจัดการไฟล์" : "เปลี่ยนไฟล์หรือแก้ไขลิงก์ PDF"}
+                </button>
+                {d.url && (
+                  <div className="practice-box">
+                    <div className="between">
+                      <b>ควิซท้ายชีท · {practice.length} ข้อ</b>
+                      <button type="button" onClick={rebuildPractice}>
+                        {practice.length ? "สร้างใหม่จากทุกไฟล์" : "สร้างควิซจาก PDF"}
+                      </button>
+                    </div>
+                    {practice.map((q, i) => (
+                      <details key={i + q.prompt}>
+                        <summary>
+                          ข้อ {i + 1} · ไฟล์ {q.file} หน้า {q.page} ·{" "}
+                          {q.options[q.correct]}
+                        </summary>
+                        <p>{q.prompt}</p>
+                        <p>{q.options.join(" · ")}</p>
+                        <button
+                          type="button"
+                          className="remove-practice"
+                          onClick={() =>
+                            D({
+                              ...d,
+                              practice: JSON.stringify(
+                                practice.filter((_, j) => j !== i),
+                              ),
+                            })
+                          }
+                        >
+                          <Trash2 size={14} />
+                          ลบข้อนี้
+                        </button>
+                      </details>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
             {k === "quiz" && (
               <p>แต่ละรายการคือหนึ่งคำถาม เลือกชีทเดียวกันเพื่อรวมข้อสอบไว้ท้ายบท</p>
@@ -559,10 +753,14 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               <p>ไฟล์ R2 เป็นสาธารณะทันที ตรวจเอกสารและยืนยันทั้งสองข้อก่อนเลือกไฟล์</p>
             )}
             {keys.map((f) => {
+              if (f === "practice") return null;
               const set = (v: any) =>
                 D({
                   ...d,
                   [f]: v,
+                  ...(k === "sheet" && ["more", "url"].includes(f)
+                    ? { practice: "" }
+                    : {}),
                   ...(k === "event" &&
                   f === "date" &&
                   (!d.end || d.end === d.date)
@@ -606,7 +804,12 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
               return (
                 <div
                   key={f}
-                  hidden={k === "site" && part !== group}
+                  hidden={
+                    (k === "site" && part !== group) ||
+                    (k === "sheet" &&
+                      (f === "url" || f === "more") &&
+                      !linksOpen)
+                  }
                   data-section={group}
                 >
                   <label>
@@ -615,19 +818,21 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                         *{" "}
                       </span>
                     )}
-                    {k === "house" && f === "dep"
-                      ? "ชื่อคณะสี"
-                      : k === "event" && f === "date"
-                        ? "วันที่เริ่ม"
-                        : k === "person" && f === "tag"
-                          ? "กลุ่มบุคลากร"
-                          : k === "site" && f === "body"
-                            ? "สโลแกน"
-                            : k === "site" && f === "image"
-                              ? "ภาพปกหน้าแรก"
-                              : k === "site" && f === "title"
-                                ? "ชื่อสภา"
-                                : labels[f]}
+                    {k === "sheet" && f === "url"
+                      ? "ไฟล์หลัก · เลือกเพื่อแทนที่ไฟล์แรก"
+                      : k === "house" && f === "dep"
+                        ? "ชื่อคณะสี"
+                        : k === "event" && f === "date"
+                          ? "วันที่เริ่ม"
+                          : k === "person" && f === "tag"
+                            ? "กลุ่มบุคลากร"
+                            : k === "site" && f === "body"
+                              ? "สโลแกน"
+                              : k === "site" && f === "image"
+                                ? "ภาพปกหน้าแรก"
+                                : k === "site" && f === "title"
+                                  ? "ชื่อสภา"
+                                  : labels[f]}
                     {f === "sheetId" ? (
                       <select {...props}>
                         <option value="">เลือกชีทเรียน</option>
@@ -789,11 +994,13 @@ function Editor({ k, rows, year }: { k: string; rows: Row[]; year: number }) {
                       className={"file-picker" + (over === f ? " over" : "")}
                       onDragOver={(e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         if (!busy) drag(f);
                       }}
                       onDragLeave={() => drag("")}
                       onDrop={(e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         drag("");
                         void upload(Array.from(e.dataTransfer.files), f);
                       }}

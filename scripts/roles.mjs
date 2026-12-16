@@ -74,3 +74,22 @@ assert.deepEqual(dustReading(sample, null), {
 });
 assert.equal(dustReading({ ...sample, pm25: -1 }, { time, pm2_5: 0 }).value, 0);
 assert.equal(dustReading(null, { time: "2000-01-01T00:00", pm2_5: 55 }), null);
+
+import { makePractice, practiceSet } from "../app/sheet-quiz.ts";
+const notes = [
+  "อะตอม คือ หน่วยที่เล็กที่สุดของธาตุ",
+  "พลังงาน คือ ความสามารถในการทำงาน",
+  "ความเร็ว คือ อัตราการเปลี่ยนแปลงการกระจัด",
+  "แรงคือสิ่งที่ทำให้วัตถุเปลี่ยนความเร็ว",
+];
+const quiz = makePractice(notes.map((line,i) => ({line,page:i+1,file:1})));
+assert.ok(quiz.length >= 3 && quiz.length <= 4);
+for (const q of quiz) {
+  assert.equal(q.prompt.replaceAll("_____",q.options[q.correct]),notes[q.page-1]);
+  assert.ok(q.options.length >= 2 && q.options.length <= 4);
+}
+assert.deepEqual(practiceSet(JSON.stringify(quiz)),quiz);
+assert.equal(practiceSet(JSON.stringify([{...quiz[0],correct:8}])),null);
+assert.equal(practiceSet("malformed"),null);
+assert.deepEqual(makePractice([]),[]);
+console.log("Thai practice questions and source references OK");

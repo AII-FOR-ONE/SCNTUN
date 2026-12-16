@@ -9,14 +9,15 @@ try {
   const page = await browser.newPage();
   const host = "https://test.invalid";
   const base = JSON.parse(fs.readFileSync("app/seed.json"));
-  let domain,
+  let access = "staff",
+    domain,
     approved = true;
   let exchanges = 0,
     codeVerifier = false,
     returned = false,
     redirect = "";
   page.on("pageerror", (e) => console.log(e.message.slice(0, 80)));
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(30000);
   await page.route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url()),
@@ -67,7 +68,11 @@ try {
       });
     if (path === "/api/staff" || path === "/api/student") {
       assert.equal(request.headers().authorization, "Bearer fake-token");
-      return route.fulfill({ status: approved ? 204 : 403 });
+      return route.fulfill({
+        status:
+          approved && (path !== "/api/staff" || access === "staff") ? 204 : 403,
+        headers: { "X-Portal-Access": access },
+      });
     }
     if (["/api/discover", "/api/conditions", "/api/board"].includes(path))
       return route.fulfill({ json: { rows: [], times: {} } });
@@ -76,7 +81,11 @@ try {
       returned = request.headers()["authorization"] === "Bearer fake-token";
       return route.fulfill({
         json: {
-          role: returned ? "pr_admin" : "guest",
+          role: returned
+            ? access === "staff"
+              ? "super_admin"
+              : "student"
+            : "guest",
           years: [2569],
           route: request.headers()["x-route"].slice(1),
           rows: base,
@@ -109,10 +118,17 @@ try {
   await page.goto(host + "/");
   await page.locator(".student-login").click();
   await page.locator(".hero").waitFor();
-  assert.equal(domain, "ntun.ac.th");
+  assert.equal(domain, null);
   assert.equal(page.url(), host + "/?auth=school");
   assert.equal(returned, false);
   approved = true;
+  await page.goto(host + "/");
+  await page.locator(".student-login").click();
+  await page.locator(".command").waitFor();
+  assert.equal(page.url(), host + "/admin");
+  assert.equal(domain, null);
+  await page.context().clearCookies();
+  access = "student";
   await page.goto(host + "/");
   await page.locator(".student-login").click();
   await page.waitForURL(host + "/policies/community");

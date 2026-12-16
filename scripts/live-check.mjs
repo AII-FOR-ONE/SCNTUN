@@ -33,6 +33,7 @@ if(process.argv.includes("--webkit")){
  try{
   const page=await browser.newPage({baseURL,hasTouch:true,isMobile:true,viewport:{width:1280,height:820}});
   const errors=[];
+  const headerAtWidth=new Map();
   page.on("pageerror",e=>errors.push(e.message));
   for(const route of ["/","/#hub","/policies/community","/policies/school-map","/policies/portfolio-camp#camps"]){
     await page.goto(route,{waitUntil:"networkidle"});
@@ -71,6 +72,17 @@ if(process.argv.includes("--webkit")){
       await page.setViewportSize({width,height:820});
       await page.waitForTimeout(150);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+" "+width);
+      const controls=await page.evaluate(()=>{
+        const buttons=[".student-login",".hamb"].map(selector=>{
+          const el=document.querySelector("header "+selector);
+          const box=el.getBoundingClientRect();
+          return [Math.round(box.width), Math.round(box.height), el.innerText.trim()];
+        });
+        return buttons;
+      });
+      if(route==="/") headerAtWidth.set(width,controls);
+      else assert.deepEqual(controls,headerAtWidth.get(width),route+" header "+width);
+      if(width<=580) assert.equal(controls[1][2],"");
       if(route==="/"){
         assert.equal(await page.locator(".hero-buttons .pill:visible").count(),4);
         const nav=page.locator("header nav");

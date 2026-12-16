@@ -1,4 +1,5 @@
 import { PostgrestClient } from "@supabase/postgrest-js";
+import { roles } from "../../app/model";
 import { schoolAddress } from "../../app/access";
 import { createHmac } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -40,7 +41,7 @@ export async function identity() {
     if (!user.email || data?.email?.toLowerCase() !== user.email.toLowerCase())
       return null;
     const school = schoolAddress(user.email);
-    if (data.role === "student" && !school) return null;
+    if (!roles.includes(data.role) || (data.role === "student" && !school)) return null;
     return { school, id: data.id, role: data.role };
   } catch {
     return null;

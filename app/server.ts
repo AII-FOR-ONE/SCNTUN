@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { roles } from "./model";
 import { schoolAddress } from "./access";
 import { createHmac } from "node:crypto";
 const e = process.env;
@@ -64,7 +65,7 @@ export async function identity() {
     if (!user.email || data?.email?.toLowerCase() !== user.email.toLowerCase())
       return null;
     const school = schoolAddress(user.email);
-    if (data.role === "student" && !school) return null;
+    if (!roles.includes(data.role) || (data.role === "student" && !school)) return null;
     return { school, id: data.id as string, role: data.role as string };
   } catch {
     return null;

@@ -73,13 +73,13 @@ async function handle(req, env, ctx) {
   }
   if (path === "/api/staff" || path === "/api/student") {
     const user = await identity();
+    // identity has verified Google, the profile role and the student domain.
+    const staff = user && user.role !== "student";
+    if (!user || (path === "/api/staff" && !staff))
+      return new Response(null, { status: 403, headers });
     return new Response(null, {
-      status:
-        user &&
-        (path === "/api/student" ? user.school : user.role !== "student")
-          ? 204
-          : 403,
-      headers,
+      status: 204,
+      headers: { ...headers, "X-Portal-Access": staff ? "staff" : "student" },
     });
   }
   if (path === "/api/board") {

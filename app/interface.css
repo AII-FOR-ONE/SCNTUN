@@ -344,7 +344,7 @@ html:has(dialog[open]) {
 .page .content {
   padding-top: calc(var(--bar) + 54px);
   min-height: 78vh;
-  animation: appear 0.23s ease-out;
+  animation: appear 0.27s ease-out;
 }
 .page .page-title {
   margin-bottom: 30px;
@@ -482,6 +482,7 @@ html:has(dialog[open]) {
   display: flex;
   align-items: center;
   width: fit-content;
+  gap: 9px;
   min-height: 32px;
   font-size: 14px;
 }
@@ -933,6 +934,9 @@ html:has(dialog[open]) {
 }
 
 /* Home cover */
+.page {
+  --bar: 62px;
+}
 .page.home {
   --bar: 62px;
   --canvas: 1104px;
@@ -955,8 +959,8 @@ html:has(dialog[open]) {
     box-shadow 0.25s,
     border-color 0.25s;
 }
-.page.home header .nav {
-  max-width: 1152px;
+.page header .nav {
+  max-width: 1240px;
   padding-inline: 24px;
   height: var(--bar);
   gap: 8px;
@@ -967,24 +971,27 @@ html:has(dialog[open]) {
   gap: 9px;
   letter-spacing: 0.015em;
 }
-.page.home header .nav .sign {
+.page header .nav .sign {
   border: 0;
   border-radius: 28px;
   padding: 8px 16px;
   min-height: 38px;
   font-size: 13px;
-  background: var(--ink);
-  color: var(--bg) !important;
+  background: white;
+  color: #181b21 !important;
+  box-shadow:
+    0 1px 5px #08132c0a,
+    inset 0 0 0 1px #15234224;
   white-space: nowrap;
 }
-.page.home header .nav .sign svg:not(.lucide) {
+.page header .nav .sign svg:not(.lucide) {
   display: block;
   width: 17px;
   height: 17px;
   padding: 0;
   background: none;
 }
-.page.home .nav .sign span.google-label {
+.page header .nav .sign span.google-label {
   display: inline;
 }
 .page.home header:not(.scrolled) {
@@ -1009,7 +1016,7 @@ html:has(dialog[open]) {
   > :is(.hamb, .mode:hover, .find-trigger:hover) {
   background: #ffffff1c;
 }
-.page.home header .nav nav a {
+.page header .nav nav a {
   padding-inline: 9px;
   font-size: 14px;
 }
@@ -1272,7 +1279,7 @@ html:has(dialog[open]) {
   border-radius: 22px;
 }
 @media (max-width: 760px) {
-  .page.home header .nav {
+  .page header .nav {
     padding-inline: 16px;
   }
   .page.home .hero {
@@ -1329,15 +1336,15 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 580px) {
-  .page.home header .nav-end .hamb span {
+  .page header .nav-end .hamb span {
     display: none;
   }
-  .page.home header .nav-end button.hamb {
+  .page header .nav-end button.hamb {
     width: 36px;
     height: 38px;
     padding: 0;
   }
-  .page.home header .nav .sign {
+  .page header .nav .sign {
     margin-left: 2px;
     font-size: 13px;
     gap: 6px;
@@ -1347,16 +1354,16 @@ html:has(dialog[open]) {
     gap: 6px;
     font-size: 14px;
   }
-  .page.home header .nav-end > :is(.find-trigger, .mode) {
+  .page header .nav-end > :is(.find-trigger, .mode) {
     width: 32px;
   }
-  .page.home header .nav {
+  .page header .nav {
     gap: 3px;
     padding-inline: 12px;
   }
 }
 @media (max-width: 450px) {
-  .page.home .nav .sign span.google-label {
+  .page header .nav .sign span.google-label {
     display: none;
   }
   .page.home .hero-buttons .pill {
@@ -1365,13 +1372,13 @@ html:has(dialog[open]) {
   }
 }
 @media (max-width: 374px) {
-  .page.home header .nav {
+  .page header .nav {
     padding-inline: 7px;
   }
-  .page.home header .nav .sign svg:not(.lucide) {
+  .page header .nav .sign svg:not(.lucide) {
     display: none;
   }
-  .page.home header .nav .sign {
+  .page header .nav .sign {
     padding-inline: 9px;
   }
   .page.home .hero {
@@ -1388,4 +1395,243 @@ html:has(dialog[open]) {
     font-size: 11px;
     letter-spacing: 0.24em;
   }
+}
+
+.page .school-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.page .school-link svg,
+.page footer .footer-grid a svg {
+  flex-shrink: 0;
+}
+.page header .nav .sign:is(:hover, :focus-visible) {
+  background: #edf3ff;
+}
+.page header .nav .sign:active {
+  transform: scale(0.97);
+}
+@media (min-width: 1101px) and (max-width: 1210px) {
+  .page header .nav {
+    padding-inline: 14px;
+    gap: 4px;
+  }
+  .page header .nav nav a {
+    padding-inline: 7px;
+  }
+  .page header .nav nav a:not(.staff-link) svg {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .page header .nav-end button.hamb {
+    margin-left: 4px;
+  }
+  .page header .nav .sign {
+    min-height: 40px;
+  }
+}
+@media (max-width: 365px) {
+  .page header .nav .sign {
+    padding-inline: 8px;
+    margin-left: 0;
+  }
+  .page header .nav-end button.hamb {
+    margin-left: 1px;
+  }
+}
+.page-glass {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-glass {
+    display: flex;
+    position: fixed;
+    z-index: 8;
+    inset: var(--bar) 0 0;
+    pointer-events: none;
+    overflow: hidden;
+    animation: clear-glass 0.54s both;
+  }
+  .page-glass i {
+    flex: 1;
+    border-right: 1px solid #ffffff78;
+    background: linear-gradient(
+      135deg,
+      var(--card),
+      color-mix(in srgb, var(--accent) 16%, transparent) 65%,
+      transparent
+    );
+    animation: lift-glass 0.36s cubic-bezier(0.35, 0.12, 0.22, 1) backwards;
+    transform: translateY(-102%);
+  }
+  .page-glass i:nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .page-glass i:nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .page-glass i:nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .page-glass i:nth-child(5) {
+    animation-delay: 120ms;
+  }
+  .page-glass i:nth-child(6) {
+    animation-delay: 150ms;
+  }
+  [data-motion="calendar"] .page-glass {
+    flex-direction: row-reverse;
+  }
+  [data-motion="portfolio-camp"] .page-glass {
+    transform: rotate(180deg);
+  }
+  [data-motion="community"] .content,
+  [data-motion="feedback"] .content {
+    animation: lift-chat 0.32s ease-out;
+  }
+  [data-motion="academic"] .content,
+  [data-motion="guide"] .content {
+    animation: open-book 0.38s ease-out;
+    transform-origin: 5% 140px;
+  }
+  [data-motion="school-map"] .content,
+  [data-motion="directory"] .content {
+    animation: focus-map 0.4s ease-out;
+    transform-origin: 50% 200px;
+  }
+  [data-motion="announcements"] .page-title,
+  [data-motion="contact"] .page-title {
+    animation: slide-title 0.4s ease-out;
+  }
+  @keyframes clear-glass {
+    from {
+      opacity: 0.68;
+    }
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  @keyframes lift-glass {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-102%);
+    }
+  }
+  @keyframes lift-chat {
+    from {
+      opacity: 0.2;
+      transform: translateY(18px);
+    }
+  }
+  @keyframes open-book {
+    from {
+      opacity: 0.2;
+      transform: perspective(900px) rotateY(-6deg);
+    }
+  }
+  @keyframes focus-map {
+    from {
+      opacity: 0.28;
+      transform: scale(0.973);
+    }
+  }
+  @keyframes slide-title {
+    from {
+      opacity: 0.24;
+      transform: translateX(-18px);
+    }
+  }
+}
+
+.page .sheet-intake {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.page .sheet-intake .file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 14px;
+  border-radius: 17px;
+  align-items: center;
+  margin: 0;
+}
+.page .sheet-intake .file-picker span,
+.page .sheet-intake small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.page .sheet-links,
+.page .practice-box .between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.page .sheet-links a,
+.page .practice-box button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.page .practice-box {
+  border-radius: 16px;
+  background: var(--soft);
+  padding: 14px;
+}
+.page .practice-box details {
+  padding: 12px 0 2px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.page .practice-box summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.page .practice-box p {
+  margin-block: 10px;
+}
+.page .practice-box button.remove-practice {
+  color: #aa1830;
+  background: #fff5f6;
+}
+.page .reader .panel .tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.page .reader .panel .tabs button {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.page .reader .panel {
+  overflow-wrap: anywhere;
+}
+
+.page .editor-sheet [hidden] {
+  display: none;
+}
+.page .sheet-intake .file-options {
+  justify-self: start;
+  font-size: 14px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 4px 0;
 }

@@ -166,7 +166,11 @@ async function start() {
           location.replace(staff ? "/" : "/?auth=school");
           return;
         }
-        location.replace(staff ? "/admin" : "/policies/community");
+        location.replace(
+          staff || response.headers.get("X-Portal-Access") === "staff"
+            ? "/admin"
+            : "/policies/community",
+        );
         return;
       }
     }

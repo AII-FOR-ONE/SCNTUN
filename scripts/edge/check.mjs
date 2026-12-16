@@ -16,6 +16,10 @@ try {
     console.error(e.message.slice(0, 100));
   });
   const base = JSON.parse(fs.readFileSync("app/seed.json"));
+  await page.setContent(`<p>Gravity is a force that attracts two objects.</p>
+    <p>Velocity is the speed of an object in a direction.</p>
+    <p>Acceleration is a change in velocity over time.</p>
+    <p>Friction is a force that opposes motion.</p>`);
   const files = await page.pdf({ format: "A4" });
   const host = "https://test.invalid";
   let role = "guest";
@@ -119,6 +123,14 @@ try {
         },
       });
     }
+    if (
+      path === "/api/manage" &&
+      req.postDataJSON().op === "save" &&
+      req.postDataJSON().k === "sheet"
+    ) {
+      rows.push({ kind: "sheet", id: "new-sheet", data: req.postDataJSON().d });
+      return route.fulfill({ json: { ok: true } });
+    }
     if (path === "/api/manage")
       return route.fulfill({
         json:
@@ -154,7 +166,9 @@ try {
             host +
             (req.postDataJSON().type === "video/mp4"
               ? "/cover.mp4"
-              : "/school-crest.png"),
+              : req.postDataJSON().type === "application/pdf"
+                ? "/sheet/reading.pdf"
+                : "/school-crest.png"),
         },
       });
     if (path === "/cover.mp4") return route.fulfill({ status: 404, body: "" });
@@ -287,6 +301,45 @@ try {
     if (role === "academic_admin")
       assert.equal(await main.locator("select option[value=test1]").count(), 1);
   }
+  role = "academic_admin";
+  await page.goto(host + "/admin#sheet");
+  const editor = page.locator(".editor-sheet .edit-form");
+  const dt = await page.evaluateHandle((buffer) => {
+    const dt = new DataTransfer();
+    dt.items.add(
+      new File([new Uint8Array(buffer)], "ฟิสิกส์_ม.4.pdf", {
+        type: "application/pdf",
+      }),
+    );
+    return dt;
+  }, Array.from(files));
+  await editor.dispatchEvent("drop", { dataTransfer: dt });
+  await editor.locator(".practice-box details").first().waitFor();
+  assert.equal(await editor.locator(".practice-box details").count(), 4);
+  await editor.locator(".practice-box summary").first().click();
+  await editor.locator(".remove-practice").first().click();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/manage")),
+    editor.locator(".save-bar .btn").click(),
+  ]);
+  const saved = rows.find((r) => r.id === "new-sheet")?.data;
+  assert.equal(saved?.subject, "ฟิสิกส์");
+  assert.equal(saved?.grade, "ม.4");
+  const practice = JSON.parse(saved.practice);
+  assert.equal(practice.length, 3);
+  role = "student";
+  await page.goto(host + "/policies/academic#sheets");
+  await page.getByRole("button", { name: saved.title, exact: true }).click();
+  await page.locator(".start-quiz").click();
+  for (const [i, q] of practice.entries()) {
+    const card = page.locator(".reader article").nth(i);
+    await card
+      .getByRole("button", { name: q.options[q.correct], exact: true })
+      .click();
+    assert.match(await card.locator("b").innerText(), /ถูกต้อง.*หน้า 1/);
+  }
+  await page.getByText("คะแนน 3 / 3", { exact: true }).waitFor();
+  console.log("PDF drop, draft, approval, saved practice and score passed");
   role = "super_admin";
   for (const item of ["pin", "plan", "profiles"]) {
     await page.goto(host + "/admin#" + item);
@@ -371,13 +424,11 @@ try {
   await videoField.fill("javascript:invalid");
   assert.ok(await videoField.evaluate((el) => !el.validity.valid));
   await videoField.fill("");
-  await page
-    .locator('input[accept="video/mp4,video/webm"]')
-    .setInputFiles({
-      name: "demo.mp4",
-      mimeType: "video/mp4",
-      buffer: Buffer.from("test"),
-    });
+  await page.locator('input[accept="video/mp4,video/webm"]').setInputFiles({
+    name: "demo.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("test"),
+  });
   await page.locator(".cover-preview video").waitFor();
   assert.equal(await videoField.inputValue(), host + "/cover.mp4");
   assert.ok(await videoField.evaluate((el) => el.validity.valid));

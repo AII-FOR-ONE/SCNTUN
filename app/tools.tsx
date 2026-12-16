@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import {interests,hasTopic} from "./topics";
 import { Sources } from "./discover";
 import { DirectoryGrid } from "./portrait";
+import { practiceSet } from "./sheet-quiz";
 import { Reader } from "./reader";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -169,6 +170,16 @@ export function Browse({
     const questions = rows.filter(
       (r) => r.kind === "quiz" && r.data.sheetId === selected.id,
     );
+    const generated = practiceSet(selected.data.practice) || [];
+    for (const [i,q] of generated.entries()) {
+      questions.push({
+        kind:"quiz",id:"practice-"+i,data:{
+          title:"เติมคำในช่องว่าง · ข้อ "+(questions.length+1),
+          body:q.prompt,choices:q.options.join("\n"),answer:q.correct+1,
+          explain:"ไฟล์ "+q.file+" หน้า "+q.page+" · "+q.prompt.replaceAll("_____",q.options[q.correct])
+        }
+      });
+    }
     return (
       <Reader
         key={selected.id}
@@ -356,9 +367,9 @@ export function Browse({
                 {kind === "sheet" && (
                   <p>
                     {1 + (d.more || "").split("\n").filter(Boolean).length} ไฟล์{" "}
-                    {rows.some(
+                    {(practiceSet(d.practice)?.length || rows.some(
                       (r) => r.kind === "quiz" && r.data.sheetId === id,
-                    )
+                    ))
                       ? " · มีแบบทดสอบท้ายชีท"
                       : ""}
                   </p>

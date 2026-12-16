@@ -205,7 +205,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   useLayoutEffect(() => {
     setDark(localStorage.mode === "dark");
     if (location.search.includes("auth=school"))
-      alert("กรุณาเลือกบัญชีนักเรียน @ntun.ac.th หรือใช้ทางเข้าสำหรับทีมงานที่ได้รับสิทธิ์");
+      alert("เลือกบัญชีนักเรียน @ntun.ac.th หรืออีเมลที่สภาให้สิทธิ์ไว้");
     if (location.search.includes("auth=failed")) alert("เข้าสู่ระบบไม่สำเร็จ");
   }, []);
   const site = {
@@ -402,6 +402,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         route ? "inner" : "home",
         loginPage ? "login-page" : "",
       ].join(" ")}
+      data-motion={route ? route.split("/").pop() : "home"}
       style={{ "--brand": accent } as React.CSSProperties}
     >
       {route && route !== "admin" && <Sky theme={theme} dark={dark} compact />}
@@ -444,12 +445,12 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <button
                 className="btn sign student-login"
                 onClick={() => login()}
-                aria-label="เข้าสู่ระบบด้วยบัญชีโรงเรียน"
+                aria-label="เข้าสู่ระบบด้วย Google"
               >
                 <GoogleIcon />
                 <span>
                   เข้าสู่ระบบ
-                  {!route && <span className="google-label">ด้วย Google</span>}
+                  <span className="google-label">ด้วย Google</span>
                 </span>
               </button>
             )}
@@ -495,6 +496,11 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           </nav>
         </div>
       </header>
+      {["directory", "policies", "calendar", "policies/portfolio-camp"].includes(route) && (
+        <div className="page-glass" aria-hidden="true">
+          <i /><i /><i /><i /><i /><i />
+        </div>
+      )}
       {!route ? (
         <Hub
           {...{ site, news, camps, events, role }}
@@ -601,7 +607,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                     </i>
                     <h3>{site.school}</h3>
                     <p>{site.contact}</p>
-                    <a href={site.url}>
+                    <a className="school-link" href={site.url}>
                       เว็บไซต์โรงเรียน{" "}
                       <ExternalLink className="inline" size={14} />
                     </a>
@@ -649,7 +655,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
               <Link href="/contact">
                 {site.contactLabel} <ArrowRight className="inline" size={14} />
               </Link>
-              <a href={site.url}>
+              <a className="school-link" href={site.url}>
                 เว็บไซต์โรงเรียน <ExternalLink className="inline" size={14} />
               </a>
               <Social rows={get("social")} />

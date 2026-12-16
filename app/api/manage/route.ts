@@ -1,3 +1,4 @@
+import { practiceSet } from "../../sheet-quiz";
 import { themes } from "../../seasons";
 import { db, identity, digest } from "../../server";
 import {
@@ -73,6 +74,10 @@ function valid(k: string, d: Data) {
         .map((v: string) => v.trim())
         .filter(Boolean),
     ];
+    if (k === "sheet") {
+      const quiz = practiceSet(d.practice);
+      if (!quiz || quiz.some((q) => q.file > urls.length)) return false;
+    }
     if (
       urls.some(
         (url) =>

@@ -29,8 +29,20 @@ export function Reader({
   const files = [sheet.data.url, ...(sheet.data.more || "").split("\n")]
     .map((s) => s.trim())
     .filter(Boolean);
-  const [index, change] = useState(0),
-    [page, go] = useState(1),
+  const bookmark = "scntun:reader:" + sheet.id;
+  const [saved] = useState(() => {
+    try {
+      const item = JSON.parse(localStorage.getItem(bookmark) || "null");
+      const index = files.indexOf(item?.url);
+      if (index >= 0 && Number.isInteger(item.page) && item.page > 0)
+        return { index, page: item.page as number };
+    } catch {
+      /* Reading remains available without storage. */
+    }
+    return { index: 0, page: 1 };
+  });
+  const [index, change] = useState(saved.index),
+    [page, go] = useState(saved.page),
     [doc, load] = useState<PDFDocumentProxy>(),
     [error, fail] = useState(false),
     [ready, done] = useState(false),
@@ -58,7 +70,10 @@ export function Reader({
           disableStream: true,
         });
         const file = await task!.promise;
-        if (!cancelled) load(file);
+        if (!cancelled) {
+          go((current) => Math.min(current, file.numPages));
+          load(file);
+        }
       } catch {
         if (!cancelled) fail(true);
       }
@@ -87,7 +102,14 @@ export function Reader({
         c.height = viewport.height;
         task = pdfPage.render({ canvas: c, viewport });
         await task.promise;
-        if (!cancelled) done(true);
+        if (!cancelled) {
+          done(true);
+          try {
+            localStorage.setItem(bookmark, JSON.stringify({ url, page }));
+          } catch {
+            /* Private browsing or full storage. */
+          }
+        }
       } catch {
         if (!cancelled) fail(true);
       }

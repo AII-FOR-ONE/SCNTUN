@@ -10,14 +10,14 @@ export async function GET(req: Request) {
       if (!error && data.user) {
         const staff = url.searchParams.has("admin");
         const user = await identity();
-        if (!user || (staff ? user.role === "student" : !user.school)) {
+        if (!user || (staff && user.role === "student")) {
           await client.auth.signOut({ scope: "local" });
           return NextResponse.redirect(
             new URL(staff ? "/" : "/?auth=school", url),
           );
         }
         return NextResponse.redirect(
-          new URL(staff ? "/admin" : "/policies/community", url),
+          new URL(user.role !== "student" ? "/admin" : "/policies/community", url),
         );
       }
     }
