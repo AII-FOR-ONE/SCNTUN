@@ -1636,7 +1636,7 @@ html:has(dialog[open]) {
   padding: 4px 0;
 }
 
-/* SCNTUN: cloudy circular reveal, bottom-left for routes, top-right for theme. */
+/* SCNTUN: lightweight feathered reveal. Fixed-size gradient, no SVG filters. */
 .page[data-motion]:not([data-motion="admin"]) > main#main,
 .page[data-motion]:not([data-motion="admin"]) > main#main .page-title,
 .page[data-motion="home"] > main#main .hero-copy {
@@ -1646,20 +1646,24 @@ html:has(dialog[open]) {
   display: none !important;
 }
 
-@keyframes scntun-cloud-reveal {
-  from {
-    -webkit-mask-size: 0px 0px;
-    mask-size: 0px 0px;
-  }
-  to {
-    -webkit-mask-size: 195vmax 195vmax;
-    mask-size: 195vmax 195vmax;
-  }
+@property --scntun-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
+@keyframes scntun-feather-reveal {
+  from { --scntun-radius: 0px; }
+  to { --scntun-radius: calc(146vmax + 24px); }
+}
+@keyframes scntun-fast-entrance {
+  from { opacity: .35; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html.changing-route::view-transition-group(root),
   html.changing-sky::view-transition-group(root) {
-    animation-duration: 760ms;
+    animation-duration: 460ms;
   }
   html.changing-route::view-transition-old(root),
   html.changing-sky::view-transition-old(root),
@@ -1671,26 +1675,21 @@ html:has(dialog[open]) {
   html.changing-route::view-transition-old(root),
   html.changing-sky::view-transition-old(root) { z-index: 1; }
   html.changing-route::view-transition-new(root),
-  html.changing-sky::view-transition-new(root),
-  html.route-reveal-fallback .page[data-motion]:not([data-motion="admin"]) > main#main {
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22mist%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2226%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22edge%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2211%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20opacity%3D%22.55%22%20filter%3D%22url(%23mist)%22%2F%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20filter%3D%22url(%23edge)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22mist%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2226%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22edge%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2211%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20opacity%3D%22.55%22%20filter%3D%22url(%23mist)%22%2F%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20filter%3D%22url(%23edge)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    -webkit-mask-position: left bottom;
-    mask-position: left bottom;
+  html.changing-sky::view-transition-new(root) {
+    --scntun-origin: 0% 100%;
+    z-index: 2;
+    clip-path: none;
+    -webkit-mask-image: radial-gradient(circle at var(--scntun-origin), #000 max(0px, calc(var(--scntun-radius) - 22px)), transparent var(--scntun-radius));
+    mask-image: radial-gradient(circle at var(--scntun-origin), #000 max(0px, calc(var(--scntun-radius) - 22px)), transparent var(--scntun-radius));
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
     mask-mode: alpha;
-    -webkit-mask-size: 195vmax 195vmax;
-    mask-size: 195vmax 195vmax;
-    clip-path: none;
-    animation: scntun-cloud-reveal 760ms ease-in-out both !important;
+    animation: scntun-feather-reveal 460ms cubic-bezier(.25,.7,.3,1) both !important;
   }
-  html.changing-route::view-transition-new(root),
-  html.changing-sky::view-transition-new(root) { z-index: 2; }
-  html.changing-sky::view-transition-new(root) {
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22mist%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2226%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22edge%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2211%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(1000%201000)%20rotate(180)%22%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20opacity%3D%22.55%22%20filter%3D%22url(%23mist)%22%2F%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20filter%3D%22url(%23edge)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22mist%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2226%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22edge%22%20x%3D%22-50%25%22%20y%3D%22-50%25%22%20width%3D%22200%25%22%20height%3D%22200%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%2211%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(1000%201000)%20rotate(180)%22%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20opacity%3D%22.55%22%20filter%3D%22url(%23mist)%22%2F%3E%3Cpath%20d%3D%22M%20-160%20195%20C%20-75%2096%203%20101%2043%20149%20C%2070%2056%20180%2063%20221%20147%20C%20294%2096%20383%20138%20401%20218%20C%20479%20179%20551%20231%20553%20309%20C%20644%20276%20722%20346%20707%20428%20C%20793%20414%20853%20484%20832%20570%20C%20915%20573%20943%20652%20910%20716%20C%20974%20749%20986%20837%20938%20888%20C%20985%20926%20984%201018%20920%201090%20L%20-160%201160%20Z%22%20fill%3D%22white%22%20filter%3D%22url(%23edge)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    -webkit-mask-position: right top;
-    mask-position: right top;
+  html.changing-sky::view-transition-new(root) { --scntun-origin: 100% 0%; }
+  html.route-reveal-fallback .page[data-motion]:not([data-motion="admin"]) > main#main {
+    animation: scntun-fast-entrance 240ms ease-out both !important;
   }
 }
