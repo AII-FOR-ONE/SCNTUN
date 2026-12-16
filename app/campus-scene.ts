@@ -1,0 +1,406 @@
+import * as T from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { campusModel, story } from "./campus-model";
+import { footprint, places, rooms, type View, type Room } from "./campus";
+
+const pi = Math.PI;
+function disposeTree(root: T.Object3D) {
+  const geometries = new Set<T.BufferGeometry>(),
+    materials = new Set<T.Material>();
+  root.traverse((item) => {
+    if (item instanceof T.InstancedMesh) item.dispose();
+    if (item instanceof T.Mesh) {
+      geometries.add(item.geometry);
+      materials.add(item.material);
+    }
+  });
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => {
+    if ("map" in m && m.map instanceof T.Texture) m.map.dispose();
+    m.dispose();
+  });
+}
+
+function cutaway({ place, floor, room }: View) {
+  const overlay = new T.Group();
+  // Top-down readable room numbers and partitions on the exposed floor slab.
+  for (const r of rooms.filter(
+    (a) => a.building === place && a.floor === floor,
+  )) {
+    const { x, z, w, d } = footprint(r);
+    const selected = r.id === room?.id;
+    const cv = document.createElement("canvas");
+    cv.width = 384;
+    cv.height = Math.max(32, Math.min(640, (384 * d) / w));
+    const ctx = cv.getContext("2d")!;
+    ctx.fillStyle = selected ? "#006961" : !r.code ? "#ccd9df" : "#fff3d7";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = selected ? "white" : "#152d48";
+    ctx.font = "bold " + Math.min(112, cv.height * 0.62) + "px sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillText(r.code || r.name.split(" ")[0], 192, cv.height * 0.53, 334);
+    const texture = new T.CanvasTexture(cv);
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const h = selected ? 1.5 : 0.65;
+    const base = new T.Mesh(
+      new T.BoxGeometry(w, h, d),
+      new T.MeshLambertMaterial({ color: selected ? 0x06e0bd : 0x546e7b }),
+    );
+    base.position.set(x, floor * story + 0.52 + h / 2, z);
+    const surface = new T.Mesh(
+      new T.PlaneGeometry(w - 0.2, d - 0.2),
+      new T.MeshBasicMaterial({ map: texture }),
+    );
+    surface.rotation.x = -pi / 2;
+    surface.position.set(x, floor * story + 0.53 + h, z);
+    surface.userData.room = r;
+    overlay.add(base, surface);
+  }
+  return overlay;
+}
+type Action = "in" | "out" | "reset" | "top" | "left" | "right" | "street";
+export type SceneController = ReturnType<typeof createCampus>;
+export function createCampus(
+  canvas: HTMLCanvasElement,
+  labels: HTMLElement,
+  choose: (n: number, r?: Room) => void,
+  fail: () => void,
+) {
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+  });
+  // Software WebGL can take seconds to rasterize the shadow atlas.
+  // Keep contact shadows but skip the extra geometry pass on these devices.
+  const gl = renderer.getContext();
+  const debug = gl.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    !!debug &&
+    /swiftshader|llvmpipe|software rasterizer/i.test(
+      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+    );
+  renderer.shadowMap.enabled = !software;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, software ? 1 : 1.75),
+  );
+  const camera = new T.PerspectiveCamera(31, 1, 0.6, 1800);
+  const controls = new OrbitControls(camera, canvas);
+  controls.maxPolarAngle = pi * 0.483;
+  controls.minPolarAngle = 0.004;
+  controls.minDistance = 11;
+  controls.maxDistance = 940;
+  controls.screenSpacePanning = false;
+  controls.zoomSpeed = 1.1;
+  controls.rotateSpeed = 0.62;
+  const scene = new T.Scene();
+  scene.fog = new T.FogExp2(0xd5eaf0, 0.00051);
+  const { model, buildings } = campusModel();
+  const sun = new T.DirectionalLight(0xffefcf, 2.48);
+  sun.position.set(-135, 165, 112);
+  const light = new T.HemisphereLight(0xe0f3ff, 0xffe1d7, 1.46);
+  const shadow = sun.shadow;
+  Object.assign(shadow.camera, {
+    left: -206,
+    right: 206,
+    top: 158,
+    bottom: -158,
+    near: 2,
+    far: 515,
+  });
+  shadow.mapSize.set(2048, 2048);
+  shadow.normalBias = 0.14;
+  shadow.bias = -0.00023;
+  sun.castShadow = true;
+  scene.add(model, light, sun);
+  const fill = new T.DirectionalLight(0xdfefff, 0.36);
+  fill.position.set(1, 1, -2);
+  scene.add(fill);
+  let street = false,
+    width = 0,
+    height = 0,
+    frame = 0,
+    tween = 0,
+    overlay: T.Group | undefined;
+  let view: View = { place: 0, floor: 0 };
+  const project = (x: number, y: number, z: number) =>
+    new T.Vector3(x, y, z).project(camera);
+  function pinLabels() {
+    const occupied: number[][] = [];
+    for (const el of Array.from(labels.children) as HTMLElement[]) {
+      const index = Number(el.dataset.place);
+      const selected = index === view.place;
+      const pos = places[index];
+      const v = project(pos.x, pos.y, pos.z);
+      const x = ((v.x + 1) * width) / 2,
+        y = ((1 - v.y) * height) / 2 + (width < 600 ? 13 : 0);
+      const w = el.offsetWidth / 2 || 40;
+      const visible =
+        !street &&
+        (!view.place || selected) &&
+        !view.room &&
+        !view.floor &&
+        (selected ||
+          ![8, 9, 10, 11].includes(index) ||
+          camera.position.distanceTo(controls.target) < 266) &&
+        v.z < 1 &&
+        v.z > 0 &&
+        x > w &&
+        x < width - w &&
+        !(
+          x + w > width - 64 &&
+          y > height * 0.5 - 120 &&
+          y < height * 0.5 + 170
+        ) &&
+        y > 45 &&
+        y < height &&
+        !occupied.some(
+          ([x1, y1, w1]) =>
+            Math.abs(x - x1) < w + w1 + 5 && Math.abs(y - y1) < 50,
+        );
+      el.style.visibility = visible ? "visible" : "hidden";
+      if (visible) {
+        el.style.transform =
+          "translate(" +
+          Math.round(x) +
+          "px," +
+          Math.round(y) +
+          "px) translate(-50%,-100%)";
+        occupied.push([x, y, w]);
+      }
+    }
+  }
+  function draw() {
+    frame = 0;
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    renderer.render(scene, camera);
+    pinLabels();
+  }
+  function queue() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function stop() {
+    cancelAnimationFrame(tween);
+    tween = 0;
+  }
+  function move(
+    center: T.Vector3,
+    dist: number,
+    yaw: number,
+    elevation: number,
+    snap = false,
+  ) {
+    stop();
+    const initial = controls.target.clone(),
+      from = new T.Spherical().setFromVector3(
+        camera.position.clone().sub(initial),
+      );
+    const delta = Math.atan2(
+      Math.sin(yaw - from.theta),
+      Math.cos(yaw - from.theta),
+    );
+    const duration =
+      snap || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 630;
+    const start = performance.now();
+    function step() {
+      const t = duration
+        ? Math.min(1, (performance.now() - start) / duration)
+        : 1;
+      const f = t * t * (3 - 2 * t);
+      controls.target.lerpVectors(initial, center, f);
+      camera.position
+        .setFromSphericalCoords(
+          from.radius + (dist - from.radius) * f,
+          from.phi + (pi / 2 - elevation - from.phi) * f,
+          from.theta + delta * f,
+        )
+        .add(controls.target);
+      controls.update();
+      queue();
+      if (t < 1) tween = requestAnimationFrame(step);
+    }
+    step();
+  }
+  function go(action: Action = "reset", snap = false) {
+    if (!width || !height) return;
+    const { place, floor, room } = view;
+    const sph = new T.Spherical().setFromVector3(
+      camera.position.clone().sub(controls.target),
+    );
+    if (action === "street") {
+      street = true;
+      camera.fov = width / height < 1 ? 68 : 54;
+      camera.updateProjectionMatrix();
+      move(
+        new T.Vector3(55, 9, 2),
+        width / height < 1 ? 75 : 68,
+        -0.09,
+        0.01,
+        snap,
+      );
+      return;
+    }
+    if (action !== "reset" && action !== "top") {
+      const az = action === "left" ? -0.52 : action === "right" ? 0.52 : 0;
+      move(
+        controls.target.clone(),
+        sph.radius * (action === "in" ? 0.68 : action === "out" ? 1.47 : 1),
+        sph.theta + az,
+        pi / 2 - sph.phi,
+        snap,
+      );
+      return;
+    }
+    street = false;
+    camera.fov = 31;
+    camera.updateProjectionMatrix();
+    const p = places[place],
+      ratio = width / height,
+      tall = ratio < 1.18 && !place,
+      top = action === "top";
+    const elev = top
+      ? 1.564
+      : floor
+        ? 1.18
+        : !place
+          ? tall
+            ? 1.08
+            : 0.81
+          : place === 6
+            ? 0.39
+            : place === 7
+              ? 0.45
+              : 0.65;
+    const yaw =
+      floor || (top && !tall)
+        ? 0
+        : tall
+          ? 1.37
+          : place === 6
+            ? -0.09
+            : place === 7
+              ? 0.39
+              : place
+                ? -0.38
+                : -0.24;
+    const target = new T.Vector3(
+      p.x,
+      place ? (floor ? floor * story : p.y * 0.36) : 3,
+      p.z,
+    );
+    let span = p.span;
+    if (room) {
+      const r = footprint(room);
+      target.set(r.x, story * floor, r.z);
+      span = Math.max(44, Math.max(r.w, r.d) * 1.65);
+    }
+    const fitHeight = !place
+      ? tall
+        ? 420
+        : 191
+      : room
+        ? Math.max(41, span * 0.72)
+        : floor
+          ? [0, 74, 40, 43][place]
+          : span * (place === 1 ? 0.7 : 0.97);
+    const fitWidth = tall ? 199 : span;
+    const dist = Math.max(fitWidth / ratio, fitHeight) / 0.554;
+    move(target, Math.min(930, dist), yaw, elev, snap);
+  }
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h || (w === width && h === height)) return;
+    width = w;
+    height = h;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    go(street ? "street" : "reset", true);
+  }
+  function select(next: View, snap = false) {
+    if (next.floor !== view.floor || (next.floor && next.place !== view.place))
+      renderer.shadowMap.needsUpdate = true;
+    view = next;
+    buildings.forEach((list, b) =>
+      list.forEach(
+        (g, i) =>
+          (g.visible = !view.floor || view.place !== b || i < view.floor),
+      ),
+    );
+    buildings.forEach((list, b) => {
+      const cap = list.at(-1)?.getObjectByName("roof");
+      if (cap) cap.visible = !(view.floor && view.place === b);
+    });
+    if (overlay) {
+      scene.remove(overlay);
+      disposeTree(overlay);
+      overlay = undefined;
+    }
+    if (view.floor) {
+      overlay = cutaway(view);
+      scene.add(overlay);
+    }
+    go("reset", snap);
+  }
+  let down = [0, 0];
+  function start(e: PointerEvent) {
+    down = [e.clientX, e.clientY];
+  }
+  function pick(e: PointerEvent) {
+    if (e.button || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5)
+      return;
+    const rect = canvas.getBoundingClientRect(),
+      ray = new T.Raycaster();
+    ray.setFromCamera(
+      new T.Vector2(
+        (2 * (e.clientX - rect.left)) / width - 1,
+        1 - (2 * (e.clientY - rect.top)) / height,
+      ),
+      camera,
+    );
+    const hit =
+      overlay &&
+      ray.intersectObjects(overlay.children)[0]?.object.userData.room;
+    if (hit) {
+      choose(view.place, hit);
+      return;
+    }
+    if (view.floor) return;
+    const object = ray.intersectObject(model, true)[0]?.object;
+    if (!object) return;
+    const b = buildings.findIndex((group) =>
+      group.some((g) => object.parent === g),
+    );
+    if (b > 0 && b !== view.place) choose(b);
+  }
+  controls.addEventListener("change", queue);
+  controls.addEventListener("start", stop);
+  canvas.addEventListener("pointerdown", start);
+  canvas.addEventListener("pointerup", pick);
+  canvas.addEventListener("webglcontextlost", fail);
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+  renderer.shadowMap.needsUpdate = true;
+  resize();
+  return {
+    go,
+    select,
+    dispose() {
+      stop();
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      controls.dispose();
+      canvas.removeEventListener("pointerdown", start);
+      canvas.removeEventListener("pointerup", pick);
+      canvas.removeEventListener("webglcontextlost", fail);
+      disposeTree(scene);
+      renderer.dispose();
+    },
+  };
+}

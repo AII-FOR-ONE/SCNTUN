@@ -2,6 +2,7 @@ import { Anuphan, IBM_Plex_Sans_Thai } from "next/font/google";
 import "./style.css";
 import "./hub.css";
 import "./interface.css";
+import "./campus.css";
 const hub = IBM_Plex_Sans_Thai({
   subsets: ["thai", "latin"],
   weight: ["400", "600"],

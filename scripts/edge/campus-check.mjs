@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { chromium } from "playwright";
+import { shell } from "./shell.mjs";
+const base = process.env.TEST_URL || "https://test.invalid";
+const gl = process.argv.includes("--3d");
+const plans = JSON.parse(fs.readFileSync("app/floors.json"));
+assert.equal(Object.keys(plans).length, 16);
+const codes = [];
+for (const [
+  id,
+  {
+    crop: [x, y, w, h],
+    rooms,
+  },
+] of Object.entries(plans)) {
+  assert.ok(fs.existsSync("public/floor-" + id + ".png"));
+  for (const [code, label, u, v, a, b] of rooms) {
+    assert.ok(
+      u >= x &&
+        v >= y &&
+        u + a <= x + w &&
+        v + b <= y + h &&
+        a > 0 &&
+        b > 0 &&
+        label.length,
+      id + " " + label,
+    );
+    if (code) codes.push(code);
+  }
+}
+assert.equal(codes.length, 166);
+assert.deepEqual(
+  codes.filter((n, i) => codes.indexOf(n) !== i),
+  [2502],
+);
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+  args: [
+    "--no-sandbox",
+    gl ? "--enable-unsafe-swiftshader" : "--disable-webgl",
+  ],
+  proxy:
+    process.env.TEST_URL && process.env.HTTPS_PROXY
+      ? { server: process.env.HTTPS_PROXY }
+      : undefined,
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  if (!process.env.TEST_URL) {
+    const rows = JSON.parse(fs.readFileSync("app/seed.json"));
+    await page.route("**/*", (route) => {
+      const req = route.request(),
+        url = new URL(req.url()),
+        path = url.pathname;
+      if (url.origin !== base) return route.abort();
+      if (path === "/api/page")
+        return route.fulfill({
+          json: {
+            route: req.headers()["x-route"].slice(1),
+            role: "guest",
+            rows,
+            years: [2569],
+            extra: { board: [] },
+            pm: null,
+          },
+        });
+      if (path.startsWith("/api/"))
+        return route.fulfill({ json: { rows: [], times: {} } });
+      if (req.resourceType() === "document")
+        return route.fulfill({
+          contentType: "text/html",
+          body:
+            '<!doctype html><html lang="th"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css">' +
+            shell +
+            '<script type="module" src="/app.js"></script>',
+        });
+      return route.fulfill({ path: "scripts/edge/static" + path });
+    });
+  }
+  await page.goto(base + "/policies");
+  await page.locator(".find-trigger").click();
+  await page.getByLabel("คำค้น", { exact: true }).fill("ม.4/7");
+  await page.locator('a[href="/policies/school-map#room-13-1315"]').click();
+  const input = page.locator(".cm-search input");
+  const info = page.locator(".cm-info");
+  await page
+    .locator(gl ? ".cm-stage[data-mode=ready]" : ".cm-stage[data-mode=paper]")
+    .waitFor();
+  assert.match(await info.innerText(), /1315/);
+  await input.fill("2502");
+  assert.equal(await page.getByRole("option").count(), 2);
+  await page.getByRole("option").last().click();
+  assert.match(await info.innerText(), /ชั้น 6/);
+  await input.fill("ม.4/7");
+  await input.press("Enter");
+  assert.match(await info.innerText(), /1315/);
+  await input.fill("๑๗๑๙");
+  assert.match(await info.innerText(), /ชั้น 7/);
+  await input.press("Enter");
+  if (gl) {
+    await page.getByRole("button", { name: "ดูผังชั้น", exact: true }).click();
+  }
+  const widths = [320, 390, 768, 1024, 1366];
+  let index = 0;
+  for (const [id, data] of Object.entries(plans)) {
+    const width = widths[index++ % widths.length];
+    await page.setViewportSize({ width, height: 850 });
+    const code = data.rooms.find(([n]) => n && n !== 2502)[0];
+    await input.fill(String(code));
+    await page.waitForFunction((n) => {
+      const el = document.querySelector(".cm-plan img");
+      return el?.src.endsWith("/floor-" + n + ".png") && el.naturalWidth > 0;
+    }, id);
+    const selected = page.locator(".cm-plan button[aria-pressed=true]");
+    await selected.waitFor();
+    assert.match(
+      await selected.getAttribute("aria-label"),
+      new RegExp(String(code)),
+    );
+    assert.ok(
+      await selected.evaluate((el) => {
+        const a = el.getBoundingClientRect(),
+          v = document.querySelector(".cm-scroll").getBoundingClientRect();
+        return (
+          a.left < v.right &&
+          a.right > v.left &&
+          a.top < v.bottom &&
+          a.bottom > v.top &&
+          document.documentElement.scrollWidth <= innerWidth + 1
+        );
+      }),
+      id,
+    );
+  }
+  await page.locator(".cm-expand").click();
+  await page.locator(".cm-full").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".cm-full").waitFor({ state: "detached" });
+  if (gl) {
+    await page.locator(".cm-switch button").first().click();
+    await page.locator(".cm-stage[data-mode=ready]").waitFor();
+    await page.locator(".cm-walk").click();
+    await page.locator(".cm-eye").waitFor();
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "Campus search, deep link, duplicate 2502, 16 floor plans and responsive layout passed",
+    gl ? "3D" : "fallback",
+  );
+} finally {
+  await browser.close();
+}

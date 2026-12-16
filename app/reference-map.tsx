@@ -1,121 +1,631 @@
-import {createElement as h, useState, useRef} from "react";
-const referenceRooms = [{"id":"1-1-top-0","building":1,"floor":1,"zone":"top","label":"โรงอาหารใหญ่"},{"id":"1-1-left-0","building":1,"floor":1,"zone":"left","label":"1106 สวัสดิการครู"},{"id":"1-1-left-1","building":1,"floor":1,"zone":"left","label":"1105 สำนักงานกลุ่มบริหารทั่วไป"},{"id":"1-1-left-2","building":1,"floor":1,"zone":"left","label":"1104 สำนักงานกลุ่มบริหารงานบุคคล"},{"id":"1-1-left-3","building":1,"floor":1,"zone":"left","label":"1103 ห้องกิจกรรมพัฒนาฯ"},{"id":"1-1-inner-0","building":1,"floor":1,"zone":"inner","label":"1101 ห้องประชาสัมพันธ์"},{"id":"1-1-inner-1","building":1,"floor":1,"zone":"inner","label":"สวนหย่อม N.T.U.N."},{"id":"1-1-right-0","building":1,"floor":1,"zone":"right","label":"1122 ห้องโสตทัศนศึกษา"},{"id":"1-1-right-1","building":1,"floor":1,"zone":"right","label":"1125 ห้องพักครูงานโสตทัศนศึกษา"},{"id":"1-2-top-0","building":1,"floor":2,"zone":"top","label":"1211 ห้องปัญญาหิตานนท์"},{"id":"1-2-top-1","building":1,"floor":2,"zone":"top","label":"1213 ห้องสมุด"},{"id":"1-2-left-0","building":1,"floor":2,"zone":"left","label":"1205 สำนักงานกลุ่มบริหารวิชาการ"},{"id":"1-2-left-1","building":1,"floor":2,"zone":"left","label":"1203 สำนักงานกลุ่มบริหารงบประมาณ"},{"id":"1-2-inner-0","building":1,"floor":2,"zone":"inner","label":"1208 ห้องสมาคมฯ"},{"id":"1-2-inner-1","building":1,"floor":2,"zone":"inner","label":"1209 ห้องแผนฯ"},{"id":"1-2-inner-2","building":1,"floor":2,"zone":"inner","label":"1201 สำนักงานผู้อำนวยการ"},{"id":"1-2-inner-3","building":1,"floor":2,"zone":"inner","label":"1220 ห้องประกันฯ"},{"id":"1-2-inner-4","building":1,"floor":2,"zone":"inner","label":"1226 ม.4/11"},{"id":"1-2-right-0","building":1,"floor":2,"zone":"right","label":"1222 ห้องพยาบาล"},{"id":"1-2-right-1","building":1,"floor":2,"zone":"right","label":"1224 ม.4/15"},{"id":"1-2-right-2","building":1,"floor":2,"zone":"right","label":"1225 ห้องพักครูการงานอาชีพ"},{"id":"1-3-top-0","building":1,"floor":3,"zone":"top","label":"1311 ห้องปฏิบัติการวิทยาศาสตร์ EP"},{"id":"1-3-top-1","building":1,"floor":3,"zone":"top","label":"1313 ห้องพักครูคณิตศาสตร์"},{"id":"1-3-top-2","building":1,"floor":3,"zone":"top","label":"1314 ม.4/6"},{"id":"1-3-top-3","building":1,"floor":3,"zone":"top","label":"1315 ม.4/7"},{"id":"1-3-top-4","building":1,"floor":3,"zone":"top","label":"1316 ม.4/8"},{"id":"1-3-top-5","building":1,"floor":3,"zone":"top","label":"1317 ม.5/6"},{"id":"1-3-top-6","building":1,"floor":3,"zone":"top","label":"1318 ม.5/7"},{"id":"1-3-top-7","building":1,"floor":3,"zone":"top","label":"1319 ม.5/8"},{"id":"1-3-left-0","building":1,"floor":3,"zone":"left","label":"1306 ม.6/14"},{"id":"1-3-left-1","building":1,"floor":3,"zone":"left","label":"1304 ห้องพักครูภาษาต่างประเทศ"},{"id":"1-3-left-2","building":1,"floor":3,"zone":"left","label":"1303 School Theatre"},{"id":"1-3-inner-0","building":1,"floor":3,"zone":"inner","label":"1301 ห้องพักครูแนะแนว"},{"id":"1-3-inner-1","building":1,"floor":3,"zone":"inner","label":"1326 ห้องเรียนสีเขียว"},{"id":"1-3-inner-2","building":1,"floor":3,"zone":"inner","label":"1320 EP"},{"id":"1-3-right-0","building":1,"floor":3,"zone":"right","label":"1322 ศูนย์สืบค้น Gifted"},{"id":"1-3-right-1","building":1,"floor":3,"zone":"right","label":"1323 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-3-right-2","building":1,"floor":3,"zone":"right","label":"1324 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-4-top-0","building":1,"floor":4,"zone":"top","label":"1411 ม.6/4"},{"id":"1-4-top-1","building":1,"floor":4,"zone":"top","label":"1412 ม.5/4"},{"id":"1-4-top-2","building":1,"floor":4,"zone":"top","label":"1413 ม.4/4"},{"id":"1-4-top-3","building":1,"floor":4,"zone":"top","label":"1414 ม.3/4"},{"id":"1-4-top-4","building":1,"floor":4,"zone":"top","label":"1415 ม.3/3"},{"id":"1-4-top-5","building":1,"floor":4,"zone":"top","label":"1416 ม.2/4"},{"id":"1-4-top-6","building":1,"floor":4,"zone":"top","label":"1417 ม.2/3"},{"id":"1-4-top-7","building":1,"floor":4,"zone":"top","label":"1418 ม.1/5"},{"id":"1-4-top-8","building":1,"floor":4,"zone":"top","label":"1419 ม.1/4"},{"id":"1-4-left-0","building":1,"floor":4,"zone":"left","label":"1407 รอปรับปรุง"},{"id":"1-4-left-1","building":1,"floor":4,"zone":"left","label":"1406 ม.6/6"},{"id":"1-4-left-2","building":1,"floor":4,"zone":"left","label":"1405 ม.5/9"},{"id":"1-4-left-3","building":1,"floor":4,"zone":"left","label":"1404 ม.4/9"},{"id":"1-4-left-4","building":1,"floor":4,"zone":"left","label":"1403 ม.5/11"},{"id":"1-4-inner-0","building":1,"floor":4,"zone":"inner","label":"1401 ศูนย์ฯ ฝรั่งเศส"},{"id":"1-4-inner-1","building":1,"floor":4,"zone":"inner","label":"1402 ห้องละหมาด"},{"id":"1-4-inner-2","building":1,"floor":4,"zone":"inner","label":"1426 ห้องพักครูวิทยาศาสตร์"},{"id":"1-4-right-0","building":1,"floor":4,"zone":"right","label":"1420 เก็บสาร"},{"id":"1-4-right-1","building":1,"floor":4,"zone":"right","label":"1422 สำนักงาน Gifted"},{"id":"1-4-right-2","building":1,"floor":4,"zone":"right","label":"1423 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-4-right-3","building":1,"floor":4,"zone":"right","label":"1424 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-5-top-0","building":1,"floor":5,"zone":"top","label":"1511 ม.1/6"},{"id":"1-5-top-1","building":1,"floor":5,"zone":"top","label":"1512 ม.1/7"},{"id":"1-5-top-2","building":1,"floor":5,"zone":"top","label":"1513 ม.1/8"},{"id":"1-5-top-3","building":1,"floor":5,"zone":"top","label":"1514 ม.1/9"},{"id":"1-5-top-4","building":1,"floor":5,"zone":"top","label":"1515 ม.1/10"},{"id":"1-5-top-5","building":1,"floor":5,"zone":"top","label":"1516 ม.1/11"},{"id":"1-5-top-6","building":1,"floor":5,"zone":"top","label":"1517 ม.1/12"},{"id":"1-5-top-7","building":1,"floor":5,"zone":"top","label":"1518 ม.1/13"},{"id":"1-5-top-8","building":1,"floor":5,"zone":"top","label":"1519 ม.1/14"},{"id":"1-5-left-0","building":1,"floor":5,"zone":"left","label":"1507 ห้องสารานุกรม"},{"id":"1-5-left-1","building":1,"floor":5,"zone":"left","label":"1506 ม.6/9"},{"id":"1-5-left-2","building":1,"floor":5,"zone":"left","label":"1505 ม.6/8"},{"id":"1-5-left-3","building":1,"floor":5,"zone":"left","label":"1504 ม.6/7"},{"id":"1-5-left-4","building":1,"floor":5,"zone":"left","label":"1503 ม.4/10"},{"id":"1-5-inner-0","building":1,"floor":5,"zone":"inner","label":"1501 ม.5/10"},{"id":"1-5-inner-1","building":1,"floor":5,"zone":"inner","label":"1526 ม.5/15"},{"id":"1-5-right-0","building":1,"floor":5,"zone":"right","label":"1522 ม.4/5"},{"id":"1-5-right-1","building":1,"floor":5,"zone":"right","label":"1523 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-5-right-2","building":1,"floor":5,"zone":"right","label":"1524 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-6-top-0","building":1,"floor":6,"zone":"top","label":"1611 ม.2/5"},{"id":"1-6-top-1","building":1,"floor":6,"zone":"top","label":"1612 ม.2/6"},{"id":"1-6-top-2","building":1,"floor":6,"zone":"top","label":"1613 ม.2/7"},{"id":"1-6-top-3","building":1,"floor":6,"zone":"top","label":"1614 ม.2/8"},{"id":"1-6-top-4","building":1,"floor":6,"zone":"top","label":"1615 ม.2/9"},{"id":"1-6-top-5","building":1,"floor":6,"zone":"top","label":"1616 ม.2/10"},{"id":"1-6-top-6","building":1,"floor":6,"zone":"top","label":"1617 ม.2/11"},{"id":"1-6-top-7","building":1,"floor":6,"zone":"top","label":"1618 ม.2/12"},{"id":"1-6-top-8","building":1,"floor":6,"zone":"top","label":"1619 ม.2/13"},{"id":"1-6-left-0","building":1,"floor":6,"zone":"left","label":"1607 ห้องพักครูสังคมฯ"},{"id":"1-6-left-1","building":1,"floor":6,"zone":"left","label":"1606 ม.6/11"},{"id":"1-6-left-2","building":1,"floor":6,"zone":"left","label":"1604 ห้องพักครูสังคมศึกษาฯ"},{"id":"1-6-left-3","building":1,"floor":6,"zone":"left","label":"1603 ห้องจริยธรรม"},{"id":"1-6-inner-0","building":1,"floor":6,"zone":"inner","label":"1601 ม.6/15"},{"id":"1-6-inner-1","building":1,"floor":6,"zone":"inner","label":"1626 ห้องพักครูภาษาไทย"},{"id":"1-6-right-0","building":1,"floor":6,"zone":"right","label":"1622 ม.6/10"},{"id":"1-6-right-1","building":1,"floor":6,"zone":"right","label":"1623 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-6-right-2","building":1,"floor":6,"zone":"right","label":"1624 ห้องปฏิบัติการวิทยาศาสตร์"},{"id":"1-7-top-0","building":1,"floor":7,"zone":"top","label":"1711 ม.3/5"},{"id":"1-7-top-1","building":1,"floor":7,"zone":"top","label":"1712 ม.3/6"},{"id":"1-7-top-2","building":1,"floor":7,"zone":"top","label":"1713 ม.3/7"},{"id":"1-7-top-3","building":1,"floor":7,"zone":"top","label":"1714 ม.3/8"},{"id":"1-7-top-4","building":1,"floor":7,"zone":"top","label":"1715 ม.3/9"},{"id":"1-7-top-5","building":1,"floor":7,"zone":"top","label":"1716 ม.3/10"},{"id":"1-7-top-6","building":1,"floor":7,"zone":"top","label":"1717 ม.3/11"},{"id":"1-7-top-7","building":1,"floor":7,"zone":"top","label":"1718 ม.3/12"},{"id":"1-7-top-8","building":1,"floor":7,"zone":"top","label":"1719 ม.3/13"},{"id":"1-7-left-0","building":1,"floor":7,"zone":"left","label":"1707 ห้องพักครูจีน"},{"id":"1-7-left-1","building":1,"floor":7,"zone":"left","label":"1706 ม.6/12"},{"id":"1-7-left-2","building":1,"floor":7,"zone":"left","label":"1705 ม.5/12"},{"id":"1-7-left-3","building":1,"floor":7,"zone":"left","label":"1704 ม.4/14"},{"id":"1-7-left-4","building":1,"floor":7,"zone":"left","label":"1703 ม.5/14"},{"id":"1-7-inner-0","building":1,"floor":7,"zone":"inner","label":"1701 ม.4/12"},{"id":"1-7-inner-1","building":1,"floor":7,"zone":"inner","label":"1726 ม.5/5"},{"id":"1-7-inner-2","building":1,"floor":7,"zone":"inner","label":"สืบค้นจีน"},{"id":"1-7-inner-3","building":1,"floor":7,"zone":"inner","label":"สืบค้นญี่ปุ่น"},{"id":"1-7-right-0","building":1,"floor":7,"zone":"right","label":"1721 ห้องพักครูญี่ปุ่น"},{"id":"1-7-right-1","building":1,"floor":7,"zone":"right","label":"1722 ม.6/5"},{"id":"1-7-right-2","building":1,"floor":7,"zone":"right","label":"1723 ม.4/13"},{"id":"1-7-right-3","building":1,"floor":7,"zone":"right","label":"1724 ม.5/13"},{"id":"1-7-right-4","building":1,"floor":7,"zone":"right","label":"1725 ม.6/13"},{"id":"2-1-top-0","building":2,"floor":1,"zone":"top","label":"2101 EP Display"},{"id":"2-1-top-1","building":2,"floor":1,"zone":"top","label":"2102 ห้องปฏิบัติการเกษตรกรรม"},{"id":"2-1-top-2","building":2,"floor":1,"zone":"top","label":"2103 ห้องปฏิบัติการงานช่าง"},{"id":"2-1-top-3","building":2,"floor":1,"zone":"top","label":"2104 ห้องปฏิบัติการงานประดิษฐ์"},{"id":"2-1-top-4","building":2,"floor":1,"zone":"top","label":"2105 ห้องปฏิบัติการอาหาร"},{"id":"2-2-top-0","building":2,"floor":2,"zone":"top","label":"2201 EP Office"},{"id":"2-2-top-1","building":2,"floor":2,"zone":"top","label":"2202 ม.1/1"},{"id":"2-2-top-2","building":2,"floor":2,"zone":"top","label":"2203 ม.1/2"},{"id":"2-2-top-3","building":2,"floor":2,"zone":"top","label":"2204 ม.1/3"},{"id":"2-3-top-0","building":2,"floor":3,"zone":"top","label":"2301 EP Laboratory"},{"id":"2-3-top-1","building":2,"floor":3,"zone":"top","label":"2302 ห้องประชุม"},{"id":"2-4-top-0","building":2,"floor":4,"zone":"top","label":"2401 EP Teachers Room"},{"id":"2-4-top-1","building":2,"floor":4,"zone":"top","label":"2402 ม.2/1"},{"id":"2-4-top-2","building":2,"floor":4,"zone":"top","label":"2403 ม.2/2"},{"id":"2-4-top-3","building":2,"floor":4,"zone":"top","label":"2404 ไม่ระบุชื่อในผัง"},{"id":"2-5-top-0","building":2,"floor":5,"zone":"top","label":"2501 EP Chinese Room"},{"id":"2-5-top-1","building":2,"floor":5,"zone":"top","label":"2502 EP Japanese Room"},{"id":"2-5-top-2","building":2,"floor":5,"zone":"top","label":"2503 ม.3/1"},{"id":"2-5-top-3","building":2,"floor":5,"zone":"top","label":"2504 ม.3/2"},{"id":"2-5-top-4","building":2,"floor":5,"zone":"top","label":"2505 ไม่ระบุชื่อในผัง"},{"id":"2-5-top-5","building":2,"floor":5,"zone":"top","label":"2506 ม.4/3"},{"id":"2-6-top-0","building":2,"floor":6,"zone":"top","label":"2601 EP Service Room"},{"id":"2-6-top-1","building":2,"floor":6,"zone":"top","label":"2502 ห้องพักครูพิเศษ (เลขตามเอกสาร อาจคลาดเคลื่อน)"},{"id":"2-6-top-2","building":2,"floor":6,"zone":"top","label":"2603 ม.4/1"},{"id":"2-6-top-3","building":2,"floor":6,"zone":"top","label":"2604 ม.4/2"},{"id":"2-6-top-4","building":2,"floor":6,"zone":"top","label":"2605 ม.5/1"},{"id":"2-6-top-5","building":2,"floor":6,"zone":"top","label":"2606 ม.5/2"},{"id":"2-7-top-0","building":2,"floor":7,"zone":"top","label":"2701 Animation"},{"id":"2-7-top-1","building":2,"floor":7,"zone":"top","label":"2702 ม.5/3"},{"id":"2-7-top-2","building":2,"floor":7,"zone":"top","label":"2703 ม.6/1"},{"id":"2-7-top-3","building":2,"floor":7,"zone":"top","label":"2704 ม.6/2"},{"id":"2-7-top-4","building":2,"floor":7,"zone":"top","label":"2705 ม.6/3"},{"id":"3-1-top-0","building":3,"floor":1,"zone":"top","label":"3105 พักครูนาฏศิลป์"},{"id":"3-1-top-1","building":3,"floor":1,"zone":"top","label":"3106 ซ้อมเต้น"},{"id":"3-1-top-2","building":3,"floor":1,"zone":"top","label":"3107 ทัศนศิลป์"},{"id":"3-1-top-3","building":3,"floor":1,"zone":"top","label":"3108 พักครูศิลปะ"},{"id":"3-1-inner-0","building":3,"floor":1,"zone":"inner","label":"โรงอาหารเล็ก"},{"id":"3-1-left-0","building":3,"floor":1,"zone":"left","label":"3102 ห้องปฏิบัติการดนตรีสากล"},{"id":"3-1-left-1","building":3,"floor":1,"zone":"left","label":"3101 ธนาคารโรงเรียน"},{"id":"3-1-right-0","building":3,"floor":1,"zone":"right","label":"3113 ห้องปฏิบัติการดนตรีไทย"},{"id":"3-2-top-0","building":3,"floor":2,"zone":"top","label":"3205 ศูนย์ศึกษาค้นคว้าด้วยตนเอง ICT"},{"id":"3-2-top-1","building":3,"floor":2,"zone":"top","label":"3207 พักครูคอมฯ"},{"id":"3-2-top-2","building":3,"floor":2,"zone":"top","label":"3208 Mini Theatre"},{"id":"3-2-top-3","building":3,"floor":2,"zone":"top","label":"3209 ไม่ระบุชื่อในผัง"},{"id":"3-2-left-0","building":3,"floor":2,"zone":"left","label":"3204 ห้องเก็บของทั่วไป"},{"id":"3-2-left-1","building":3,"floor":2,"zone":"left","label":"3203 ห้องปฏิบัติการคอมพิวเตอร์ 2"},{"id":"3-2-left-2","building":3,"floor":2,"zone":"left","label":"3202 ห้องปฏิบัติการคอมพิวเตอร์ 1"},{"id":"3-2-left-3","building":3,"floor":2,"zone":"left","label":"3201 ห้องอุ่นใจ"},{"id":"3-2-right-0","building":3,"floor":2,"zone":"right","label":"3211 ห้องปฏิบัติการคอมพิวเตอร์ 3"},{"id":"3-2-right-1","building":3,"floor":2,"zone":"right","label":"3212 ห้องเก็บของวิชาการ"},{"id":"3-2-right-2","building":3,"floor":2,"zone":"right","label":"3213 ศูนย์ผลิตเอกสาร"},{"id":"3-2-right-3","building":3,"floor":2,"zone":"right","label":"3210 สำเนาเอกสาร"}];
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Box,
+  Building2,
+  ChevronRight,
+  Compass,
+  DoorOpen,
+  Expand,
+  FileText,
+  Flag,
+  Footprints,
+  Goal,
+  Layers,
+  LocateFixed,
+  MapPin,
+  Minus,
+  Plus,
+  Tags,
+  RotateCcw,
+  RotateCw,
+  Search,
+  Shrink,
+  Store,
+  Volleyball,
+  X,
+} from "lucide-react";
+import {
+  floorInfo,
+  levels,
+  matchesRoom,
+  numbers,
+  places,
+  rooms,
+  type Room,
+  type View,
+} from "./campus";
+import type { SceneController } from "./campus-scene";
 
-const levels = [7,7,2];
-function normalize(value: string) { return value.toLowerCase().replace(/\s+/g,"").trim(); }
-type Room = (typeof referenceRooms)[number];
-type Point = [number,number,number];
-type Face = {pts:Point[],fill:string,stroke:string,action?:()=>void,key:string};
-export function ReferenceSchoolMap() {
-  const [query,Q]=useState("");
-  const [showModel,M]=useState(false);
-  const [building,B]=useState(0);
-  const [floor,F]=useState(1);
-  const [selected,S]=useState("");
-  const [angle,A]=useState(-0.36);
-  const [zoom,Z]=useState(1);
-  const drag=useRef<{x:number,a:number,moved:boolean}|null>(null);
-  const matches=normalize(query)?referenceRooms.filter(r=>normalize(r.label).includes(normalize(query))):[];
-  const chosen=referenceRooms.find(r=>r.id===selected);
-  const rooms=referenceRooms.filter(r=>r.building===building&&r.floor===floor);
-  const open=(b:number,f=1)=>{B(b);F(f);Z(1);};
-  const pick=(r:Room)=>{B(r.building);F(r.floor);S(r.id);Z(1);};
-  const search=(v:string)=>{Q(v);const q=normalize(v);const list=q?referenceRooms.filter(r=>normalize(r.label).includes(q)):[];if(list.length){const hit=list.find(r=>normalize(r.label.split(" ")[0])===q)||list[0];pick(hit);}else S("");};
-  const faces:Face[]=[];
-  const labels:{p:Point,text:string,sub?:string,color?:string,action?:()=>void,key:string}[]=[];
-  const box=(key:string,x:number,z:number,y:number,w:number,d:number,height:number,top:string,front:string,side:string,stroke="#94a3b8",action?:()=>void)=>{
-    const v:Point[]=[[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d],[x,y+height,z],[x+w,y+height,z],[x+w,y+height,z+d],[x,y+height,z+d]];
-    [[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]].forEach((ids,i)=>faces.push({pts:ids.map(j=>v[j]),fill:i===0?top:i%2?front:side,stroke,action,key:key+"-"+i}));
-  };
-  const tag=(key:string,x:number,y:number,z:number,text:string,sub?:string,color?:string,action?:()=>void)=>labels.push({p:[x,y,z],text,sub,color,action,key});
-  // Exterior massing inspired by supplied street and aerial photos; no surveyed interior geometry.
-  const cream="#f3ead7",wall="#d6c7ac",red="#ae494c",darkRed="#803638",glass="#546b76";
-  const block=(key:string,x:number,z:number,w:number,d:number,n:number,activeFloor:number,action?:()=>void)=>{
-    for(let i=0;i<n;i++){
-      const y=i*22,active=activeFloor===i+1;
-      box(key+"mass"+i,x,z,y,w,d,20,cream,active?"#dfb45d":wall,active?"#e5c478":"#e9dcc4","#b5a58f",action);
-      box(key+"rail"+i,x-1,z-1,y+2,w+2,d+2,3,active?"#ffd66e":red,active?"#d79e2c":darkRed,active?"#d79e2c":red,"none",action);
-      // Window bands and cream pillars suggest the repeated open balconies in the reference.
-      const cols=Math.max(2,Math.floor(w/25));
-      for(let j=0;j<cols;j++){
-        const ww=(w-8)/cols,xx=x+4+j*ww;
-        box(key+"win"+i+"-"+j,xx,z+d+.6,y+7,ww-5,0.9,10,glass,active?"#9c7436":"#46545b",glass,"none",action);
-        box(key+"pill"+i+"-"+j,xx-1,z+d+1.1,y+5,2.5,1,15,cream,cream,wall,"none",action);
-      }
-      const sideCols=Math.max(1,Math.floor(d/27));
-      for(let j=0;j<sideCols;j++)box(key+"sidewin"+i+"-"+j,x+w+.7,z+4+j*(d-8)/sideCols,y+7,1,(d-8)/sideCols-5,10,glass,glass,active?"#9c7436":"#52646d","none",action);
+const icons = [
+  Compass,
+  Building2,
+  Building2,
+  Building2,
+  Goal,
+  Volleyball,
+  DoorOpen,
+  Store,
+  Flag,
+  Volleyball,
+  Flag,
+  Building2,
+];
+const home = { place: 0, floor: 0 };
+function PlanLevel({
+  room,
+  place,
+  floor,
+  choose,
+}: {
+  room?: Room;
+  place: number;
+  floor: number;
+  choose: (r: Room) => void;
+}) {
+  const [x, y, w, h] = floorInfo(place, floor).crop;
+  const selected = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = selected.current,
+      frame = box.current;
+    if (frame) {
+      frame.scrollLeft = el
+        ? el.offsetLeft + el.offsetWidth / 2 - frame.clientWidth / 2
+        : 0;
+      frame.scrollTop = el
+        ? el.offsetTop + el.offsetHeight / 2 - frame.clientHeight / 2
+        : 0;
     }
-    box(key+"roof",x-2,z-2,n*22,w+4,d+4,5,red,darkRed,red,"#8e3d40",action);
-  };
-  if(showModel){
-    if(!building){
-      box("ground",-430,-132,-10,860,264,10,"#d6dfcf","#a6b39f","#bac7b1","#aebba8");
-      box("walk",-425,-92,0,850,185,1,"#dedbd2","#c5c2b9","#c5c2b9","none");
-      const b1=()=>open(1),b2=()=>open(2),b3=()=>open(3);
-      block("b1main",32,-92,245,38,7,0,b1);
-      block("b1west",32,-54,42,123,7,0,b1);
-      block("b1east",235,-54,42,123,7,0,b1);
-      box("court",78,-49,1,153,105,1,"#7c9ca9","#668693","#668693","none");
-      box("tower",145,-96,0,20,47,169,"#f1eadc","#e0d9ca","#eee7d6","#b8b0a4",b1);
-      box("tower-base",140,-99,0,30,52,28,red,darkRed,red,"none",b1);
-      block("b2",-115,-89,117,94,7,0,b2);
-      block("b3",294,-87,103,52,2,0,b3);
-      box("hall",-242,-91,0,104,96,43,"#ede3d0","#d8cbb8","#ded1bd","#b9ad9d");
-      box("hallroof",-245,-94,43,110,102,7,red,darkRed,red,"none");
-      box("field",-414,-89,0,153,166,2,"#82a777","#63895e","#63895e","#6c9167");
-      const mark="#e8efda";
-      box("field-line1",-407,-82,2,139,1.5,.4,mark,mark,mark,"none");
-      box("field-line2",-407,68,2,139,1.5,.4,mark,mark,mark,"none");
-      box("field-line3",-407,-82,2,1.5,151,.4,mark,mark,mark,"none");
-      box("field-line4",-269,-82,2,1.5,151,.4,mark,mark,mark,"none");
-      box("field-mid",-338,-82,2,1.5,151,.4,mark,mark,mark,"none");
-      for(let i=0;i<11;i++){const x=-410+i*78;box("trunk"+i,x,104,1,4,4,12,"#9d8568","#8c755d","#8c755d","none");box("leaf"+i,x-6,98,12,16,16,16,"#7ea77a","#5d895a","#6f9968","none");}
-      tag("b1",157,196,-69,"อาคาร 1","7 ชั้น","#824046",b1);
-      tag("b2",-57,181,-46,"อาคาร 2","7 ชั้น","#824046",b2);
-      tag("b3",344,63,-60,"อาคาร 3","2 ชั้นตามผัง","#824046",b3);
-      tag("hall",-190,65,-43,"อาคารกีฬา",undefined,"#6b5050");
-      tag("field",-338,16,-7,"สนามฟุตบอล",undefined,"#365e41");
-    }else{
-      const action=()=>{};
-      const n=levels[building-1];
-      box("detailbase",-260,-125,-5,520,250,5,"#d6dfd2","#bdc9b8","#bdc9b8","none");
-      if(building===1){
-        block("detail-main",-210,-94,420,65,n,floor,action);
-        block("detail-left",-210,-29,74,135,n,floor,action);
-        block("detail-right",136,-29,74,135,n,floor,action);
-        box("detailcourt",-130,-24,0,260,123,2,"#88a7b3","#748d98","#748d98","none");
-        box("detailtower",-13,-99,0,26,76,169,"#f1eadc","#e0d9ca","#eee7d6","#b8b0a4");
-      }else block("detail",-205,-80,410,160,n,floor,action);
-      tag("level",0,n*22+25,-62,"อาคาร "+building+" · ชั้น "+floor,"แถบสีทอง = ชั้นที่เลือก","#955b0e");
-    }
-  }
-  const ca=Math.cos(angle),sa=Math.sin(angle);
-  const scale=(building?1.23:.90)*zoom;
-  const centerY=building?365:365;
-  const project=(p:Point)=>[(p[0]*ca-p[2]*sa)*scale+480,(p[0]*sa+p[2]*ca)*.44*scale-p[1]*scale+centerY];
-  const depth=(p:Point)=>p[0]*sa+p[2]*ca+p[1]*.40;
-  faces.sort((a,b)=>a.pts.reduce((s,p)=>s+depth(p),0)/a.pts.length-b.pts.reduce((s,p)=>s+depth(p),0)/b.pts.length);
-  const clickable=(action?:()=>void)=>({onClick:()=>{if(!drag.current?.moved)action?.();},style:{cursor:action?"pointer":"default"}});
-  const svg=h("svg",{viewBox:"0 0 960 570",role:"img","aria-label":"โมเดลสามมิติเชิงสัญลักษณ์ของโรงเรียน",style:{width:"100%",display:"block",touchAction:"pan-y",minHeight:230},onPointerDown:(e:any)=>{drag.current={x:e.clientX,a:angle,moved:false};},onPointerMove:(e:any)=>{const d=drag.current;if(d&&e.buttons&&Math.abs(e.clientX-d.x)>5){d.moved=true;A(d.a+(e.clientX-d.x)*.007);}},onPointerUp:()=>{if(drag.current&&!drag.current.moved)drag.current=null;},onPointerCancel:()=>{drag.current=null;}},
-    h("defs",null,h("linearGradient",{id:"ntunCampusSky",x1:"0",x2:"0",y1:"0",y2:"1"},h("stop",{offset:"0%",stopColor:"#deebf7"}),h("stop",{offset:"100%",stopColor:"#f7f9fc"}))),
-    h("rect",{width:960,height:570,fill:"url(#ntunCampusSky)"}),
-    h("ellipse",{cx:480,cy:480,rx:310,ry:35,fill:"#64748b",opacity:.09}),
-    ...faces.map(f=>h("polygon",{key:f.key,points:f.pts.map(p=>project(p).map(x=>x.toFixed(1)).join(",")).join(" "),fill:f.fill,stroke:f.stroke,strokeWidth:.65,strokeLinejoin:"round",...clickable(f.action)})),
-    ...labels.map(l=>{const [x,y]=project(l.p);const w=Math.min(230,Math.max(42,l.text.length*9+18));return h("g",{key:l.key,...clickable(l.action)},h("rect",{x:x-w/2,y:y-16,width:w,height:l.sub?36:25,rx:7,fill:"#fff",stroke:l.color||"#94a3b8",strokeWidth:1.1}),h("text",{x,y:y+1,textAnchor:"middle",fontSize:l.sub?15:13,fontWeight:700,fill:l.color||"#17324d",pointerEvents:"none"},l.text),l.sub?h("text",{x,y:y+14,textAnchor:"middle",fontSize:10,fill:"#53677b",pointerEvents:"none"},l.sub):null);})
+  }, [room, floor, place]);
+  return (
+    <div className="cm-scroll" ref={box}>
+      <div
+        style={{ aspectRatio: w + "/" + h, minWidth: w * 0.96 }}
+        className="cm-plan"
+      >
+        <img
+          alt={"ผังอาคาร " + place + " ชั้น " + floor}
+          src={"/floor-" + place + floor + ".png"}
+        />
+        {rooms
+          .filter((r) => r.building === place && r.floor === floor)
+          .map((r) => (
+            <button
+              key={r.id}
+              ref={room === r ? selected : null}
+              aria-label={r.title}
+              title={r.title}
+              aria-pressed={r === room}
+              style={{
+                left: ((r.x - x) / w) * 100 + "%",
+                top: ((r.y - y) / h) * 100 + "%",
+                width: (r.w / w) * 100 + "%",
+                height: (r.h / h) * 100 + "%",
+              }}
+              onClick={() => choose(r)}
+            />
+          ))}
+      </div>
+    </div>
   );
-  const button=(label:string,fn:()=>void,active=false)=>h("button",{type:"button",className:active?"active":"",onClick:fn,key:label,"aria-pressed":active},label);
-  return h("section",{className:"panel",style:{display:"grid",gap:16}},
-    h("div",null,h("small",{style:{letterSpacing:"0.12em",color:"#2563eb",fontWeight:700}},"SCNTUN · ROOM FINDER"),h("h2",{style:{margin:"6px 0"}},"ค้นหาห้องเรียนและสถานที่"),h("p",null,"ระบุหมายเลขหรือชื่อห้อง เพื่อดูอาคารและชั้นที่ต้องการ")),
-    h("label",null,"ค้นหาห้อง",h("input",{type:"search",value:query,placeholder:"เช่น 1717 หรือ ห้องสมุด",onChange:(e:any)=>search(e.target.value)})),
-    chosen?h("div",{className:"panel",role:"status",style:{border:"2px solid #2563eb",display:"grid",gap:10}},h("small",null,"ผลการค้นหา · ข้อมูลอ้างอิง 2565"),h("h2",{style:{margin:0}},chosen.label),h("div",{style:{display:"flex",flexWrap:"wrap",gap:12}},h("strong",null,"อาคาร "+chosen.building),h("strong",null,"ชั้น "+chosen.floor)),h("button",{type:"button",className:"btn",onClick:()=>{B(chosen.building);F(chosen.floor);Z(1);M(true);}},"ดูอาคารและชั้นบนโมเดล 3D")):null,
-    normalize(query)?h("div",{className:"tabs",style:{flexWrap:"wrap",maxHeight:160,overflowY:"auto"}},...(matches.length?matches.map(r=>button(r.label+" · อาคาร "+r.building+" ชั้น "+r.floor,()=>pick(r),r.id===selected)):[h("span",{key:"none"},"ไม่พบห้องในข้อมูลอ้างอิง")])):null,
-    h("div",{style:{border:"1px solid #b8c8da",borderRadius:16,padding:14,display:"grid",gap:10}},h("h3",{style:{margin:0}},"โมเดลโรงเรียน 3D"),h("p",{style:{margin:0}},"ตัวช่วยดูภาพรวมอาคารจากภาพอ้างอิง เปิดเฉพาะเมื่อต้องการ"),h("button",{type:"button",className:"btn",onClick:()=>M(v=>!v),"aria-expanded":showModel},showModel?"ซ่อนโมเดล":"เปิดโมเดล 3D"),
-      showModel?h("div",{style:{display:"grid",gap:10}},
-        h("div",{className:"tabs",style:{flexWrap:"wrap"}},button("ภาพรวม",()=>open(0),!building),...[1,2,3].map(b=>button("อาคาร "+b,()=>open(b),building===b))),
-        building?h("div",{className:"tabs",style:{flexWrap:"wrap"}},...Array.from({length:levels[building-1]},(_,i)=>button("ชั้น "+(i+1),()=>F(i+1),floor===i+1))):null,
-        h("div",{style:{border:"1px solid #b8c8da",borderRadius:14,overflow:"hidden",background:"#e5eef7"}},svg,h("div",{className:"tabs",style:{padding:10,justifyContent:"center",flexWrap:"wrap"}},button("หมุนซ้าย",()=>A(a=>a-.30)),button("หมุนขวา",()=>A(a=>a+.30)),button("−",()=>Z(v=>Math.max(.65,v-.15))),button("+",()=>Z(v=>Math.min(1.5,v+.15))),button("คืนมุมมอง",()=>{A(-.36);Z(1);}),building?button("กลับภาพรวม",()=>open(0)):null)),
-        h("small",null,"รูปทรงภายนอกและสีอิงภาพที่ได้รับ เป็นแบบจำลองโดยประมาณ ไม่ใช่แบบสำรวจจริง และไม่แสดงตำแหน่งภายในห้องแบบละเอียด")
-      ):null),
-    h("small",null,"ข้อมูลหมายเลขห้องอ้างอิงผังอาคารเรียน 31 ต.ค. 2565 ชื่อห้องและการใช้งานอาจเปลี่ยนแปลง โปรดตรวจสอบกับโรงเรียน")
+}
+export function ReferenceSchoolMap() {
+  const [view, setView] = useState<View>(home),
+    [q, setQ] = useState(""),
+    [open, show] = useState(false),
+    [full, expand] = useState(false),
+    [plan, flat] = useState(false),
+    [status, load] = useState("loading"),
+    [index, setIndex] = useState(0);
+  const [tags, showTags] = useState(true);
+  const [street, eye] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    labels = useRef<HTMLDivElement>(null),
+    scene = useRef<SceneController | null>(null),
+    search = useRef<HTMLInputElement>(null),
+    results = useRef<HTMLDivElement>(null);
+  const { place, floor, room } = view,
+    b = levels[place] ? place : 1;
+  const noGL = status === "failed",
+    paper = plan || (noGL && !!floor);
+  const currentFloor = rooms.filter(
+    (r) => r.building === place && r.floor === floor,
+  );
+  const query = numbers(q.trim()),
+    choices = rooms
+      .filter((r) => matchesRoom(r, query))
+      .sort((a, b) => Number(b.code === query) - Number(a.code === query));
+  const landmarks = places
+    .map((p, i) => ({ i, title: p.title }))
+    .filter(
+      (p) =>
+        p.i &&
+        (p.title.includes(query) ||
+          (p.i === 7 && /^(7([- ]?eleven)?|7\/11|เซเว|seven)$/i.test(query)) ||
+          (p.i === 6 && /ทางเข้า|หน้าโรงเรียน/.test(query))),
+    );
+  const hits = [
+    ...landmarks.map((p) => ({
+      label: p.title,
+      sub: p.i <= 3 ? levels[p.i] + " ชั้น" : "จุดสังเกต",
+      place: p.i,
+      room: undefined as Room | undefined,
+    })),
+    ...choices.map((r) => ({
+      label: r.title,
+      sub: r.where,
+      place: r.building,
+      room: r,
+    })),
+  ];
+  function change(next: View, keep = false) {
+    setView(next);
+    eye(false);
+    if (!next.floor) flat(false);
+    if (!keep) {
+      show(false);
+      setQ(next.room?.code || next.room?.name || "");
+      search.current?.blur();
+    }
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname +
+        location.search +
+        (next.room ? "#room-" + next.room.id : ""),
+    );
+  }
+  function pick(r: Room, keep = false) {
+    change({ place: r.building, floor: r.floor, room: r }, keep);
+  }
+  function visit(n: number, r?: Room) {
+    if (r) return pick(r);
+    change({ place: n, floor: n > 0 && n <= 3 && paper ? 1 : 0 });
+  }
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = strip.current;
+    if (row) {
+      const item = row.children[place] as HTMLElement;
+      if (
+        item.offsetLeft + item.offsetWidth > row.scrollLeft + row.clientWidth ||
+        item.offsetLeft < row.scrollLeft
+      )
+        row.scrollLeft =
+          item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+    }
+  }, [place]);
+  const latest = useRef(view);
+  latest.current = view;
+  useEffect(() => {
+    function restore() {
+      const key = location.hash.replace(/^#room-/, "");
+      const r =
+        rooms.find((a) => a.id === key) ||
+        rooms.find((a) => a.code && a.code === key && key !== "2502");
+      if (r) {
+        setView({ place: r.building, floor: r.floor, room: r });
+        setQ(r.code || r.name);
+      }
+    }
+    restore();
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
+  useEffect(() => {
+    let gone = false;
+    const failed = () => {
+      if (!gone) load("failed");
+    };
+    import("./campus-scene")
+      .then(({ createCampus }) => {
+        if (gone || !canvas.current || !labels.current) return;
+        scene.current = createCampus(
+          canvas.current,
+          labels.current,
+          visit,
+          failed,
+        );
+        scene.current.select(latest.current, true);
+        load("ready");
+      })
+      .catch(failed);
+    return () => {
+      gone = true;
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (paper) return;
+    scene.current?.select(view);
+    if (street) scene.current?.go("street");
+  }, [view, street, paper]);
+  useEffect(() => {
+    if (!full) return;
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") expand(false);
+    }
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [full]);
+  useEffect(() => {
+    if (open)
+      results.current?.children[index]?.scrollIntoView({ block: "nearest" });
+  }, [index, open]);
+  function useHit(i: number) {
+    const hit = hits[i];
+    if (hit) visit(hit.place, hit.room);
+  }
+  function togglePlan() {
+    if (!paper && !floor) change({ place: b, floor: 1 });
+    flat(!paper);
+  }
+  function atGate() {
+    if (street) {
+      visit(0);
+      return;
+    }
+    change({ place: 6, floor: 0 });
+    eye(true);
+  }
+  return (
+    <section
+      className={"cm" + (full ? " cm-full" : "")}
+      aria-label="แผนที่โรงเรียน"
+    >
+      <div className="cm-head">
+        <div className="cm-intro">
+          <a href="/policies">
+            บริการนักเรียน <ChevronRight size={14} /> แผนที่โรงเรียน
+          </a>
+          <h1>โรงเรียนในฝัน</h1>
+        </div>
+        <div
+          className="cm-search"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) show(false);
+          }}
+        >
+          <Search size={21} />
+          <input
+            ref={search}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="cm-results"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              open && hits[index] ? "hit-" + index : undefined
+            }
+            aria-label="ค้นหาห้อง"
+            placeholder="เลขห้อง ชื่อห้อง หรือชั้นเรียน เช่น ม.4/7"
+            value={q}
+            enterKeyHint="search"
+            onFocus={(e) => {
+              e.target.select();
+              setIndex(0);
+              show(true);
+            }}
+            onChange={(e) => {
+              const value = e.target.value;
+              setQ(value);
+              setIndex(0);
+              const exact = rooms.filter(
+                (r) =>
+                  r.code &&
+                  r.code === numbers(value.trim()).replace(/^ห้อง\s*/, ""),
+              );
+              if (exact.length === 1) {
+                pick(exact[0], true);
+                show(false);
+              } else {
+                show(true);
+                if (room) change(home, true);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Escape") {
+                show(false);
+                e.stopPropagation();
+              }
+              if (e.key === "Enter") {
+                e.preventDefault();
+                useHit(index);
+              }
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                show(true);
+                setIndex(
+                  Math.max(
+                    0,
+                    Math.min(
+                      hits.length - 1,
+                      index + (e.key === "ArrowDown" ? 1 : -1),
+                    ),
+                  ),
+                );
+              }
+            }}
+          />
+          {q && (
+            <button aria-label="ล้างการค้นหา" onClick={() => visit(0)}>
+              <X size={18} />
+            </button>
+          )}
+          {open && (
+            <div
+              ref={results}
+              id="cm-results"
+              role="listbox"
+              className="cm-hits"
+            >
+              {hits.map((hit, i) => (
+                <button
+                  role="option"
+                  key={i}
+                  id={"hit-" + i}
+                  aria-selected={index === i}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => useHit(i)}
+                >
+                  <span>{hit.label}</span>
+                  <small>{hit.sub}</small>
+                </button>
+              ))}
+              {!hits.length && (
+                <p>ไม่พบห้อง ลองใช้เลข 4 หลัก หรือพิมพ์ชื่อสั้น ๆ เช่น คอม</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="cm-atlas">
+        <div className="cm-places" ref={strip}>
+          {places.map((p, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={i}
+                aria-pressed={place === i}
+                onClick={() => visit(i)}
+              >
+                <Icon size={16} />
+                {p.title}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className={"cm-stage" + (street ? " cm-eye" : "")}
+          data-mode={paper ? "paper" : status}
+        >
+          <canvas
+            style={paper ? { display: "none" } : undefined}
+            ref={canvas}
+            aria-label="โมเดลสามมิติของโรงเรียน ลากเพื่อหมุน จีบเพื่อซูม"
+          />
+          <div
+            ref={labels}
+            className="cm-labels"
+            style={tags ? undefined : { display: "none" }}
+          >
+            {places.map((p, i) => {
+              const Icon = icons[i];
+              return (
+                i > 0 && (
+                  <button key={i} data-place={i} onClick={() => visit(i)}>
+                    <Icon size={15} />
+                    {p.title}
+                  </button>
+                )
+              );
+            })}
+          </div>
+          {paper ? (
+            <PlanLevel {...view} choose={pick} />
+          ) : (
+            status !== "ready" && (
+              <div className="cm-poster">
+                <picture>
+                  <source
+                    media="(max-width:740px) and (orientation:portrait)"
+                    srcSet="/campus-tall.jpg"
+                  />
+                  <img src="/campus-wide.jpg" alt="ภาพรวมโรงเรียนจากโมเดล 3D" />
+                </picture>
+                <span>
+                  {noGL
+                    ? "โหมดภาพนิ่ง · เลือกอาคารและชั้นเพื่อดูผังห้อง"
+                    : "กำลังเปิดแผนที่ 3D…"}
+                </span>
+              </div>
+            )
+          )}
+          <div className="cm-switch">
+            {!noGL && (
+              <button
+                aria-pressed={!paper}
+                onClick={() => {
+                  if (paper) flat(false);
+                  else {
+                    eye(false);
+                    scene.current?.go("reset");
+                  }
+                }}
+              >
+                <Box size={17} />
+                3D
+              </button>
+            )}
+            <button
+              aria-pressed={paper}
+              disabled={paper && noGL}
+              onClick={togglePlan}
+            >
+              <Layers size={17} />
+              ผังชั้น
+            </button>
+          </div>
+          <button
+            className="cm-expand"
+            title={full ? "ออกจากเต็มจอ" : "เต็มจอ"}
+            aria-label={full ? "ออกจากเต็มจอ" : "เต็มจอ"}
+            onClick={() => expand(!full)}
+          >
+            {full ? <Shrink /> : <Expand />}
+          </button>
+          {!paper && !noGL && (
+            <>
+              <div className="cm-tools">
+                {(
+                  [
+                    ["in", "ซูมเข้า", Plus],
+                    ["out", "ซูมออก", Minus],
+                    ["left", "หมุนซ้าย", RotateCcw],
+                    ["right", "หมุนขวา", RotateCw],
+                    ["top", "มองจากด้านบน", Compass],
+                    ["reset", "จัดมุมกล้องใหม่", LocateFixed],
+                  ] as const
+                ).map(([id, title, Icon]) => (
+                  <button
+                    key={id}
+                    title={title}
+                    aria-label={title}
+                    onClick={() => {
+                      if (id === "reset" || id === "top") eye(false);
+                      scene.current?.go(id);
+                    }}
+                  >
+                    <Icon size={18} />
+                  </button>
+                ))}
+              </div>
+              {!floor && !street && (
+                <button
+                  className="cm-tags"
+                  aria-label="ป้ายสถานที่"
+                  title="ป้ายสถานที่"
+                  aria-pressed={tags}
+                  onClick={() => showTags(!tags)}
+                >
+                  <Tags size={18} />
+                </button>
+              )}
+              <button className="cm-walk" onClick={atGate}>
+                <Footprints size={17} />
+                {street ? "กลับมุมสูง" : "มุมหน้าประตู"}
+              </button>
+            </>
+          )}
+          {levels[place] > 0 && (
+            <div className="cm-levels" aria-label="เลือกชั้น">
+              {!paper && (
+                <button
+                  aria-pressed={!floor}
+                  onClick={() => change({ place, floor: 0 })}
+                >
+                  รวม
+                </button>
+              )}
+              {Array.from({ length: levels[place] }, (_, i) => (
+                <button
+                  key={i}
+                  aria-label={"ชั้น " + (i + 1)}
+                  aria-pressed={floor === i + 1}
+                  onClick={() => change({ place, floor: i + 1 })}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="cm-info" role="status">
+          <MapPin size={22} />
+          <div>
+            <strong>
+              {room ? room.title : places[place].title}
+              {floor && !room ? " · ชั้น " + floor : ""}
+            </strong>
+            <span>
+              {room
+                ? room.where +
+                  (room.code === "2502" ? " · ผังระบุเลขนี้ทั้งชั้น 5 และ 6" : "")
+                : place === 7
+                  ? "ตำแหน่งโดยประมาณ อิงจากภาพทางเข้า"
+                  : floor
+                    ? "แตะห้องในผังหรือเลือกจากรายการด้านล่าง"
+                    : levels[place]
+                      ? [
+                          "",
+                          "ตรงข้ามประตู รอบลานหน้าเสาธง",
+                          "ฝั่งซ้ายของอาคาร 1 เมื่อมองจากประตู",
+                          "ฝั่งขวาของอาคาร 1 เมื่อมองจากประตู",
+                        ][place] + " · เลือกชั้นเพื่อดูห้อง"
+                      : noGL
+                        ? "เลือกอาคารเพื่อดูผังชั้น"
+                        : paper
+                          ? "เลือกห้องบนผัง"
+                          : "ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม"}
+            </span>
+          </div>
+          {room && !noGL && (
+            <button onClick={togglePlan}>
+              {paper ? "ดูใน 3D" : "ดูผังชั้น"}
+              <ChevronRight size={15} />
+            </button>
+          )}
+          {place > 0 && (
+            <button onClick={() => visit(0)} aria-label="กลับไปดูทั้งโรงเรียน">
+              <X size={18} />
+            </button>
+          )}
+        </div>
+      </div>
+      {floor > 0 && !full && (
+        <div className="cm-directory">
+          <h2>
+            อาคาร {place} ชั้น {floor}
+          </h2>
+          <div>
+            {currentFloor.map((r) => (
+              <button
+                key={r.id}
+                aria-pressed={r === room}
+                onClick={() => {
+                  pick(r);
+                  canvas.current?.parentElement?.scrollIntoView({
+                    block: "center",
+                  });
+                }}
+              >
+                {r.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {!full && (
+        <div className="cm-source">
+          <span>
+            ผังภาคเรียนที่ 2/2565 · หมายเลขและการใช้ห้องอาจเปลี่ยนไป
+            โมเดลแสดงตำแหน่งโดยประมาณ
+          </span>
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href={
+              "/ntun-2565.pdf#page=" +
+              (place === 2 ? 8 : place === 3 ? 9 : floor || 1)
+            }
+          >
+            <FileText size={16} /> ผังต้นฉบับ PDF <ArrowUpRight size={15} />
+          </a>
+        </div>
+      )}
+    </section>
   );
 }

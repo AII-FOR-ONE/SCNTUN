@@ -28,6 +28,10 @@ fs.writeFileSync(
     .join("\n"),
 );
 for (const f of [
+  ...fs.readdirSync("public").filter((f) => /^floor-\d\d\.png$/.test(f)),
+  "campus-wide.jpg",
+  "campus-tall.jpg",
+  "ntun-2565.pdf",
   "school.png",
   "school-crest.png",
   "phra-kiao.jpg",
@@ -35,10 +39,14 @@ for (const f of [
   "pdf.worker.min.mjs",
 ])
   fs.copyFileSync("public/" + f, out + "static/" + f);
+for (const f of fs.readdirSync(out + "static"))
+  if (/^bundle-[A-Z0-9]+\.js$/.test(f)) fs.unlinkSync(out + "static/" + f);
 await build({
   ...opts,
-  entryPoints: [out + "browser.jsx"],
-  outfile: out + "static/app.js",
+  entryPoints: { app: out + "browser.jsx" },
+  outdir: out + "static",
+  splitting: true,
+  chunkNames: "bundle-[hash]",
   define: {
     "process.env.NODE_ENV": '"production"',
     "process.env.NEXT_PUBLIC_SUPABASE_URL": JSON.stringify(

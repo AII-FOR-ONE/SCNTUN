@@ -116,7 +116,8 @@ async function handle(req, env, ctx) {
       route.slice(1),
       req.headers.get("x-weather") !== "separate",
     );
-    if (route === "/admin" && props.role === "super_admin" && !ready) props.extra.sql = schema;
+    if (route === "/admin" && props.role === "super_admin" && !ready)
+      props.extra.sql = schema;
     return Response.json(props, { headers });
   }
   if (routes.includes(path) || path === "/auth/callback") {
@@ -136,11 +137,15 @@ async function handle(req, env, ctx) {
       "/app.css",
       "/app.js",
       "/school.png",
+      "/campus-wide.jpg",
+      "/campus-tall.jpg",
+      "/ntun-2565.pdf",
       "/pdf.min.mjs",
       "/pdf.worker.min.mjs",
       "/school-crest.png",
       "/phra-kiao.jpg",
     ].includes(path) ||
+    /^\/(?:bundle-[A-Z0-9]+\.js|floor-[1-3][1-7]\.png)$/.test(path) ||
     /^\/_next\/static\/media\/[\w.-]+\.woff2$/.test(path)
   ) {
     // Identical PDF.js, font and school assets can share an R2 release.

@@ -926,6 +926,8 @@ export function MapHub({ rows }: { rows: Row[] }) {
   if (!locations.length) return <ReferenceSchoolMap />;
   return (
     <>
+      <ReferenceSchoolMap />
+      <details><summary>ผังเพิ่มเติมจากสภานักเรียน</summary>
       {locations.length>0&&<div className="map-filters">
         <input
           placeholder="เลขห้อง ชื่อ หรือฝ่าย"
@@ -978,6 +980,7 @@ export function MapHub({ rows }: { rows: Row[] }) {
           </div>
         </>
       )}
+      </details>
     </>
   );
 }

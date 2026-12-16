@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ArrowUpRight, X } from "lucide-react";
+import { rooms, matchesRoom } from "./campus";
 import Link from "next/link";
 import { today, type Row } from "./model";
 import { dateText } from "./client";
@@ -80,6 +81,18 @@ export default function Finder({
         return words.every((word) => text.includes(word));
       })
     : shortcuts;
+  if (term.length >= 2) {
+    entries.unshift(
+      ...rooms
+        .filter((r) => matchesRoom(r, term))
+        .slice(0, 10)
+        .map((r) => [
+          "/policies/school-map#room-" + r.id,
+          r.title + " · " + r.where,
+          "ห้องเรียน",
+        ]),
+    );
+  }
   return (
     <>
       <button

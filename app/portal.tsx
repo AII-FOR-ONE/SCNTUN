@@ -530,7 +530,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             </div>
           ) : (
             <>
-              {route && !["feedback", "admin"].includes(route) && (
+              {route && current?.id !== "school-map" && !["feedback", "admin"].includes(route) && (
                 <div className="page-title">
                   {!current && (
                     <small className="section-kicker">
@@ -559,7 +559,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   <p>{current?.data.body || descriptions[route]}</p>
                 </div>
               )}
-              {current?.data.image && (
+              {current?.id !== "school-map" && current?.data.image && (
                 <img
                   className="policy-cover"
                   alt={heading}
