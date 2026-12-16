@@ -36,7 +36,13 @@ try {
     const res = await page.goto("/" + path, { waitUntil: "networkidle" });
     assert.equal(res.status(), 200);
     console.log(path, await page.locator("h1").innerText());
-    if (!path) await page.screenshot({ path: "/tmp/desktop.png" });
+    if (!path) {
+      await page.waitForFunction(() => {
+        const photo = document.querySelector(".hero img.campus-photo");
+        return photo?.complete && photo.naturalWidth > 0;
+      });
+      await page.screenshot({ path: "/tmp/desktop.png" });
+    }
     assert.equal(await page.locator('a[href^="/festival"]').count(), 0);
     if (path === "calendar") {
       const days = page.locator(".month button");

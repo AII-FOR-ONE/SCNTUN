@@ -50,6 +50,7 @@ if(process.argv.includes("--webkit")){
     }
     if(route==="/#hub"){
       await page.waitForFunction(()=>Math.abs(document.querySelector("#hub").getBoundingClientRect().y)<2);
+      assert.equal(await page.locator("#hub").evaluate(el=>getComputedStyle(el).scrollMarginTop),"0px");
       await page.locator("#hub .bulletin").waitFor();
       assert.ok(await page.locator(".bulletin-entry").count() <= 4);
       assert.equal(await page.locator("nav.bottom, .hero .atmosphere, a[href='/admin']").count(),0);

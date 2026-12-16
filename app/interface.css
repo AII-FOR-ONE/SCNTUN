@@ -1195,6 +1195,8 @@ html:has(dialog[open]) {
 
 /* News, calendar and contact */
 .page.home #hub {
+  /* The section padding already clears the header when WebKit focuses #hub. */
+  scroll-margin-top: 0;
   width: 100%;
   max-width: 1152px;
   padding: 128px 24px 96px;
