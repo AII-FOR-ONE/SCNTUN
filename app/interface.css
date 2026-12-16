@@ -967,15 +967,6 @@ html:has(dialog[open]) {
   gap: 9px;
   letter-spacing: 0.015em;
 }
-.page.home header .hero-seals {
-  gap: 5px;
-  margin: 0;
-}
-.page.home header .hero-seals > * {
-  width: 31px;
-  height: 31px;
-  padding: 1px;
-}
 .page.home header .nav .sign {
   border: 0;
   border-radius: 28px;
@@ -1356,13 +1347,6 @@ html:has(dialog[open]) {
     gap: 6px;
     font-size: 14px;
   }
-  .page.home header .hero-seals > * {
-    width: 24px;
-    height: 24px;
-  }
-  .page.home header .hero-seals {
-    gap: 3px;
-  }
   .page.home header .nav-end > :is(.find-trigger, .mode) {
     width: 32px;
   }
@@ -1383,10 +1367,6 @@ html:has(dialog[open]) {
 @media (max-width: 374px) {
   .page.home header .nav {
     padding-inline: 7px;
-  }
-  .page.home header .hero-seals > * {
-    width: 21px;
-    height: 21px;
   }
   .page.home header .nav .sign svg:not(.lucide) {
     display: none;

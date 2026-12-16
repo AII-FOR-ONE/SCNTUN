@@ -17,6 +17,7 @@ import { api, dateText } from "./client";
 
 import { Poll } from "./community";
 import { Calendar } from "./calendar";
+import { Insignia } from "./information";
 
 export function GoogleIcon() {
   return (
@@ -410,6 +411,7 @@ export function Hub({ site, news, events, camps, social, now, role }: Props) {
           />
         )}
         <div className="hero-copy">
+          <Insignia site={site} />
           <div className="hero-kicker">Student Council · NTUN</div>
           <h1>{site.headline?.trim() || "Your Voice.\nOur School."}</h1>
           <p>

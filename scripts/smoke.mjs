@@ -41,6 +41,10 @@ try {
         const photo = document.querySelector(".hero img.campus-photo");
         return photo?.complete && photo.naturalWidth > 0;
       });
+      assert.equal(await page.locator("header .brand .seal").count(), 1);
+      assert.equal(await page.locator("header .hero-seals").count(), 0);
+      assert.equal(await page.locator(".hero-copy .hero-seals > *").count(), 2);
+      await page.locator(".hero-seals + .hero-kicker").waitFor();
       await page.screenshot({ path: "/tmp/desktop.png" });
     }
     assert.equal(await page.locator('a[href^="/festival"]').count(), 0);

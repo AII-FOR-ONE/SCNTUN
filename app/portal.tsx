@@ -31,7 +31,7 @@ import { Row, Data, today, roles, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
-import { Weather, Social, Information, Insignia } from "./information";
+import { Weather, Social, Information } from "./information";
 import Admin from "./admin";
 import { useDiscovery } from "./discover";
 import { Community } from "./community";
@@ -418,19 +418,14 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
       <header className={scrolled ? "scrolled" : ""}>
         <div className="nav">
           <Link className="brand" href="/" aria-label="SCNTUN หน้าแรก">
+            {emblem}
             {route ? (
-              <>
-                {emblem}
-                <div>
-                  {site.title}
-                  <small>{site.name}</small>
-                </div>
-              </>
+              <div>
+                {site.title}
+                <small>{site.name}</small>
+              </div>
             ) : (
-              <>
-                <Insignia site={site} />
-                <b>{site.name}</b>
-              </>
+              <b>{site.name}</b>
             )}
           </Link>
           <div className="nav-end">
