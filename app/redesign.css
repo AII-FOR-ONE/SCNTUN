@@ -629,3 +629,26 @@ footer.wrap { margin-top: 34px !important; }
 @media (prefers-reduced-motion: reduce) {
   .hero, .hero-orbit, .intro > * { animation: none !important; }
 }
+
+/* One consistent transition for every App Router page. */
+.page-transition {
+  min-height: 100vh;
+  animation: scntun-page-enter 420ms cubic-bezier(.22,.72,.22,1) both;
+}
+
+@keyframes scntun-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition {
+    animation: none;
+  }
+}
