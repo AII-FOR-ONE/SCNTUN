@@ -124,9 +124,9 @@ async function handle(req, env, ctx) {
     return new Response(
       '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สภานักเรียน SCNTUN</title><link rel="stylesheet" href="/app.css?v=' +
         release +
-        '&amp;motion=clean-seals-v4"><script type="module" src="/app.js?v=' +
+        '&amp;motion=fade-up-v1"><script type="module" src="/app.js?v=' +
         release +
-        '&amp;motion=campus-3d-v2"></script></head><body style="font-family:Anuphan,sans-serif">' +
+        '&amp;motion=fade-up-v1"></script></head><body style="font-family:Anuphan,sans-serif">' +
         shell +
         "</body></html>",
       { headers: { ...headers, "content-type": "text/html;charset=utf-8" } },

@@ -1636,7 +1636,7 @@ html:has(dialog[open]) {
   padding: 4px 0;
 }
 
-/* SCNTUN: clean circular reveal; no fog, mask or blur. */
+/* SCNTUN: one lightweight entrance for every public page. Theme reveal is unchanged. */
 .page[data-motion]:not([data-motion="admin"]) > main#main,
 .page[data-motion]:not([data-motion="admin"]) > main#main .page-title,
 .page[data-motion="home"] > main#main .hero-copy {
@@ -1645,43 +1645,29 @@ html:has(dialog[open]) {
 .page[data-motion]:not([data-motion="admin"]) > .page-glass {
   display: none !important;
 }
-@keyframes scntun-clean-route {
-  from { clip-path: circle(0px at 0% 100%); }
-  to { clip-path: circle(142vmax at 0% 100%); }
+@keyframes scntun-page-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes scntun-clean-theme {
   from { clip-path: circle(0px at 100% 0%); }
   to { clip-path: circle(142vmax at 100% 0%); }
 }
-@keyframes scntun-fast-entrance {
-  from { opacity: .35; transform: translateY(7px); }
-  to { opacity: 1; transform: none; }
-}
 @media (prefers-reduced-motion: no-preference) {
-  html.changing-route::view-transition-group(root),
-  html.changing-sky::view-transition-group(root) {
-    animation-duration: 650ms;
+  .page[data-motion]:not([data-motion="admin"]) > main#main {
+    animation: scntun-page-fade-up 360ms cubic-bezier(.22,.61,.36,1) backwards !important;
   }
-  html.changing-route::view-transition-old(root),
+  html.changing-sky::view-transition-group(root) { animation-duration: 650ms; }
   html.changing-sky::view-transition-old(root),
-  html.changing-route::view-transition-new(root),
   html.changing-sky::view-transition-new(root) {
     mix-blend-mode: normal;
     animation: none;
   }
-  html.changing-route::view-transition-old(root),
   html.changing-sky::view-transition-old(root) { z-index: 1; }
-  html.changing-route::view-transition-new(root),
   html.changing-sky::view-transition-new(root) {
     z-index: 2;
     -webkit-mask-image: none;
     mask-image: none;
-    animation: scntun-clean-route 650ms cubic-bezier(.42,0,.25,1) both !important;
-  }
-  html.changing-sky::view-transition-new(root) {
-    animation-name: scntun-clean-theme !important;
-  }
-  html.route-reveal-fallback .page[data-motion]:not([data-motion="admin"]) > main#main {
-    animation: scntun-fast-entrance 240ms ease-out both !important;
+    animation: scntun-clean-theme 650ms cubic-bezier(.42,0,.25,1) both !important;
   }
 }
