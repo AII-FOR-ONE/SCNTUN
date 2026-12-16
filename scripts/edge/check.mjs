@@ -327,6 +327,11 @@ try {
   assert.equal(saved?.grade, "ม.4");
   const practice = JSON.parse(saved.practice);
   assert.equal(practice.length, 3);
+  // Let the admin refresh complete before changing the mock session's role.
+  await page
+    .locator(".editor-sheet .records")
+    .getByText(saved.title, { exact: true })
+    .waitFor();
   role = "student";
   await page.goto(host + "/policies/academic#sheets");
   await page.getByRole("button", { name: saved.title, exact: true }).click();
