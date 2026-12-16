@@ -33,6 +33,7 @@ import docs from "./docs.json";
 import { interests } from "./topics";
 import { themes } from "./seasons";
 import { BulkPins } from "./bulk-pins";
+import BulkSheets from "./bulk-sheets";
 import { practiceSet } from "./sheet-quiz";
 import { readSheets, sheetDetails } from "./sheet-import";
 import { Plan } from "./tools";
@@ -1315,6 +1316,7 @@ export default function Admin({
             </>
           )}
           {k === "pin" && <BulkPins rows={rows} />}
+          {k === "sheet" && <BulkSheets rows={rows} />}
           {fields[k] ? (
             <Editor key={k} k={k} rows={rows} year={years[0]} selectEditor={select} />
           ) : k === "analytics" ? (
