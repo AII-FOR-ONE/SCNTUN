@@ -1,4 +1,5 @@
 "use client";
+import PortfolioExplorer from "./portfolio-explorer";
 import { ReferenceSchoolMap } from "./reference-map";
 import { ArrowUpRight } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -77,7 +78,7 @@ function download(href: string, name: string) {
   a.download = name;
   a.click();
 }
-export function Browse({
+function LegacyBrowse({
   route,
   rows,
   years,
@@ -984,3 +985,5 @@ export function MapHub({ rows }: { rows: Row[] }) {
     </>
   );
 }
+
+export function Browse(props: Parameters<typeof LegacyBrowse>[0]) { return props.route === "policies/portfolio-camp" ? <PortfolioExplorer rows={props.rows}/> : <LegacyBrowse {...props}/>; }
