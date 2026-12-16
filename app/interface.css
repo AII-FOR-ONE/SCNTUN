@@ -1635,3 +1635,17 @@ html:has(dialog[open]) {
   text-underline-offset: 4px;
   padding: 4px 0;
 }
+
+/* Keep the existing entrance motion identical for the seven main menu destinations.
+   Subpage effects, the menu popover, layout, theme and interactive controls are unchanged. */
+@media (prefers-reduced-motion: no-preference) {
+  .page:is([data-motion="home"], [data-motion="announcements"], [data-motion="calendar"], [data-motion="directory"], [data-motion="feedback"], [data-motion="policies"], [data-motion="guide"]) > main {
+    animation: appear 0.27s ease-out;
+  }
+  .page:is([data-motion="home"], [data-motion="announcements"], [data-motion="calendar"], [data-motion="directory"], [data-motion="feedback"], [data-motion="policies"], [data-motion="guide"]) > .page-glass {
+    display: none;
+  }
+  .page:is([data-motion="home"], [data-motion="announcements"], [data-motion="calendar"], [data-motion="directory"], [data-motion="feedback"], [data-motion="policies"], [data-motion="guide"]) .page-title {
+    animation: none;
+  }
+}
