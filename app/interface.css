@@ -1636,28 +1636,28 @@ html:has(dialog[open]) {
   padding: 4px 0;
 }
 
-/* SCNTUN: one route entrance for the public portal, including student service subpages.
-   Only entrance effects are changed; the navigation popover and interactive motion stay intact. */
-@keyframes scntun-route-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* SCNTUN: reuse the theme's circular reveal for route changes only. */
+.page[data-motion]:not([data-motion="admin"]) > main#main,
+.page[data-motion]:not([data-motion="admin"]) > main#main .page-title,
+.page[data-motion="home"] > main#main .hero-copy {
+  animation: none !important;
 }
-
+.page[data-motion]:not([data-motion="admin"]) > .page-glass {
+  display: none !important;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .page[data-motion]:not([data-motion="admin"]) > main#main {
-    animation: scntun-route-fade-up 420ms cubic-bezier(.22, 1, .36, 1) backwards !important;
+  .changing-route::view-transition-group(root) { animation-duration: 760ms; }
+  .changing-route::view-transition-old(root),
+  .changing-route::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
   }
-  .page[data-motion]:not([data-motion="admin"]) > .page-glass {
-    display: none !important;
+  .changing-route::view-transition-old(root) { z-index: 1; }
+  .changing-route::view-transition-new(root) {
+    z-index: 2;
+    animation: reveal-sky 760ms ease-in-out both;
   }
-  .page[data-motion]:not([data-motion="admin"]) > main#main .page-title,
-  .page[data-motion="home"] > main#main .hero-copy {
-    animation: none !important;
+  .route-reveal-fallback .page[data-motion]:not([data-motion="admin"]) > main#main {
+    animation: reveal-sky 760ms ease-in-out both !important;
   }
 }

@@ -135,22 +135,63 @@ async function load(force = false) {
   }
 }
 
+let routeMotion, routeRequest = 0, routeFallbackTimer;
 function navigate(y) {
-  // WebKit dispatches popstate after moving to the fragment in this document.
-  // Preserve an explicit history position, otherwise anchor to the news hub.
-  if (
-    y == null &&
-    path() === "/" &&
-    location.hash === "#hub" &&
-    current?.route === ""
-  ) {
+  // Preserve existing same-document news anchor behavior.
+  if (y == null && path() === "/" && location.hash === "#hub" && current?.route === "") {
     document.getElementById("hub")?.scrollIntoView({ behavior: "instant" });
     return;
   }
-  view++;
-  current = undefined;
-  void load();
-  window.scrollTo({ top: y ?? 0, behavior: "instant" });
+  const token = ++routeRequest;
+  const html = document.documentElement;
+  const target = path();
+  const animate = current && current.route !== target.slice(1) &&
+    current.route !== "admin" && target !== "/admin" &&
+    !html.classList.contains("changing-sky") &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  routeMotion?.skipTransition();
+  routeMotion = undefined;
+  clearTimeout(routeFallbackTimer);
+  html.classList.remove("changing-route", "route-reveal-fallback");
+  const commit = async () => {
+    if (token !== routeRequest) return;
+    view++;
+    current = undefined;
+    const loading = load();
+    if (!current) await loading;
+    if (token === routeRequest)
+      window.scrollTo({ top: y ?? 0, behavior: "instant" });
+  };
+  const fallback = () => {
+    if (animate) html.classList.add("route-reveal-fallback");
+    void commit().finally(() => {
+      if (token === routeRequest && animate)
+        routeFallbackTimer = setTimeout(() => {
+          if (token === routeRequest) html.classList.remove("route-reveal-fallback");
+        }, 760);
+    });
+  };
+  if (!animate || !document.startViewTransition) {
+    fallback();
+    return;
+  }
+  html.classList.add("changing-route");
+  try {
+    const transition = document.startViewTransition(commit);
+    routeMotion = transition;
+    transition.ready.catch(() => {});
+    transition.updateCallbackDone.catch(() => {});
+    const finish = () => {
+      if (routeMotion === transition) {
+        routeMotion = undefined;
+        html.classList.remove("changing-route");
+      }
+    };
+    transition.finished.then(finish, finish);
+  } catch {
+    html.classList.remove("changing-route");
+    fallback();
+  }
 }
 async function start() {
   if (path() === "/auth/callback") {
