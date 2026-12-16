@@ -644,6 +644,12 @@ iframe {
 .page { --motion: cubic-bezier(.2,.75,.25,1); }
 header { padding-top: 12px; }
 .nav { border: 1px solid var(--line); }
+.hero { animation: hero-enter .8s var(--motion) both; }
+.intro > * { animation: rise-in .7s var(--motion) both; }
+.intro > *:nth-child(2) { animation-delay: .08s; }
+.intro > *:nth-child(3) { animation-delay: .16s; }
+.intro > *:nth-child(4) { animation-delay: .22s; }
+.intro > *:nth-child(5) { animation-delay: .28s; }
 .panel, .notice, .shortcuts > a, .policies > a {
   transition: transform .28s var(--motion), box-shadow .28s var(--motion), border-color .28s ease;
 }
@@ -673,6 +679,8 @@ header { padding-top: 12px; }
 .page.motherday .hero, .page.halloween .hero, .page.christmas .hero {
   background-blend-mode: normal,screen,normal;
 }
+@keyframes rise-in { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes hero-enter { from { opacity:.65; background-position:center 52%; } to { opacity:1; background-position:center 45%; } }
 @media (max-width: 760px) {
   header { padding-top: 8px; }
   .nav { padding: 9px 13px; border-radius: 22px; }
