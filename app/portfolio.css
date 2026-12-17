@@ -437,3 +437,73 @@
     flex-basis: 100%;
   }
 }
+.pf-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 17px;
+  background: var(--soft);
+  margin: 18px 0;
+}
+.pf-kinds button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sub);
+  border-radius: 13px;
+  min-height: 52px;
+  font-weight: 650;
+  gap: 10px;
+  padding: 8px;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.pf-kinds button:hover,
+.pf-kinds button:focus-visible {
+  background: var(--card);
+  color: var(--accent);
+}
+.pf-kinds button[aria-pressed="true"] {
+  background: #1555bd;
+  color: #fff;
+  box-shadow: 0 3px 8px #10397421;
+}
+.pf-kinds small {
+  padding: 2px 7px;
+  background: var(--card);
+  color: var(--sub);
+  border-radius: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pf-kinds [aria-pressed="true"] small {
+  background: #ffffff30;
+  color: white;
+}
+@media (max-width: 580px) {
+  .pf-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pf-kinds {
+    gap: 3px;
+    padding: 4px;
+    margin: 12px 0;
+  }
+  .pf-kinds button {
+    flex-wrap: wrap;
+    column-gap: 5px;
+    row-gap: 4px;
+    padding: 9px 2px;
+    font-size: 14px;
+  }
+  .pf-kinds span {
+    width: 100%;
+    order: 1;
+  }
+  .pf-kinds small {
+    font-size: 12px;
+  }
+}

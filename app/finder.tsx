@@ -9,7 +9,9 @@ import { dateText } from "./client";
 const shortcuts = [
   ["/policies/academic", "คำนวณเกรด", "เกรด 4 คะแนน GPAX"],
   ["/policies/academic#sheets", "ชีทเรียนและแบบทดสอบ", "ข้อสอบ สอวน."],
-  ["/policies/portfolio-camp#camps", "ค่ายและการแข่งขัน", "สมัคร คอม คณิต วิทย์"],
+  ["/policies/portfolio-camp#camps", "หาค่าย", "สมัคร คอม คณิต วิทย์"],
+  ["/policies/portfolio-camp#activities", "หากิจกรรม", "เวิร์กชอป เปิดบ้าน จิตอาสา"],
+  ["/policies/portfolio-camp#contests", "หางานแข่ง", "การแข่งขัน ประกวด คอม คณิต วิทย์"],
   ["/policies/portfolio-camp", "คลังพอร์ต", "Portfolio พอร์ตรุ่นพี่ พอร์ตตัวอย่าง"],
   ["/policies/community", "ของหายและของที่พบ", "คอมมูนิตี้ แชท ทีม"],
   ["/policies/community#poll", "โพลนักเรียน", "แบบสอบถาม"],

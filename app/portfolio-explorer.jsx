@@ -5,6 +5,9 @@ import {
   Bookmark,
   BookOpen,
   ChevronRight,
+  CalendarDays,
+  Tent,
+  Trophy,
   Search,
   X,
 } from "lucide-react";
@@ -29,6 +32,22 @@ const tabs = {
   universities: "มหาวิทยาลัย",
   saved: "บันทึกไว้",
 };
+const categories = {
+  camps: { label: "หาค่าย", type: "ค่าย", icon: Tent },
+  activities: { label: "หากิจกรรม", type: "กิจกรรม", icon: CalendarDays },
+  contests: { label: "หางานแข่ง", type: "การแข่งขัน", icon: Trophy },
+};
+function categoryOf({ tag, title, topics }) {
+  // Explicit admin selections take precedence over keywords in the title.
+  if (tag === "ค่าย" || tag === "กิจกรรม" || tag === "การแข่งขัน") return tag;
+  if (
+    /แข่งขัน|งานแข่ง|ประกวด|contest|hackathon|competition/i.test(title) ||
+    /ประกวดแข่งขัน/.test(topics)
+  )
+    return "การแข่งขัน";
+  if (/ค่าย|\b(?:boot[ -]?)?camp\b|camp\s*#|แคมป์/i.test(title)) return "ค่าย";
+  return "กิจกรรม";
+}
 // Keep existing local bookmark IDs even for sources listed under both types.
 const catalog = [];
 const sourceIds = new Map();
@@ -37,7 +56,6 @@ sources.forEach(([category, name, url, desc], i) => {
   const existing = catalog.find((item) => item.url === url);
   sourceIds.set(id, existing?.id || id);
   if (existing) {
-    existing.type = "ค่ายและแข่งขัน";
     existing.desc += " · " + desc;
     return;
   }
@@ -65,7 +83,7 @@ function matchesActivity(item, filter, words) {
   const text = [
     item.name,
     item.type,
-    data.tag,
+    data.tag === "ค่ายและกิจกรรม" ? "" : data.tag,
     data.body,
     data.topics,
     data.source,
@@ -97,11 +115,7 @@ function opportunities(rows, external) {
     .map(({ id, data: d }) => ({
       id: "camp-" + id,
       tab: "camps",
-      type: /แข่งขัน|ประกวด|contest|hackathon|competition/i.test(
-        d.tag + " " + d.title,
-      )
-        ? "การแข่งขัน"
-        : "ค่ายและกิจกรรม",
+      type: categoryOf(d),
       name: d.title,
       desc: String(d.body || "").slice(0, 215),
       date: d.date,
@@ -359,7 +373,8 @@ export default function PortfolioExplorer({ rows }) {
     [saved, setSaved] = useState([]),
     [limit, more] = useState(16),
     [closed, showClosed] = useState(false);
-  const isEvent = tab === "camps";
+  const isEvent = Object.hasOwn(categories, tab);
+  const activeTab = isEvent ? "camps" : tab;
   const feed = useDiscovery(
     isEvent || (tab === "saved" && saved.some((id) => id.startsWith("camp-")))
       ? "policies/portfolio-camp"
@@ -371,20 +386,27 @@ export default function PortfolioExplorer({ rows }) {
     more(16);
     showClosed(false);
   }
-  function switchTab(t) {
-    setTab(t);
+  function switchTab(id) {
+    if (tab === id) return;
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname +
+        location.search +
+        (id === "portfolio" ? "" : "#" + id),
+    );
+    setTab(id);
     reset();
   }
   useEffect(() => {
     function restore() {
       const key = location.hash.slice(1);
-      switchTab(
-        key === "contests"
-          ? "camps"
-          : Object.hasOwn(tabs, key)
-            ? key
-            : "portfolio",
+      setTab(
+        Object.hasOwn(tabs, key) || Object.hasOwn(categories, key)
+          ? key
+          : "portfolio",
       );
+      reset();
     }
     restore();
     window.addEventListener("hashchange", restore);
@@ -406,17 +428,9 @@ export default function PortfolioExplorer({ rows }) {
       {Object.entries(tabs).map(([id, label]) => (
         <button
           key={id}
-          aria-pressed={tab === id}
+          aria-pressed={activeTab === id}
           onClick={() => {
-            if (tab === id) return;
-            history.replaceState(
-              history.state,
-              "",
-              location.pathname +
-                location.search +
-                (id === "portfolio" ? "" : "#" + id),
-            );
-            switchTab(id);
+            if (activeTab !== id) switchTab(id);
           }}
         >
           {id === "saved" && <Bookmark size={16} />}
@@ -433,7 +447,7 @@ export default function PortfolioExplorer({ rows }) {
       </>
     );
   const entries = [...opportunities(rows, feed?.rows || []), ...catalog].filter(
-    (r) => (tab === "saved" ? saved.includes(r.id) : tab === r.tab),
+    (r) => (tab === "saved" ? saved.includes(r.id) : activeTab === r.tab),
   );
   const words = q
     .trim()
@@ -443,9 +457,12 @@ export default function PortfolioExplorer({ rows }) {
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Bangkok",
   }).format(new Date());
-  const filtered = entries.filter(
+  const available = entries.filter(
+    (r) => !isEvent || closed || !r.date || r.date >= today,
+  );
+  const filtered = available.filter(
     (r) =>
-      (!isEvent || closed || !r.date || r.date >= today) &&
+      (!isEvent || r.type === categories[tab].type) &&
       matchesActivity(r, filter, words),
   );
   function toggle(id) {
@@ -460,12 +477,40 @@ export default function PortfolioExplorer({ rows }) {
   return (
     <section className="pf" aria-label="คลังพอร์ตและกิจกรรม">
       {navigation}
+      {isEvent && (
+        <div
+          className="pf-kinds"
+          role="group"
+          aria-label="เลือกประเภทที่ต้องการค้นหา"
+        >
+          {Object.entries(categories).map(
+            ([id, { label, type, icon: Icon }]) => (
+              <button
+                key={id}
+                aria-label={label}
+                aria-pressed={id === tab}
+                onClick={() => switchTab(id)}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>{label}</span>
+                <small aria-hidden="true">
+                  {available.filter((r) => r.type === type).length}
+                </small>
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <div className="pf-filter">
         <label>
           <Search size={19} />
           <input
             type="search"
-            placeholder={isEvent ? "ค้นหาค่าย งานแข่ง หรือวิชา" : "ค้นหาตามชื่อหรือหัวข้อ"}
+            placeholder={
+              isEvent
+                ? "ค้นหาชื่อ" + categories[tab].type + " หรือวิชา"
+                : "ค้นหาตามชื่อหรือหัวข้อ"
+            }
             aria-label="ค้นหาในหมวดนี้"
             value={q}
             onChange={(e) => {

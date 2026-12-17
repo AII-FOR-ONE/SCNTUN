@@ -129,6 +129,17 @@ try {
     await page.goto(host + "/policies/portfolio-camp");
     await page.locator(".pf-empty").waitFor();
     rows.push(item);
+    for (const [i, title, tag] of [
+      [1, "ค่ายคณิตคิดเร็ว", "ค่ายและกิจกรรม"],
+      [2, "เวิร์กชอปทดลองวิทย์", "ค่ายและกิจกรรม"],
+      [3, "ประกวดโครงงานวิทย์", "ค่ายและกิจกรรม"],
+      [4, "Workshop เตรียมตัวก่อนเข้าค่าย", "กิจกรรม"],
+    ])
+      rows.push({
+        kind: "camp",
+        id: "check-" + i,
+        data: { title, tag, url: "https://test.invalid/event/" + i },
+      });
   }
   const url = host + "/policies/portfolio-camp";
   await page.goto(url);
@@ -238,6 +249,56 @@ try {
   assert.equal(await tab("การแข่งขัน").count(), 0);
   const searchCamp = page.getByLabel("ค้นหาในหมวดนี้");
   const subjects = page.getByLabel("ทุกสาขา");
+  const kinds = page.locator(".pf-kinds");
+  const kind = (name) => kinds.getByRole("button", { name, exact: true });
+  assert.equal(await kinds.locator("button").count(), 3);
+  assert.equal(await kind("หาค่าย").getAttribute("aria-pressed"), "true");
+  const hasCards = async (label) => {
+    const labels = await page.locator(".pf-category").allTextContents();
+    assert.ok(labels.length && labels.every((text) => text === label));
+  };
+  await hasCards("ค่าย");
+  if (!process.env.TEST_URL) {
+    await searchCamp.fill("คิดเร็ว");
+    await subjects.selectOption("คณิตศาสตร์");
+    await hasCards("ค่าย");
+  }
+  await kind("หากิจกรรม").click();
+  assert.equal(page.url(), url + "#activities");
+  assert.equal(await searchCamp.inputValue(), "");
+  assert.equal(await subjects.inputValue(), "");
+  await hasCards("กิจกรรม");
+  if (!process.env.TEST_URL) {
+    await searchCamp.fill("ก่อนเข้าค่าย");
+    await hasCards("กิจกรรม");
+    await subjects.selectOption("วิทยาศาสตร์");
+    await searchCamp.fill("ทดลองวิทย์");
+    await hasCards("กิจกรรม");
+  }
+  await searchCamp.fill("TCASter Open House");
+  await subjects.selectOption("");
+  await hasCards("กิจกรรม");
+  await page.reload();
+  await kind("หากิจกรรม").waitFor();
+  assert.equal(await kind("หากิจกรรม").getAttribute("aria-pressed"), "true");
+  await shot("activities");
+  await kind("หางานแข่ง").click();
+  assert.equal(page.url(), url + "#contests");
+  await hasCards("การแข่งขัน");
+  await shot("contests");
+  for (const width of [320, 375, 768, 1366]) {
+    await page.setViewportSize({ width, height: 840 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    const top = await kinds
+      .locator("button")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+    assert.equal(new Set(top).size, 1);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
   await searchCamp.fill("คณิต");
   await subjects.selectOption("คณิตศาสตร์");
   const olympiad = page.locator(".pf-resource").filter({ hasText: "สอวน." });
@@ -298,6 +359,7 @@ try {
     .locator('.pf-tabs [aria-pressed="true"]')
     .filter({ hasText: "ค่ายและแข่งขัน" })
     .waitFor();
+  assert.equal(await kind("หางานแข่ง").getAttribute("aria-pressed"), "true");
   await page.goto(url + "#camps");
   await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");
   assert.deepEqual(errors, []);
