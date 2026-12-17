@@ -9,7 +9,7 @@ const shortcuts = [
   ["/policies/academic", "คำนวณเกรด", "เกรด 4 คะแนน GPAX"],
   ["/policies/academic#sheets", "ชีทเรียนและแบบทดสอบ", "ข้อสอบ สอวน."],
   ["/policies/portfolio-camp#camps", "ค่ายและการแข่งขัน", "สมัคร คอม คณิต วิทย์"],
-  ["/policies/portfolio-camp", "พอร์ตตัวอย่าง", "Portfolio พอร์ตรุ่นพี่"],
+  ["/policies/portfolio-camp", "คลังพอร์ต", "Portfolio พอร์ตรุ่นพี่ พอร์ตตัวอย่าง"],
   ["/policies/community", "ของหายและของที่พบ", "คอมมูนิตี้ แชท ทีม"],
   ["/policies/community#poll", "โพลนักเรียน", "แบบสอบถาม"],
   ["/policies/school-map", "แผนที่โรงเรียน", "ค้นหาห้อง อาคาร"],

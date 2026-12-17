@@ -24,8 +24,9 @@ export function Reader({
   sheet: Row;
   questions: number;
   close: () => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
+  const portfolio = sheet.kind === "portfolio";
   const files = [sheet.data.url, ...(sheet.data.more || "").split("\n")]
     .map((s) => s.trim())
     .filter(Boolean);
@@ -51,6 +52,7 @@ export function Reader({
   const canvas = useRef<HTMLCanvasElement>(null),
     section = useRef<HTMLElement>(null);
   const url = files[index];
+  const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     let cancelled = false,
       task: PDFDocumentLoadingTask | undefined;
@@ -121,6 +123,7 @@ export function Reader({
     };
   }, [page, doc, testing]);
   useEffect(() => {
+    section.current?.querySelector(".paper")?.scrollTo(0, 0);
     section.current?.scrollIntoView({ block: "start" });
   }, [index, page, testing]);
   const last = page === doc?.numPages || error;
@@ -133,11 +136,11 @@ export function Reader({
     Z(1);
   }
   return (
-    <section ref={section} className="reader panel">
+    <section ref={section} className={"reader panel" + (portfolio ? " pf-document" : "")}>
       <div className="between">
         <div>
           <small>
-            เอกสาร {index + 1} / {files.length}
+            {portfolio ? "พอร์ต" : `เอกสาร ${index + 1} / ${files.length}`}
           </small>
           <h3>{sheet.data.title}</h3>
         </div>
@@ -175,7 +178,25 @@ export function Reader({
               </button>
             </div>
           </div>
-          <div className="paper" aria-busy={!ready && !error}>
+          <div
+            className="paper"
+            aria-busy={!ready && !error}
+            style={{ touchAction: portfolio && zoom === 1 ? "pan-y pinch-zoom" : "auto" }}
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              touch.current = portfolio && ready && zoom === 1 && e.touches.length === 1
+                ? { x: t.clientX, y: t.clientY } : null;
+            }}
+            onTouchCancel={() => { touch.current = null; }}
+            onTouchEnd={(e) => {
+              const start = touch.current, t = e.changedTouches[0];
+              touch.current = null;
+              if (!start || !t || !doc) return;
+              const dx = t.clientX - start.x;
+              if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(t.clientY - start.y))
+                go(Math.max(1, Math.min(doc.numPages, page + (dx < 0 ? 1 : -1))));
+            }}
+          >
             {error ? (
               <p>แสดงเอกสารในหน้านี้ไม่ได้ โปรดเปิดไฟล์ PDF ด้านบน</p>
             ) : (
@@ -198,7 +219,7 @@ export function Reader({
               onClick={() => (page > 1 ? go(page - 1) : shift(-1))}
             >
               <ChevronLeft />
-              {page === 1 ? "ไฟล์ก่อนหน้า" : "ก่อนหน้า"}
+              {page === 1 && !portfolio ? "ไฟล์ก่อนหน้า" : "ก่อนหน้า"}
             </button>
             {doc && (
               <b>
@@ -216,7 +237,7 @@ export function Reader({
                 <ChevronRight />
               </button>
             ) : (
-              <button onClick={close}>ปิดชีท</button>
+              <button onClick={close}>{portfolio ? "ปิดพอร์ต" : "ปิดชีท"}</button>
             )}
           </div>
           {(ready || error) &&

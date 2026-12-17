@@ -64,8 +64,15 @@ function valid(k: string, d: Data) {
     !/^https:\/\/[^\s]+\.(mp4|webm)(?:[?#][^\s]*)?$/i.test(d.video)
   )
     return false;
-  if (k === "portfolio" && !(d.consent === true && d.redacted === true))
-    return false;
+  if (k === "portfolio") {
+    const prefix = process.env.R2_PUBLIC_URL + "/portfolio/";
+    if (
+      d.consent !== true || d.redacted !== true ||
+      !d.image.startsWith(prefix) || !d.url.startsWith(prefix) ||
+      !/^[a-f0-9-]+\.(jpg|png|webp)$/i.test(d.image.slice(prefix.length)) ||
+      !/^[a-f0-9-]+\.pdf$/i.test(d.url.slice(prefix.length))
+    ) return false;
+  }
   if (["sheet", "portfolio"].includes(k)) {
     const urls = [
       d.url,

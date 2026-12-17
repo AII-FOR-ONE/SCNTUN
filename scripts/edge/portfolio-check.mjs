@@ -37,27 +37,38 @@ try {
   page.on("request", (r) => requests.push(new URL(r.url())));
   const rows = JSON.parse(fs.readFileSync("app/seed.json"));
   if (!process.env.TEST_URL) {
-    for (const consent of [true, false])
-      rows.push({
-        kind: "portfolio",
-        id: "pdf-" + consent,
-        data: {
-          title: "ทดสอบอ่าน PDF",
-          url: "/ntun-2565.pdf",
-          consent,
-          redacted: true,
-        },
-      });
+    let admin = true;
+    let saved;
+    const uploads = [];
     await page.route("**/*", async (route) => {
       const req = route.request(),
         url = new URL(req.url()),
         path = url.pathname;
       if (url.origin !== host) return route.abort();
+      if (path === "/api/upload/presign") {
+        const { kind, type } = req.postDataJSON();
+        assert.equal(kind, "portfolio");
+        const pdf = type === "application/pdf";
+        return route.fulfill({
+          json: {
+            signed: host + "/mock-upload",
+            url: pdf ? "/ntun-2565.pdf" : "/school-crest.png",
+          },
+        });
+      }
+      if (path === "/mock-upload") {
+        uploads.push(req.headers()["content-type"]);
+        return route.fulfill({ status: 200, body: "" });
+      }
+      if (path === "/api/manage") {
+        saved = req.postDataJSON();
+        return route.fulfill({ json: { ok: true } });
+      }
       if (path === "/api/page")
         return route.fulfill({
           json: {
             route: req.headers()["x-route"].slice(1),
-            role: "guest",
+            role: admin ? "academic_admin" : "guest",
             rows,
             years: [2569],
             extra: { board: [] },
@@ -76,103 +87,89 @@ try {
         });
       return route.fulfill({ path: "scripts/edge/static" + path });
     });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(host + "/admin#portfolio");
+    const form = page.locator(".editor-portfolio form");
+    await form.waitFor();
+    const pdf = form.getByLabel("อัปโหลดไฟล์พอร์ต PDF"),
+      image = form.getByLabel("อัปโหลดรูปปกพอร์ต");
+    assert.ok((await pdf.isDisabled()) && (await image.isDisabled()));
+    for (const box of await form.locator("input[type=checkbox]").all())
+      await box.check();
+    await pdf.setInputFiles("public/ntun-2565.pdf");
+    await form.locator(".pf-file").waitFor();
+    assert.equal(await form.getByLabel("ชื่อพอร์ต").inputValue(), "ntun 2565");
+    await form.locator(".save-bar .btn").click();
+    assert.equal(saved, undefined);
+    await image.setInputFiles("public/school-crest.png");
+    await form.locator(".pf-preview").waitFor();
+    await shot("admin");
+    await Promise.all([
+      page.waitForResponse((r) => r.url() === host + "/api/manage"),
+      form.locator(".save-bar .btn").click(),
+    ]);
+    assert.deepEqual(uploads, ["application/pdf", "image/png"]);
+    assert.equal(saved.d.image, "/school-crest.png");
+    assert.equal(saved.d.url, "/ntun-2565.pdf");
+    console.log("Upload and save with own cover OK");
+    admin = false;
+    const item = { kind: "portfolio", id: "mock", data: saved.d };
+    rows.push(
+      { ...item, id: "incomplete", data: { ...saved.d, image: "" } },
+      { ...item, id: "private", data: { ...saved.d, consent: false } },
+    );
+    await page.goto(host + "/policies/portfolio-camp");
+    await page.locator(".pf-empty").waitFor();
+    rows.push(item);
   }
   const url = host + "/policies/portfolio-camp";
   await page.goto(url);
-  const cards = page.locator(".pf-open"),
-    dialog = page.locator(".pf-reader");
-  await cards.first().waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  await shot("gallery");
-  const count = await cards.count();
-  assert.equal(count, 16);
-  assert.equal(await page.locator(".pf a").count(), 0);
-  assert.equal(await page.locator(".pf-jacket svg").count(), count);
-  const layouts = [390, 320, 768, 1280];
-  for (let i = 0; i < count; i++) {
-    const width = layouts[i % layouts.length];
-    await page.setViewportSize({ width, height: 844 });
-    if (i === 0) await shot("phone");
-    const card = cards.nth(i);
-    const title = await card.locator("strong").innerText();
-    assert.ok(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
-      ),
+  await page.locator(".pf-empty, .pf-open").first().waitFor();
+  assert.equal(
+    await page.locator(".pf-tabs, .pf-resource, .pf-save").count(),
+    0,
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  await shot("shelf");
+  if (!process.env.TEST_URL) {
+    const card = page.locator(".pf-open");
+    assert.equal(await card.count(), 1);
+    assert.equal(
+      await card.locator("img").getAttribute("src"),
+      "/school-crest.png",
     );
     await card.click();
-    await dialog.waitFor();
-    assert.equal(await dialog.locator("h2").innerText(), title);
-    assert.equal(await dialog.locator(".pf-caption").innerText(), title);
-    if (i === 0) await shot("cover");
-    if (i === 0 && !safari) {
-      // A horizontal swipe must turn the page without triggering browser back.
-      const session = await page.context().newCDPSession(page);
-      for (const direction of [1, -1]) {
-        for (let step = 0; step <= 10; step++) {
-          await session.send("Input.dispatchTouchEvent", {
-            type: step ? "touchMove" : "touchStart",
-            touchPoints: [{ x: 195 + direction * (100 - step * 20), y: 280 }],
-          });
-        }
-        await session.send("Input.dispatchTouchEvent", {
-          type: "touchEnd",
-          touchPoints: [],
-        });
-        await page.waitForFunction(
-          (n) => document.querySelector(".pf-nav select")?.value === String(n),
-          direction === 1 ? 2 : 1,
-        );
-      }
-      await session.detach();
-    }
-    for (let j = 2; j <= 5; j++) {
-      await dialog.getByLabel("หน้าถัดไป").click();
-      assert.equal(await dialog.locator("select").inputValue(), "" + j);
+    const reader = page.locator(".pf-document");
+    await reader.locator("canvas:visible").waitFor();
+    assert.equal(await reader.locator(".start-quiz").count(), 0);
+    await shot("reader");
+    await reader.getByLabel("ขยาย").click();
+    await reader.getByLabel("ย่อ").click();
+    await reader.getByRole("button", { name: "ถัดไป", exact: true }).click();
+    await reader.locator("canvas[aria-label='หน้า 2']:visible").waitFor();
+    await reader.getByLabel("ปิดเอกสาร").click();
+    await page.reload();
+    await card.click();
+    await reader.locator("canvas[aria-label='หน้า 2']:visible").waitFor();
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
       assert.ok(
-        await dialog
-          .locator("article")
-          .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
       );
-      if (i === 0 && j === 4) await shot("chart");
     }
-    await dialog.getByLabel("ขยาย").click();
-    await dialog.getByLabel("ย่อ").click();
-    await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "detached" });
+    await reader.getByLabel("ปิดเอกสาร").click();
+    console.log("PDF reader, navigation, zoom and resume OK");
   }
-  assert.equal(page.url(), url);
-  assert.equal(browser.contexts()[0].pages().length, 1);
-  assert.ok(
-    !requests.some(
-      (r) =>
-        r.pathname === "/api/discover" ||
-        /portfoliotcas|google.com\/search/.test(r.href),
-    ),
-  );
-  console.log("16 covers and 80 pages OK");
-  await page.locator(".pf-filter input").fill("พลังงาน");
-  assert.equal(await cards.count(), 1);
-  await page.locator(".pf-save").click();
-  await page.getByRole("button", { name: "บันทึกไว้", exact: true }).click();
-  assert.equal(await cards.count(), 1);
-  await page.reload();
-  await page.locator(".pf-save[aria-pressed=true]").waitFor();
-  if (!process.env.TEST_URL) {
-    await page.locator(".pf-tabs button", { hasText: "พอร์ต NTUN" }).click();
-    assert.equal(await cards.count(), 1);
-    await page.locator(".pf-jacket canvas:visible").waitFor();
-    await cards.first().click();
-    await dialog.locator("canvas:visible").waitFor();
-    await dialog.getByLabel("หน้าถัดไป").click();
-    await dialog.locator("canvas:visible").waitFor();
-    await dialog.getByLabel("ปิดพอร์ต").click();
-    console.log("Approved PDF cover and reader OK");
-  }
-  await page.locator(".pf-tabs button", { hasText: "ค่ายและกิจกรรม" }).click();
+  assert.ok(!requests.some((r) => r.pathname === "/api/discover"));
+  await page.goto(url + "#camps");
   await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");
   assert.deepEqual(errors, []);
-  console.log(safari ? "WebKit" : "Chromium", "search, bookmarks, camps OK");
+  console.log(
+    safari ? "WebKit" : "Chromium",
+    "portfolio and separate camp view OK",
+  );
 } finally {
   await browser.close();
 }

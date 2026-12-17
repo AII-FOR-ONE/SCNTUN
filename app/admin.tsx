@@ -83,7 +83,7 @@ const labels: Data = {
   track: "แผนการเรียน",
   faculty: "คณะ",
   consent: "ได้รับความยินยอมเผยแพร่ตาม PDPA แล้ว",
-  redacted: "ปิดบังชื่อ ใบหน้า เบอร์ อีเมล และข้อมูลส่วนตัวใน PDF แล้ว",
+  redacted: "ปิดบังชื่อ ใบหน้า เบอร์ อีเมล และข้อมูลส่วนตัวใน PDF และรูปปกแล้ว",
   building: "อาคาร",
   floor: "ชั้น",
   x: "ตำแหน่ง X (%)",
@@ -145,7 +145,7 @@ const tips: Record<string, string> = {
   quiz: "เลือกชีท พิมพ์ตัวเลือกแยกบรรทัด ใส่เลขตัวเลือกที่ถูก เริ่มที่ 1 แล้วใส่เฉลย",
   subject: "เพิ่มวิชาที่ต้องใช้ ชื่อจะแสดงในตัวเลือกตอนลงชีท",
   portfolio:
-    "ตรวจสิทธิ์เผยแพร่และปิดข้อมูลส่วนตัวก่อนเลือกไฟล์ เพราะไฟล์ที่อัปโหลดเปิดผ่านลิงก์ได้ทันที",
+    "ยืนยันทั้งสองข้อก่อนเลือกไฟล์ จากนั้นอัปโหลด PDF และรูปปก กดบันทึกเพื่อแสดงพอร์ตบนเว็บไซต์",
   profiles:
     "เพิ่มอีเมลที่ใช้กับ Google และเลือกบทบาทได้ล่วงหน้า เมื่อเข้าสู่ระบบครั้งแรกบัญชีจะได้รับสิทธิ์ เลือกนักเรียนเพื่อถอดสิทธิ์ โอนเจ้าของได้เฉพาะบัญชีที่เคยเข้าใช้แล้ว",
   analytics: "ดูจำนวนรายการและบัญชีที่ระบบบันทึกไว้",
@@ -465,6 +465,9 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
           ? { ...prev, more: [prev.more, ...urls].filter(Boolean).join("\n") }
           : {
               ...prev,
+              ...(k === "portfolio" && key === "url" && !prev.title
+                ? { title: files[0].name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim() }
+                : {}),
               [key]: urls[0],
               ...(urls.length > 1
                 ? {
@@ -759,7 +762,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
               </p>
             )}
             {k === "portfolio" && (
-              <p>ไฟล์ R2 เป็นสาธารณะทันที ตรวจเอกสารและยืนยันทั้งสองข้อก่อนเลือกไฟล์</p>
+              <p>ผู้ที่มีลิงก์เปิดไฟล์ได้ทันทีหลังอัปโหลด กรุณาตรวจทั้งเอกสารและรูปปกก่อนยืนยัน</p>
             )}
             {keys.map((f) => {
               if (f === "practice") return null;
@@ -793,6 +796,55 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                   f,
                 ) ||
                 (f === "url" && ["sheet", "portfolio"].includes(k));
+              if (k === "portfolio" && file) {
+                const cover = f === "image";
+                const label = cover ? "รูปปกพอร์ต" : "ไฟล์พอร์ต PDF";
+                const missing = invalid && !d[f];
+                const locked = !(d.consent && d.redacted);
+                return (
+                  <div key={f} className="pf-upload">
+                    <strong>{label}</strong>
+                    <small>{cover ? "JPG, PNG หรือ WebP แนะนำภาพแนวตั้งขนาด A4" : "หนึ่งไฟล์ต่อเล่ม ขนาดไม่เกิน 100 MB"}</small>
+                    {d[f] && (cover
+                      ? <img className="pf-preview" src={d.image} alt="ตัวอย่างรูปปกพอร์ต" />
+                      : <a className="pf-file" href={d.url} target="_blank" rel="noreferrer">ตรวจไฟล์ PDF ก่อนเผยแพร่</a>)}
+                    <label
+                      className={"file-picker" + (over === f ? " over" : "")}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        if (!locked && !busy) drag(f);
+                      }}
+                      onDragLeave={() => drag("")}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        drag("");
+                        void upload(Array.from(event.dataTransfer.files), f);
+                      }}
+                    >
+                      <UploadCloud size={20} />
+                      {d[f] ? "เปลี่ยน" : "เลือก"}{label} หรือวางไฟล์ที่นี่
+                      <input
+                        type="file"
+                        aria-label={"อัปโหลด" + label}
+                        accept={cover ? "image/png,image/jpeg,image/webp" : "application/pdf"}
+                        disabled={locked}
+                        required={!d[f]}
+                        aria-invalid={missing}
+                        onChange={(event) => {
+                          const files = Array.from(event.target.files || []);
+                          event.target.value = "";
+                          void upload(files, f);
+                        }}
+                      />
+                    </label>
+                    {uploadNote.key === f ? (
+                      <small className="upload-note" role={uploadNote.error ? "alert" : "status"}>{uploadNote.message}</small>
+                    ) : missing && !locked ? (
+                      <small className="upload-note" role="alert">กรุณาอัปโหลด{label}</small>
+                    ) : null}
+                  </div>
+                );
+              }
               if (["certified", "consent", "redacted", "pinned"].includes(f))
                 return (
                   <label key={f}>
@@ -827,7 +879,8 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                         *{" "}
                       </span>
                     )}
-                    {k === "sheet" && f === "url"
+                    {k === "portfolio" ? (f === "title" ? "ชื่อพอร์ต" : labels[f] + " (ไม่บังคับ)") :
+                    k === "sheet" && f === "url"
                       ? "ไฟล์หลัก · เลือกเพื่อแทนที่ไฟล์แรก"
                       : k === "house" && f === "dep"
                         ? "ชื่อคณะสี"
@@ -1026,9 +1079,6 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                         multiple={k === "sheet"}
                         type="file"
                         aria-label={"อัปโหลด" + labels[f]}
-                        disabled={
-                          k === "portfolio" && !(d.consent && d.redacted)
-                        }
                         accept={
                           f === "video"
                             ? "video/mp4,video/webm"
