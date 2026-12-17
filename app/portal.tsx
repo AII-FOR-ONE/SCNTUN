@@ -67,7 +67,7 @@ const descriptions: Record<string, string> = {
 };
 const benefits = [
   ["คำนวณคะแนนเป้าหมายและ GPAX", "ค้นหาชีทและข้อสอบ PDF", "ทำแบบทดสอบพร้อมอ่านเฉลย"],
-  ["ค้นหาพอร์ตตามคณะ", "ดูกำหนดปิดรับสมัคร", "สแกน QR เพื่อลงทะเบียน"],
+  ["เปิดอ่านพอร์ตจากปก", "ค้นหาตามคณะ", "ดูค่ายและการแข่งขัน"],
   ["แจ้งของหายและของที่พบ", "หาเพื่อนร่วมทีมแข่งขัน", "โพลและแชทใต้โพสต์"],
   [
     "อ่านค่า PM2.5 บริเวณโรงเรียน",
@@ -213,7 +213,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     ...rows.find((r) => r.id === "site")!.data,
   } as Data;
   const [searching, setSearching] = useState(false);
-  const discovery = useDiscovery(searching ? "" : route);
+  const discovery = useDiscovery(searching ? "" : route === "policies/portfolio-camp" ? "inactive" : route);
   const external = discovery?.rows || [];
   const camps = [
     ...rows.filter((r) => r.kind === "camp"),
@@ -556,7 +556,11 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                     {heading}
                     <em>{parts[route]}</em>
                   </h1>
-                  <p>{current?.data.body || descriptions[route]}</p>
+                  <p>
+                    {current?.id === "portfolio-camp" && current.data.body === "รวมพอร์ตรุ่นพี่ ค่าย และการแข่งขัน"
+                      ? "เลือกปกเพื่ออ่านพอร์ตตัวอย่าง หรือค้นหาค่ายและการแข่งขัน"
+                      : current?.data.body || descriptions[route]}
+                  </p>
                 </div>
               )}
               {current?.id !== "school-map" && current?.data.image && (

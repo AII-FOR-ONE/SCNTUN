@@ -1,43 +1,326 @@
 "use client";
-import {createElement as h,useState,useEffect} from "react";
-import {QRCodeSVG} from "qrcode.react";
-const books=[{"id":"pt-100","cat":"พอร์ตตัวอย่าง","name":"วิศวกรรมศาสตร์ · พลังงานทดแทนและยั่งยืน","desc":"ลาดกระบัง KMITL · ตัวอย่างจากปี 2563","faculty":"วิศวกรรมศาสตร์","major":"พลังงานทดแทนและยั่งยืน","uni":"ลาดกระบัง KMITL","type":"PortfolioTCAS · EP 100","url":"https://portfoliotcas.com/ep-100-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A7/","book":true},{"id":"pt-146","cat":"พอร์ตตัวอย่าง","name":"วิศวกรรมศาสตร์ / เทคโนโลยีสารสนเทศ · วิศวกรรมอุตสาหการ / เทคโนโลยีสารสนเทศ","desc":"มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ · บางมด KMUTT · มหาวิทยาลัยขอนแก่น · ตัวอย่างจากปี 2563","faculty":"วิศวกรรมศาสตร์ / เทคโนโลยีสารสนเทศ","major":"วิศวกรรมอุตสาหการ / เทคโนโลยีสารสนเทศ","uni":"มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ · บางมด KMUTT · มหาวิทยาลัยขอนแก่น","type":"PortfolioTCAS · EP 146","url":"https://portfoliotcas.com/ep-146-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B9%80%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B8%A7%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%AB%E0%B8%A5%E0%B8%B2%E0%B8%A2%E0%B8%A1/","book":true},{"id":"pt-99","cat":"พอร์ตตัวอย่าง","name":"วิศวกรรมศาสตร์ · วิศวกรรมโลจิสติกส์","desc":"มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ · ตัวอย่างจากปี 2563","faculty":"วิศวกรรมศาสตร์","major":"วิศวกรรมโลจิสติกส์","uni":"มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ","type":"PortfolioTCAS · EP 99","url":"https://portfoliotcas.com/ep-99-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A0/","book":true},{"id":"pt-144","cat":"พอร์ตตัวอย่าง","name":"แพทยศาสตร์ · แพทยศาสตรบัณฑิต","desc":"มหาวิทยาลัยเชียงใหม่ · ตัวอย่างจากปี 2563","faculty":"แพทยศาสตร์","major":"แพทยศาสตรบัณฑิต","uni":"มหาวิทยาลัยเชียงใหม่","type":"PortfolioTCAS · EP 144","url":"https://portfoliotcas.com/ep-144-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B9%81/","book":true},{"id":"pt-102","cat":"พอร์ตตัวอย่าง","name":"วิทยาศาสตร์ · ทรัพยากรชีวภาพและชีววิทยาสภาวะแวดล้อม (นานาชาติ)","desc":"มหาวิทยาลัยมหิดล · ตัวอย่างจากปี 2563","faculty":"วิทยาศาสตร์","major":"ทรัพยากรชีวภาพและชีววิทยาสภาวะแวดล้อม (นานาชาติ)","uni":"มหาวิทยาลัยมหิดล","type":"PortfolioTCAS · EP 102","url":"https://portfoliotcas.com/ep-102-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A7/","book":true},{"id":"pt-111","cat":"พอร์ตตัวอย่าง","name":"พยาบาลศาสตร์ · พยาบาลศาสตรบัณฑิต","desc":"มหาวิทยาลัยธรรมศาสตร์ · ตัวอย่างจากปี 2563","faculty":"พยาบาลศาสตร์","major":"พยาบาลศาสตรบัณฑิต","uni":"มหาวิทยาลัยธรรมศาสตร์","type":"PortfolioTCAS · EP 111","url":"https://portfoliotcas.com/ep-111-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%9E/","book":true},{"id":"pt-96","cat":"พอร์ตตัวอย่าง","name":"พยาบาลศาสตร์ · พยาบาลศาสตรบัณฑิต","desc":"มหาวิทยาลัยสงขลานครินทร์ · ตัวอย่างจากปี 2563","faculty":"พยาบาลศาสตร์","major":"พยาบาลศาสตรบัณฑิต","uni":"มหาวิทยาลัยสงขลานครินทร์","type":"PortfolioTCAS · EP 96","url":"https://portfoliotcas.com/ep-96-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%9E/","book":true},{"id":"pt-147","cat":"พอร์ตตัวอย่าง","name":"พยาบาลศาสตร์ · พยาบาลศาสตร์","desc":"วิทยาลัยพยาบาลบรมราชชนนี สรรพสิทธิประสงค์ · ตัวอย่างจากปี 2563","faculty":"พยาบาลศาสตร์","major":"พยาบาลศาสตร์","uni":"วิทยาลัยพยาบาลบรมราชชนนี สรรพสิทธิประสงค์","type":"PortfolioTCAS · EP 147","url":"https://portfoliotcas.com/ep-147-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%9E/","book":true},{"id":"pt-153","cat":"พอร์ตตัวอย่าง","name":"รัฐศาสตร์ · การระหว่างประเทศ","desc":"มหาวิทยาลัยธรรมศาสตร์ · ตัวอย่างจากปี 2563","faculty":"รัฐศาสตร์","major":"การระหว่างประเทศ","uni":"มหาวิทยาลัยธรรมศาสตร์","type":"PortfolioTCAS · EP 153","url":"https://portfoliotcas.com/ep-153-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A3/","book":true},{"id":"pt-170","cat":"พอร์ตตัวอย่าง","name":"ศิลปศาสตร์ · การจัดการการโรงแรม","desc":"มหาวิทยาลัยราชมงคลธัญบุรี · ตัวอย่างจากปี 2563","faculty":"ศิลปศาสตร์","major":"การจัดการการโรงแรม","uni":"มหาวิทยาลัยราชมงคลธัญบุรี","type":"PortfolioTCAS · EP 170","url":"https://portfoliotcas.com/ep-170-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A8/","book":true},{"id":"pt-179","cat":"พอร์ตตัวอย่าง","name":"ศึกษาศาสตร์ · พลศึกษา","desc":"มหาวิทยาลัยราชภัฏจันทรเกษม · ตัวอย่างจากปี 2563","faculty":"ศึกษาศาสตร์","major":"พลศึกษา","uni":"มหาวิทยาลัยราชภัฏจันทรเกษม","type":"PortfolioTCAS · EP 179","url":"https://portfoliotcas.com/ep-179-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A8/","book":true},{"id":"pt-155","cat":"พอร์ตตัวอย่าง","name":"ศิลปกรรมศาสตร์ · ศิลปะการแสดง","desc":"มหาวิทยาลัยราชภัฏสวนสุนันทา · ตัวอย่างจากปี 2563","faculty":"ศิลปกรรมศาสตร์","major":"ศิลปะการแสดง","uni":"มหาวิทยาลัยราชภัฏสวนสุนันทา","type":"PortfolioTCAS · EP 155","url":"https://portfoliotcas.com/ep-155-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A8/","book":true},{"id":"pt-123","cat":"พอร์ตตัวอย่าง","name":"ศึกษาศาสตร์ · สังคม","desc":"มหาวิทยาลัยเชียงใหม่ · ตัวอย่างจากปี 2563","faculty":"ศึกษาศาสตร์","major":"สังคม","uni":"มหาวิทยาลัยเชียงใหม่","type":"PortfolioTCAS · EP 123","url":"https://portfoliotcas.com/ep-123-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A8/","book":true},{"id":"pt-120","cat":"พอร์ตตัวอย่าง","name":"วิทยาลัยโพธิวิชชาลัย · การจัดการภูมิสังคม","desc":"มหาวิทยาลัยศรีนครินทรวิโรฒ · ตัวอย่างจากปี 2563","faculty":"วิทยาลัยโพธิวิชชาลัย","major":"การจัดการภูมิสังคม","uni":"มหาวิทยาลัยศรีนครินทรวิโรฒ","type":"PortfolioTCAS · EP 120","url":"https://portfoliotcas.com/ep-120-%E0%B8%9E%E0%B8%AD%E0%B8%A3%E0%B9%8C%E0%B8%95%E0%B8%AA%E0%B8%AD%E0%B8%9A%E0%B8%95%E0%B8%B4%E0%B8%94%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B8%A7/","book":true}];
-const catalog=[["พอร์ตตัวอย่าง","DEKSHOWPORT","https://app.dekshowport.com/portfolios","คลังพอร์ตจากรุ่นพี่"],["พอร์ตตัวอย่าง","DekPort","https://dekport.com/portfolios","ตัวอย่างพอร์ตที่เผยแพร่"],["พอร์ตตัวอย่าง","PortfolioTCAS","https://portfoliotcas.com/","แนวทางและตัวอย่างพอร์ต"],["พอร์ตตัวอย่าง","TCASFolio","https://tcasfolio-demo.mytcas.com/","เครื่องมือสร้างพอร์ตทดลอง ไม่ใช่คลังตัวอย่าง","ทางการ"],["มหาวิทยาลัย","MyTCAS ค้นหาหลักสูตร","https://course.mytcas.com/","ค้นหลักสูตรทุกมหาวิทยาลัย","ทางการ"],["มหาวิทยาลัย","MyTCAS รายชื่อมหาวิทยาลัย","https://course.mytcas.com/universities/","รายชื่อสถาบัน","ทางการ"],["มหาวิทยาลัย","จุฬาลงกรณ์มหาวิทยาลัย","https://www.reg.chula.ac.th/admissions/","รับเข้าศึกษา","ทางการ"],["มหาวิทยาลัย","มหาวิทยาลัยมหิดล","https://tcas.mahidol.ac.th/programs","หลักสูตรและการรับสมัคร","ทางการ"],["มหาวิทยาลัย","มหาวิทยาลัยเกษตรศาสตร์","https://www.admission.ku.ac.th/","KU-TCAS","ทางการ"],["มหาวิทยาลัย","ลาดกระบัง KMITL","https://new.reg.kmitl.ac.th/admission/","ระบบรับสมัคร","ทางการ"],["มหาวิทยาลัย","บางมด KMUTT","https://guidancehub.kmutt.ac.th/admission","แนะแนวและรับสมัคร","ทางการ"],["มหาวิทยาลัย","มหาวิทยาลัยเชียงใหม่","https://admission.reg.cmu.ac.th/tcas/","CMU TCAS","ทางการ"],["มหาวิทยาลัย","มหาวิทยาลัยขอนแก่น","https://admissions.kku.ac.th/","ระบบรับสมัคร","ทางการ"],["มหาวิทยาลัย","มหาวิทยาลัยธรรมศาสตร์","https://www.tuadmissions.in.th/","ประกาศรับสมัคร","ทางการ"],["ค่ายและกิจกรรม","CAMPHUB","https://www.camphub.in.th/search-results/","ค้นค่ายและกิจกรรม"],["ค่ายและกิจกรรม","TCASter ค่าย","https://tcaster.net/camp-event/","ค่ายวิชาการ"],["ค่ายและกิจกรรม","TCASter Open House","https://tcaster.net/activities-and-camps/open-house/","เปิดบ้านมหาวิทยาลัย"],["ค่ายและกิจกรรม","Dek-D TCAS Camp","https://www.dek-d.com/camp/","ค่ายสำรวจคณะ"],["ค่ายและกิจกรรม","PorTCAS","https://www.portcas.com/","ค่ายและเวิร์กชอป"],["การแข่งขัน","CAMPHUB ประกวดแข่งขัน","https://www.camphub.in.th/contest/","รวมงานแข่ง"],["การแข่งขัน","Contest Thailand","https://contest-thailand.com/","ประกวดและออกแบบ"],["การแข่งขัน","PorTCAS","https://www.portcas.com/","งานแข่งขัน"],["การแข่งขัน","YSC สวทช.","https://www.nstda.or.th/ysc/","โครงงานวิทยาศาสตร์","ทางการ"],["การแข่งขัน","NSC NECTEC","https://www.nectec.or.th/social/social-program/nation-software-contest-nsc.html","แข่งขันพัฒนาโปรแกรม","ทางการ"],["การแข่งขัน","สอวน.","https://www.posn.or.th/","โอลิมปิกวิชาการ","ทางการ"]];
+import { useEffect, useState } from "react";
+import { Bookmark, BookOpen, ChevronRight, Search, X } from "lucide-react";
+import samples from "./portfolio-samples.json";
+import sources from "./opportunity-sources.json";
+import Reader, { PdfPage } from "./portfolio-reader";
+import Cover from "./portfolio-art";
+import { useDiscovery } from "./discover";
+import { interests, hasTopic } from "./topics";
 
-const tabs=["พอร์ตนักเรียน NTUN","พอร์ตตัวอย่าง","มหาวิทยาลัย","ค่ายและกิจกรรม","การแข่งขัน","บันทึกไว้"];
-const unis=["จุฬาลงกรณ์มหาวิทยาลัย","มหาวิทยาลัยมหิดล","มหาวิทยาลัยเกษตรศาสตร์","มหาวิทยาลัยธรรมศาสตร์","ลาดกระบัง KMITL","บางมด KMUTT","มหาวิทยาลัยเชียงใหม่","มหาวิทยาลัยขอนแก่น","มหาวิทยาลัยศิลปากร","มหาวิทยาลัยศรีนครินทรวิโรฒ","มหาวิทยาลัยสงขลานครินทร์"];
-const majors=["วิศวกรรม","คอมพิวเตอร์","แพทยศาสตร์","ทันตแพทยศาสตร์","เภสัชศาสตร์","พยาบาลศาสตร์","วิทยาศาสตร์","สถาปัตยกรรม","ศิลปกรรม","นิเทศศาสตร์","บริหารธุรกิจ","เศรษฐศาสตร์","นิติศาสตร์","ครุศาสตร์","ภาษา","คณิตศาสตร์","เทคโนโลยี"];
-const norm=v=>String(v||"").normalize("NFC").toLowerCase().trim();
-function safe(v){if(typeof v!=="string"||/[\s\\]/.test(v))return "";if(/^https:\/\/[a-z0-9.-]+(?::443)?(?:[/?#]|$)/i.test(v))return v;if(/^\/[^/\\]/.test(v))return v;return ""}
-const approved=v=>v===true||v==="true"||v===1;
-function items(rows){
- const school=rows.filter(r=>r.kind==="portfolio"&&approved(r.data.consent)&&approved(r.data.redacted)&&safe(r.data.url)).map(r=>({id:"ntun-"+r.id,cat:tabs[0],name:r.data.title,url:safe(r.data.url),desc:[r.data.track,r.data.faculty].filter(Boolean).join(" · "),type:"พอร์ตโรงเรียน"}));
- const events=rows.filter(r=>r.kind==="camp"&&safe(r.data.url)).map(r=>({id:"camp-"+r.id,cat:/แข่งขัน|ประกวด|contest|hackathon|competition/i.test([r.data.tag,r.data.title].join(" "))?tabs[4]:tabs[3],name:r.data.title,url:safe(r.data.url),desc:String(r.data.body||"").slice(0,240),type:r.data.source||"ประกาศจากสภา",date:r.data.date||"",event:true}));
- return [...school,...books,...events,...catalog.map(([cat,name,url,desc,type],i)=>({id:"source-"+i,cat,name,url,desc,type:type||"แหล่งข้อมูลภายนอก",source:true}))];
+const examples = samples.map((b, i) => ({
+  ...b,
+  no: String(i + 1).padStart(2, "0"),
+  book: true,
+  tab: "examples",
+}));
+const storage = "scntun-opportunities-v1";
+const tabs = {
+  examples: "พอร์ตตัวอย่าง",
+  ntun: "พอร์ต NTUN",
+  camps: "ค่ายและกิจกรรม",
+  contests: "การแข่งขัน",
+  universities: "มหาวิทยาลัย",
+  saved: "บันทึกไว้",
+};
+const catalog = sources.map(([cat, name, url, desc], i) => ({
+  id: "source-" + (i + 4),
+  tab: Object.keys(tabs).find((k) => tabs[k] === cat),
+  name,
+  url,
+  desc,
+}));
+const approved = (v) => v === true || v === "true" || v === 1;
+function safe(url) {
+  return (
+    typeof url === "string" &&
+    /^(?:https:\/\/[a-z0-9.-]+(?::443)?(?:[/?#]|$)|\/(?!\/))/i.test(url) &&
+    !/[\s\\]/.test(url)
+  );
 }
-function PortfolioExplorer({rows}){
- const [tab,T]=useState(tabs[1]),[q,Q]=useState(""),[uni,U]=useState(""),[major,M]=useState(""),[saved,S]=useState([]),[limit,L]=useState(18),[closed,C]=useState(false),[qr,QR]=useState("");
- useEffect(()=>{if(location.hash==="#camps")T(tabs[3]);if(location.hash==="#ntun")T(tabs[0]);try{const a=JSON.parse(localStorage.getItem("scntun-opportunities-v1")||"[]");if(Array.isArray(a))S(a.filter(x=>typeof x==="string"))}catch{}},[]);
- const all=items(rows),school=all.filter(x=>x.cat===tabs[0]);
- const toggle=id=>S(prev=>{const next=prev.includes(id)?prev.filter(x=>x!==id):[...prev,id];try{localStorage.setItem("scntun-opportunities-v1",JSON.stringify(next))}catch{}return next});
- const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const search=[uni,major,q].filter(Boolean).join(" "),words=norm(search).split(/\s+/).filter(Boolean);
- const filtered=all.filter(r=>(tab===tabs[5]?saved.includes(r.id):r.cat===tab)&&(tab!==tabs[1]||r.book)&&(closed||!r.date||r.date>=today||tab===tabs[5])&&(r.source?(!uni||r.cat!==tabs[2]||r.name.includes("MyTCAS")||norm(r.name).includes(norm(uni))):words.every(w=>norm([r.name,r.desc,r.type,r.faculty,r.major,r.uni].join(" ")).includes(w))));
- const btn=(text,fn,active=false)=>h("button",{type:"button",className:active?"active":"",onClick:fn,"aria-pressed":active},text);
- const link=(url,text)=>h("a",{href:url,target:"_blank",rel:"noopener noreferrer",referrerPolicy:"no-referrer",className:"btn"},text+" ↗");
- const sel=(label,values,value,set)=>h("label",{style:{display:"grid",gap:6,minWidth:0}},label,h("select",{value,onChange:e=>{set(e.target.value);L(18)}},h("option",{value:""},"ทั้งหมด"),...values.map(v=>h("option",{key:v,value:v},v))));
- const host=r=>r.url.startsWith("/")?"SCNTUN":new URL(r.url).hostname;
- const scoped=r=>"https://www.google.com/search?q="+encodeURIComponent("site:"+host(r)+" "+(r.cat===tabs[1]?"ตัวอย่าง portfolio":r.cat===tabs[2]?"หลักสูตร TCAS":r.cat===tabs[4]?"การแข่งขัน นักเรียน":"ค่าย Open House")+" "+search);
- const card=r=>h("article",{key:r.id,className:"panel",style:{display:"grid",gap:10,alignContent:"start",minWidth:0}},r.book?h("a",{href:r.url,target:"_blank",rel:"noopener noreferrer",style:{display:"grid",placeItems:"center",minHeight:130,borderRadius:12,background:"linear-gradient(135deg,#14335c,#3866a3)",color:"#fff",textDecoration:"none",padding:18}},h("span",{style:{fontSize:12,letterSpacing:".18em"}},"PORTFOLIO"),h("strong",{style:{fontSize:20,textAlign:"center"}},r.faculty),h("small",null,"เปิดดูเล่มจริง ↗")):null,h("small",{style:{color:"var(--accent)",fontWeight:700}},r.type),h("h3",{style:{margin:0,overflowWrap:"anywhere"}},r.name),h("p",{style:{margin:0}},r.desc),r.event?h("small",null,r.date?"ปิดรับตามประกาศ "+r.date:"ตรวจวันปิดรับกับผู้จัด"):null,h("small",{style:{overflowWrap:"anywhere"}},host(r)),h("div",{style:{display:"flex",gap:8,flexWrap:"wrap"}},link(r.url,r.cat===tabs[0]?"เปิดพอร์ต PDF":r.book?"เปิดอ่านพอร์ตเล่มนี้":r.cat===tabs[1]?"เปิดแหล่งพอร์ต":"เปิดต้นทาง"),!r.source?btn(qr===r.id?"ซ่อน QR":"สแกน QR",()=>QR(v=>v===r.id?"":r.id),qr===r.id):null,r.source&&search?link(scoped(r),"ค้นในเว็บนี้"):null,btn(saved.includes(r.id)?"บันทึกแล้ว":"บันทึก",()=>toggle(r.id),saved.includes(r.id))),qr===r.id?h("div",{style:{background:"#fff",padding:10,borderRadius:12,justifySelf:"start",color:"#111"}},h(QRCodeSVG,{value:r.url.startsWith("/")?location.origin+r.url:r.url,size:200,marginSize:4,level:"M"}),h("small",{style:{display:"block",color:"#111"}},"สแกนเพื่อเปิดต้นฉบับ")):null);
- return h("section",{style:{display:"grid",gap:16}},
- h("div",{className:"panel",style:{display:"grid",gap:12}},h("small",{style:{letterSpacing:".12em",fontWeight:700,color:"var(--accent)"}},"SCNTUN · FUTURE EXPLORER"),h("h2",{style:{margin:0}},"ค้นหาเส้นทางสู่มหาวิทยาลัย"),h("p",{style:{margin:0}},"พอร์ตนักเรียน NTUN · พอร์ตตัวอย่าง · หลักสูตร · ค่ายและการแข่งขัน"),h("div",{className:"tabs",style:{flexWrap:"wrap"}},...tabs.map(t=>h("button",{key:t,type:"button",className:tab===t?"active":"",onClick:()=>{T(t);L(18)}},t+(t===tabs[0]?" ("+school.length+")":t===tabs[5]?" ("+saved.length+")":"")))),h("label",null,"ค้นหาด้วยคำสำคัญ",h("input",{type:"search",value:q,placeholder:"เช่น วิศวกรรมคอมพิวเตอร์, AI, แพทย์",onChange:e=>{Q(e.target.value);L(18)}})),h("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}},sel("มหาวิทยาลัย",[...new Set([...unis,...books.flatMap(r=>r.uni.split(" · "))])].sort(),uni,U),sel("คณะ / สาขา",[...new Set([...majors,"รัฐศาสตร์","ศึกษาศาสตร์","ศิลปศาสตร์","เทคโนโลยีสารสนเทศ",...books.map(r=>r.major)])].sort(),major,M)),btn("ล้างตัวกรอง",()=>{Q("");U("");M("");L(18)})),
- tab===tabs[0]?h("p",null,"พอร์ตของนักเรียนและรุ่นพี่ที่อนุญาตให้เผยแพร่และปิดข้อมูลส่วนตัวแล้ว ผู้ดูแลเพิ่มได้ใน ระบบผู้ดูแล → ห้องเรียน → พอร์ต"):h("p",null,"แหล่งภายนอกเปิดในแท็บใหม่ ตัวกรองค้นรายการในระบบ ปุ่มค้นในเว็บนี้ใช้ค้นจากต้นทางผ่าน Google ไม่ใช่ผลสดจาก API"),
- tab===tabs[3]||tab===tabs[4]?h("div",{className:"panel"},h("p",null,"ข่าวกิจกรรมจากระบบเดิมและแหล่งค้นเพิ่มเติม ตรวจอายุ คุณสมบัติ ค่าใช้จ่าย วันปิดรับ และผู้จัดก่อนสมัคร"),h("label",null,h("input",{type:"checkbox",checked:closed,onChange:e=>C(e.target.checked)})," แสดงรายการที่ปิดรับแล้ว")):null,
- h("div",{role:"status"},filtered.length+(tab===tabs[1]?" พอร์ตตัวอย่างรายเล่ม":" รายการ · รวมรายการและแหล่งค้น")),
- filtered.length?h("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:12}},...filtered.slice(0,limit).map(card)):h("div",{className:"panel empty"},h("h3",null,tab===tabs[0]&&!school.length?"ยังไม่มีพอร์ตนักเรียน NTUN":"ไม่พบรายการ"),h("p",null,tab===tabs[0]&&!school.length?"เมื่อผู้ดูแลเพิ่มพอร์ตที่ได้รับอนุญาตแล้ว จะปรากฏที่นี่โดยอัตโนมัติ":"ลองเปลี่ยนคำค้นหรือล้างตัวกรอง")),
- filtered.length>limit?btn("ดูเพิ่มเติม",()=>L(v=>v+18)):null,
- tab===tabs[1]?h("details",{className:"panel"},h("summary",null,"แหล่งค้นพอร์ตเพิ่มเติม"),h("p",null,"รายการต่อไปนี้เป็นคลังภายนอก ไม่ใช่พอร์ตหนึ่งเล่ม"),...all.filter(r=>r.source&&r.cat===tabs[1]).map(r=>h("div",{key:r.id,style:{marginTop:8}},link(r.url,r.name),search?link(scoped(r),"ค้นเพิ่มเติมในแหล่งนี้"):null))):null,
- h("small",null,"บันทึกรายการในเบราว์เซอร์นี้เท่านั้น · ตรวจสอบต้นทางก่อนสมัคร ไม่ส่งข้อมูลส่วนตัวหรือชำระเงินโดยไม่ตรวจสอบผู้จัด"));
+function schoolBooks(rows) {
+  return rows
+    .filter(
+      ({ kind, data: d }) =>
+        kind === "portfolio" &&
+        approved(d.consent) &&
+        approved(d.redacted) &&
+        safe(d.url) &&
+        /\.pdf(?:$|[?#])/i.test(d.url),
+    )
+    .map(({ id, data: d }) => ({
+      id: "ntun-" + id,
+      tab: "ntun",
+      book: true,
+      name: d.title,
+      faculty: d.faculty || "พอร์ต NTUN",
+      subject: d.track,
+      url: d.url,
+    }));
 }
-
-export default PortfolioExplorer;
+function opportunities(rows, external) {
+  const seen = new Set();
+  return [...rows, ...external]
+    .filter((r) => {
+      if (r.kind !== "camp" || !safe(r.data.url) || seen.has(r.data.url))
+        return false;
+      seen.add(r.data.url);
+      return true;
+    })
+    .map(({ id, data: d }) => ({
+      id: "camp-" + id,
+      tab: /แข่งขัน|ประกวด|contest|hackathon|competition/i.test(
+        d.tag + " " + d.title,
+      )
+        ? "contests"
+        : "camps",
+      name: d.title,
+      desc: String(d.body || "").slice(0, 215),
+      date: d.date,
+      url: d.url,
+      meta: d,
+    }));
+}
+function ShelfCard({ item, open, marked, toggle }) {
+  return (
+    <article className="pf-item">
+      <button
+        className="pf-open"
+        onClick={() => open(item)}
+        aria-label={"เปิดอ่านพอร์ต " + item.name}
+      >
+        <span className="pf-jacket">
+          {item.url ? (
+            <PdfPage thumbnail url={item.url} />
+          ) : (
+            <Cover book={item} />
+          )}
+        </span>
+        <span className="pf-meta">{item.faculty}</span>
+        <strong>{item.name}</strong>
+        <span className="pf-read">
+          <BookOpen size={16} />
+          {item.url ? "เปิดอ่าน PDF" : "เปิดอ่าน · 5 หน้า"}
+          <ChevronRight size={16} />
+        </span>
+      </button>
+      <button
+        className="pf-save"
+        aria-label={"บันทึก " + item.name}
+        aria-pressed={marked}
+        onClick={toggle}
+      >
+        <Bookmark size={18} fill={marked ? "currentColor" : "none"} />
+      </button>
+    </article>
+  );
+}
+export default function PortfolioExplorer({ rows }) {
+  const [tab, setTab] = useState("examples"),
+    [q, query] = useState(""),
+    [filter, choose] = useState(""),
+    [saved, setSaved] = useState([]),
+    [limit, more] = useState(16),
+    [closed, showClosed] = useState(false),
+    [selected, open] = useState(null);
+  const isShelf = tab === "examples" || tab === "ntun",
+    isEvent = tab === "camps" || tab === "contests";
+  const feed = useDiscovery(
+    isEvent || (tab === "saved" && saved.some((id) => id.startsWith("camp-")))
+      ? "policies/portfolio-camp"
+      : "inactive",
+  );
+  function reset() {
+    query("");
+    choose("");
+    more(16);
+    showClosed(false);
+  }
+  function switchTab(t) {
+    setTab(t);
+    reset();
+    open(null);
+  }
+  useEffect(() => {
+    function restore() {
+      const key = location.hash.slice(1);
+      switchTab(Object.hasOwn(tabs, key) ? key : "examples");
+    }
+    restore();
+    window.addEventListener("hashchange", restore);
+    try {
+      const value = JSON.parse(localStorage.getItem(storage) || "[]");
+      if (Array.isArray(value))
+        setSaved(value.filter((v) => typeof v === "string"));
+    } catch {}
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
+  const school = schoolBooks(rows);
+  const resources = isShelf
+    ? []
+    : [...opportunities(rows, feed?.rows || []), ...catalog];
+  const all = [...examples, ...school, ...resources];
+  const entries = all.filter((r) =>
+    tab === "saved" ? saved.includes(r.id) : tab === r.tab,
+  );
+  const faculties = [
+    ...new Set(entries.map((r) => r.faculty).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b, "th"));
+  const words = q.trim().toLowerCase().split(/\s+/);
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Bangkok",
+  }).format(new Date());
+  const filtered = entries.filter(
+    (r) =>
+      (!isEvent || closed || !r.date || r.date >= today) &&
+      (!filter ||
+        (isEvent
+          ? hasTopic(r.meta || { title: r.name, body: r.desc }, filter)
+          : r.faculty === filter)) &&
+      words.every((w) =>
+        [r.name, r.faculty, r.subject, r.project, r.desc, r.meta?.topics]
+          .join(" ")
+          .toLowerCase()
+          .includes(w),
+      ),
+  );
+  function toggle(id) {
+    const next = saved.includes(id)
+      ? saved.filter((x) => x !== id)
+      : [...saved, id];
+    setSaved(next);
+    try {
+      localStorage.setItem(storage, JSON.stringify(next));
+    } catch {}
+  }
+  return (
+    <section className="pf" aria-label="คลังพอร์ตและกิจกรรม">
+      <div className="pf-tabs">
+        {Object.entries(tabs).map(([id, label]) =>
+          id === "ntun" && !school.length && tab !== id ? null : (
+            <button
+              key={id}
+              aria-pressed={tab === id}
+              onClick={() => {
+                history.replaceState(
+                  history.state,
+                  "",
+                  location.pathname +
+                    location.search +
+                    (id === "examples" ? "" : "#" + id),
+                );
+                switchTab(id);
+              }}
+            >
+              {id === "saved" && <Bookmark size={16} />}
+              {label}
+            </button>
+          ),
+        )}
+      </div>
+      <div className="pf-filter">
+        <label>
+          <Search size={19} />
+          <input
+            type="search"
+            placeholder={
+              isShelf ? "ค้นหาคณะ สาขา หรือชื่อโครงงาน" : "ค้นหาตามชื่อหรือหัวข้อ"
+            }
+            aria-label="ค้นหาในหมวดนี้"
+            value={q}
+            onChange={(e) => {
+              query(e.target.value);
+              more(16);
+            }}
+          />
+        </label>
+        {(isEvent || (isShelf && faculties.length > 0)) && (
+          <select
+            aria-label={isEvent ? "ทุกสาขา" : "ทุกคณะ"}
+            value={filter}
+            onChange={(e) => {
+              choose(e.target.value);
+              more(16);
+            }}
+          >
+            <option value="">{isEvent ? "ทุกสาขา" : "ทุกคณะ"}</option>
+            {(isEvent ? interests : faculties).map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        )}
+        {(q || filter) && (
+          <button className="pf-reset" onClick={reset}>
+            <X size={16} /> ล้าง
+          </button>
+        )}
+      </div>
+      {isEvent && (
+        <label className="pf-check">
+          <input
+            type="checkbox"
+            checked={closed}
+            onChange={(e) => showClosed(e.target.checked)}
+          />{" "}
+          รวมรายการที่ปิดรับแล้ว
+        </label>
+      )}
+      <div className="pf-summary">
+        <strong role="status">
+          {filtered.length} {isShelf ? "เล่ม" : "รายการ"}
+        </strong>
+        {tab === "examples" && (
+          <span>ทุกเล่มใช้ข้อมูลสมมติเพื่อเป็นตัวอย่างการจัดพอร์ต</span>
+        )}
+      </div>
+      {filtered.length ? (
+        <div className="pf-grid">
+          {filtered.slice(0, limit).map((r) =>
+            r.book ? (
+              <ShelfCard
+                key={r.id}
+                item={r}
+                open={open}
+                marked={saved.includes(r.id)}
+                toggle={() => toggle(r.id)}
+              />
+            ) : (
+              <article key={r.id} className="panel pf-resource">
+                <h3>{r.name}</h3>
+                <p>{r.desc}</p>
+                {r.date && <small>ปิดรับ {r.date}</small>}
+                <div>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    ดูรายละเอียด ↗
+                  </a>
+                  <button
+                    aria-pressed={saved.includes(r.id)}
+                    onClick={() => toggle(r.id)}
+                  >
+                    {saved.includes(r.id) ? "บันทึกแล้ว" : "บันทึก"}
+                  </button>
+                </div>
+              </article>
+            ),
+          )}
+        </div>
+      ) : (
+        <div className="panel empty">
+          {q || filter
+            ? "ไม่พบรายการที่ตรงกัน"
+            : tab === "saved"
+              ? "กดรูปที่คั่นหนังสือบนปกเพื่อเก็บไว้อ่านภายหลัง"
+              : "ยังไม่มีรายการในหมวดนี้"}
+        </div>
+      )}
+      {filtered.length > limit && (
+        <button className="btn" onClick={() => more(limit + 16)}>
+          ดูเพิ่มเติม
+        </button>
+      )}
+      {selected && <Reader book={selected} close={() => open(null)} />}
+    </section>
+  );
+}
