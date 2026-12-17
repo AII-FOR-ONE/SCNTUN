@@ -229,32 +229,74 @@ try {
   assert.equal(await tabs.count(), 1);
   assert.equal(await tab("พอร์ต").getAttribute("aria-pressed"), "true");
   await page.setViewportSize({ width: 375, height: 812 });
-  await tab("ค่ายและกิจกรรม").click();
+  await tab("ค่ายและแข่งขัน").click();
   assert.equal(page.url(), url + "#camps");
   await page.locator(".pf-resource").first().waitFor();
   await shot("camps");
   await page.getByLabel("ค้นหาในหมวดนี้").fill("TCASter");
   assert.ok(await page.locator(".pf-resource").count());
-  await tab("การแข่งขัน").click();
-  assert.equal(page.url(), url + "#contests");
+  assert.equal(await tab("การแข่งขัน").count(), 0);
+  const searchCamp = page.getByLabel("ค้นหาในหมวดนี้");
+  const subjects = page.getByLabel("ทุกสาขา");
+  await searchCamp.fill("คณิต");
+  await subjects.selectOption("คณิตศาสตร์");
+  const olympiad = page.locator(".pf-resource").filter({ hasText: "สอวน." });
+  await olympiad.first().waitFor();
+  await searchCamp.fill("วิทย์ YSC");
+  await subjects.selectOption("วิทยาศาสตร์");
+  await page.locator(".pf-resource").filter({ hasText: "YSC สวทช." }).waitFor();
+  await page.locator(".pf-reset").click();
   await page.getByLabel("ค้นหาในหมวดนี้").fill("Contest Thailand");
   const resource = page
     .locator(".pf-resource")
     .filter({ hasText: "Contest Thailand" })
     .first();
   await resource.waitFor();
-  await resource.getByRole("button").click();
+  const target = await resource
+    .locator(".pf-resource-actions a")
+    .getAttribute("href");
+  assert.equal(target, "https://contest-thailand.com/");
+  const qr = resource.locator(".pf-qr");
+  if (process.env.SHOTS)
+    await qr.screenshot({ path: process.env.SHOTS + "/code.png" });
+  await qr.click();
+  const popup = page.getByRole("dialog", { name: /QR Code Contest Thailand/ });
+  await popup.locator("div > svg").waitFor();
+  assert.equal(await popup.getByRole("link").getAttribute("href"), target);
+  if (process.env.SHOTS)
+    await popup
+      .locator("div > svg")
+      .screenshot({ path: process.env.SHOTS + "/large.png" });
+  await popup.getByLabel("ปิด QR Code").click();
+  const mark = resource.locator(".pf-mark");
+  await mark.click();
+  assert.equal(await mark.getAttribute("aria-pressed"), "true");
   await tab("บันทึกไว้").click();
   await resource.waitFor();
+  await page.reload();
+  await resource.waitFor();
+  await mark.click();
+  await resource.waitFor({ state: "detached" });
   await tab("มหาวิทยาลัย").click();
   await page.locator(".pf-resource").first().waitFor();
+  await page.locator(".pf-resource .pf-qr").first().waitFor();
+  await shot("universities");
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      String(width),
+    );
+  }
   await tab("พอร์ต").click();
   assert.equal(page.url(), url);
   await page.getByLabel("ค้นหาพอร์ต").waitFor();
   await page.goto(url + "#contests");
   await page
     .locator('.pf-tabs [aria-pressed="true"]')
-    .filter({ hasText: "การแข่งขัน" })
+    .filter({ hasText: "ค่ายและแข่งขัน" })
     .waitFor();
   await page.goto(url + "#camps");
   await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");

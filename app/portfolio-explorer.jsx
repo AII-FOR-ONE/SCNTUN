@@ -1,7 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Bookmark, BookOpen, ChevronRight, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Bookmark,
+  BookOpen,
+  ChevronRight,
+  Search,
+  X,
+} from "lucide-react";
 
+import { QRCodeSVG } from "qrcode.react";
+import { dateText } from "./client";
 import sources from "./opportunity-sources.json";
 import {
   facultyName,
@@ -16,18 +25,59 @@ import { interests, hasTopic } from "./topics";
 const storage = "scntun-opportunities-v1";
 const tabs = {
   portfolio: "พอร์ต",
-  camps: "ค่ายและกิจกรรม",
-  contests: "การแข่งขัน",
+  camps: "ค่ายและแข่งขัน",
   universities: "มหาวิทยาลัย",
   saved: "บันทึกไว้",
 };
-const catalog = sources.map(([cat, name, url, desc], i) => ({
-  id: "source-" + (i + 4),
-  tab: Object.keys(tabs).find((k) => tabs[k] === cat),
-  name,
-  url,
-  desc,
-}));
+// Keep existing local bookmark IDs even for sources listed under both types.
+const catalog = [];
+const sourceIds = new Map();
+sources.forEach(([category, name, url, desc], i) => {
+  const id = "source-" + (i + 4);
+  const existing = catalog.find((item) => item.url === url);
+  sourceIds.set(id, existing?.id || id);
+  if (existing) {
+    existing.type = "ค่ายและแข่งขัน";
+    existing.desc += " · " + desc;
+    return;
+  }
+  catalog.push({
+    id,
+    name,
+    url,
+    desc,
+    type: category,
+    tab: category === "มหาวิทยาลัย" ? "universities" : "camps",
+  });
+});
+const topicAliases = {
+  คณิต: "คณิตศาสตร์",
+  วิทย์: "วิทยาศาสตร์",
+  วิทยาศาสตร์: "วิทยาศาสตร์",
+  คอม: "คอมพิวเตอร์",
+  วิศวะ: "วิศวกรรม",
+  math: "คณิตศาสตร์",
+  science: "วิทยาศาสตร์",
+};
+function matchesActivity(item, filter, words) {
+  const data = item.meta || { title: item.name, body: item.desc };
+  if (!hasTopic(data, filter)) return false;
+  const text = [
+    item.name,
+    item.type,
+    data.tag,
+    data.body,
+    data.topics,
+    data.source,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return words.every(
+    (word) =>
+      text.includes(word) ||
+      (Object.hasOwn(topicAliases, word) && hasTopic(data, topicAliases[word])),
+  );
+}
 function safe(url) {
   return (
     typeof url === "string" &&
@@ -46,11 +96,12 @@ function opportunities(rows, external) {
     })
     .map(({ id, data: d }) => ({
       id: "camp-" + id,
-      tab: /แข่งขัน|ประกวด|contest|hackathon|competition/i.test(
+      tab: "camps",
+      type: /แข่งขัน|ประกวด|contest|hackathon|competition/i.test(
         d.tag + " " + d.title,
       )
-        ? "contests"
-        : "camps",
+        ? "การแข่งขัน"
+        : "ค่ายและกิจกรรม",
       name: d.title,
       desc: String(d.body || "").slice(0, 215),
       date: d.date,
@@ -219,6 +270,88 @@ function PortfolioShelf({ rows }) {
     </section>
   );
 }
+function ResourceCard({ item, marked, toggle }) {
+  const dialog = useRef(null);
+  const [expanded, expand] = useState(false);
+  const url = new URL(item.url, location.origin).href;
+  const canEncode = new TextEncoder().encode(url).length <= 2900;
+  const action = marked ? "เลิกบันทึก" : "บันทึก";
+  const link = (
+    <a
+      className="pf-details"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      ดูรายละเอียด <ArrowUpRight size={17} aria-hidden="true" />
+    </a>
+  );
+  return (
+    <article className="panel pf-resource">
+      <div className="pf-resource-top">
+        <span className="pf-category">{item.type}</span>
+        <button
+          type="button"
+          className="pf-mark"
+          title={action}
+          aria-label={action + " " + item.name}
+          aria-pressed={marked}
+          onClick={toggle}
+        >
+          <Bookmark
+            size={20}
+            strokeWidth={1.8}
+            fill={marked ? "currentColor" : "none"}
+          />
+        </button>
+      </div>
+      <h3>{item.name}</h3>
+      {item.desc && <p>{item.desc}</p>}
+      {item.date && <small>ปิดรับ {dateText(item.date)}</small>}
+      <div className="pf-resource-actions">
+        {link}
+        {canEncode && (
+          <button
+            type="button"
+            className="pf-qr"
+            aria-label={"ขยาย QR Code " + item.name}
+            aria-haspopup="dialog"
+            onClick={() => {
+              expand(true);
+              dialog.current.showModal();
+            }}
+          >
+            <QRCodeSVG value={url} size={96} marginSize={4} />
+          </button>
+        )}
+      </div>
+      {canEncode && (
+        <dialog
+          ref={dialog}
+          onClose={() => expand(false)}
+          className="pf-qr-dialog"
+          aria-label={"QR Code " + item.name}
+          onClick={(e) => {
+            if (e.target === dialog.current) dialog.current.close();
+          }}
+        >
+          <div>
+            <button
+              type="button"
+              aria-label="ปิด QR Code"
+              onClick={() => dialog.current.close()}
+            >
+              <X size={22} />
+            </button>
+            <h3>{item.name}</h3>
+            {expanded && <QRCodeSVG value={url} size={300} marginSize={4} />}
+            {link}
+          </div>
+        </dialog>
+      )}
+    </article>
+  );
+}
 export default function PortfolioExplorer({ rows }) {
   const [tab, setTab] = useState("portfolio"),
     [q, query] = useState(""),
@@ -226,7 +359,7 @@ export default function PortfolioExplorer({ rows }) {
     [saved, setSaved] = useState([]),
     [limit, more] = useState(16),
     [closed, showClosed] = useState(false);
-  const isEvent = tab === "camps" || tab === "contests";
+  const isEvent = tab === "camps";
   const feed = useDiscovery(
     isEvent || (tab === "saved" && saved.some((id) => id.startsWith("camp-")))
       ? "policies/portfolio-camp"
@@ -245,14 +378,26 @@ export default function PortfolioExplorer({ rows }) {
   useEffect(() => {
     function restore() {
       const key = location.hash.slice(1);
-      switchTab(Object.hasOwn(tabs, key) ? key : "portfolio");
+      switchTab(
+        key === "contests"
+          ? "camps"
+          : Object.hasOwn(tabs, key)
+            ? key
+            : "portfolio",
+      );
     }
     restore();
     window.addEventListener("hashchange", restore);
     try {
       const value = JSON.parse(localStorage.getItem(storage) || "[]");
       if (Array.isArray(value))
-        setSaved(value.filter((v) => typeof v === "string"));
+        setSaved([
+          ...new Set(
+            value
+              .filter((v) => typeof v === "string")
+              .map((v) => sourceIds.get(v) || v),
+          ),
+        ]);
     } catch {}
     return () => window.removeEventListener("hashchange", restore);
   }, []);
@@ -290,18 +435,18 @@ export default function PortfolioExplorer({ rows }) {
   const entries = [...opportunities(rows, feed?.rows || []), ...catalog].filter(
     (r) => (tab === "saved" ? saved.includes(r.id) : tab === r.tab),
   );
-  const words = q.trim().toLowerCase().split(/\s+/);
+  const words = q
+    .trim()
+    .toLowerCase()
+    .replace(/งานแข่ง/g, "แข่ง")
+    .split(/\s+/);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Bangkok",
   }).format(new Date());
   const filtered = entries.filter(
     (r) =>
       (!isEvent || closed || !r.date || r.date >= today) &&
-      (!filter ||
-        hasTopic(r.meta || { title: r.name, body: r.desc }, filter)) &&
-      words.every((w) =>
-        [r.name, r.desc, r.meta?.topics].join(" ").toLowerCase().includes(w),
-      ),
+      matchesActivity(r, filter, words),
   );
   function toggle(id) {
     const next = saved.includes(id)
@@ -320,7 +465,7 @@ export default function PortfolioExplorer({ rows }) {
           <Search size={19} />
           <input
             type="search"
-            placeholder={"ค้นหาตามชื่อหรือหัวข้อ"}
+            placeholder={isEvent ? "ค้นหาค่าย งานแข่ง หรือวิชา" : "ค้นหาตามชื่อหรือหัวข้อ"}
             aria-label="ค้นหาในหมวดนี้"
             value={q}
             onChange={(e) => {
@@ -366,24 +511,14 @@ export default function PortfolioExplorer({ rows }) {
         <strong role="status">{filtered.length} รายการ</strong>
       </div>
       {filtered.length ? (
-        <div className="pf-grid">
+        <div className="pf-grid pf-resources">
           {filtered.slice(0, limit).map((r) => (
-            <article key={r.id} className="panel pf-resource">
-              <h3>{r.name}</h3>
-              <p>{r.desc}</p>
-              {r.date && <small>ปิดรับ {r.date}</small>}
-              <div>
-                <a href={r.url} target="_blank" rel="noopener noreferrer">
-                  ดูรายละเอียด ↗
-                </a>
-                <button
-                  aria-pressed={saved.includes(r.id)}
-                  onClick={() => toggle(r.id)}
-                >
-                  {saved.includes(r.id) ? "บันทึกแล้ว" : "บันทึก"}
-                </button>
-              </div>
-            </article>
+            <ResourceCard
+              key={r.id}
+              item={r}
+              marked={saved.includes(r.id)}
+              toggle={() => toggle(r.id)}
+            />
           ))}
         </div>
       ) : (
