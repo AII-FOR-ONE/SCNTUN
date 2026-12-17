@@ -105,6 +105,27 @@ try {
     assert.equal(await dialog.locator("h2").innerText(), title);
     assert.equal(await dialog.locator(".pf-caption").innerText(), title);
     if (i === 0) await shot("cover");
+    if (i === 0 && !safari) {
+      // A horizontal swipe must turn the page without triggering browser back.
+      const session = await page.context().newCDPSession(page);
+      for (const direction of [1, -1]) {
+        for (let step = 0; step <= 10; step++) {
+          await session.send("Input.dispatchTouchEvent", {
+            type: step ? "touchMove" : "touchStart",
+            touchPoints: [{ x: 195 + direction * (100 - step * 20), y: 280 }],
+          });
+        }
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForFunction(
+          (n) => document.querySelector(".pf-nav select")?.value === String(n),
+          direction === 1 ? 2 : 1,
+        );
+      }
+      await session.detach();
+    }
     for (let j = 2; j <= 5; j++) {
       await dialog.getByLabel("หน้าถัดไป").click();
       assert.equal(await dialog.locator("select").inputValue(), "" + j);

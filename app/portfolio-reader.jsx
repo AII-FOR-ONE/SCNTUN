@@ -243,7 +243,11 @@ export default function Reader({ book, close }) {
         </div>
         <div
           className="pf-scroller"
+          style={{ touchAction: zoom === 1 ? "pan-y pinch-zoom" : "auto" }}
           ref={scroller}
+          onTouchCancel={() => {
+            touch.current = null;
+          }}
           onTouchStart={(e) => {
             const t = e.touches[0];
             touch.current =
