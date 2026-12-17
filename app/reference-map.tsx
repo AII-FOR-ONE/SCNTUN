@@ -64,6 +64,8 @@ const icons = [
   Trees,
   House,
   CarFront,
+  Route,
+  Route,
 ];
 const placeOrder = [
   0,
@@ -123,7 +125,28 @@ function PlanLevel({
                 height: (r.h / h) * 100 + "%",
               }}
               onClick={() => choose(r)}
-            />
+            >
+              {r.name.startsWith("ลิฟต์") && (
+                <span
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    display: "grid",
+                    placeItems: "center",
+                    background: room === r ? "#087768" : "#e2f4f2",
+                    color: room === r ? "white" : "#143444",
+                    writingMode: "vertical-rl",
+                    transform: "rotate(180deg)",
+                    fontSize: 11,
+                    lineHeight: 1,
+                    fontWeight: 700,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {r.name}
+                </span>
+              )}
+            </button>
           ))}
       </div>
     </div>
@@ -468,10 +491,10 @@ export function ReferenceSchoolMap() {
                 <picture>
                   <source
                     media="(max-width:740px) and (orientation:portrait)"
-                    srcSet={poster + "tall.jpg?v=sammakorn2"}
+                    srcSet={poster + "tall.jpg?v=campus3"}
                   />
                   <img
-                    src={poster + "wide.jpg?v=sammakorn2"}
+                    src={poster + "wide.jpg?v=campus3"}
                     alt={
                       place === accessView
                         ? "แนวถนนผ่านประตูโรงเรียนและลานวนรถ"
@@ -607,8 +630,8 @@ export function ReferenceSchoolMap() {
                         ? [
                             "",
                             "ตรงข้ามประตู รอบลานหน้าเสาธง",
-                            "ฝั่งซ้ายของอาคาร 1 เมื่อมองจากประตู",
                             "ฝั่งขวาของอาคาร 1 เมื่อมองจากประตู",
+                            "ฝั่งซ้ายของอาคาร 1 ใกล้บ้านไม้ AI",
                           ][place] + " · เลือกชั้นเพื่อดูห้อง"
                         : noGL
                           ? "เลือกอาคารเพื่อดูผังชั้น"

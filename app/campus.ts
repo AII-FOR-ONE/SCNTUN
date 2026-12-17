@@ -19,7 +19,14 @@ export const rooms = Object.entries(floors).flatMap(([key, data]) =>
       name: String(name),
       title: (code ? code + " · " : "") + name,
       where: "อาคาร " + building + " ชั้น " + floor,
-      x: +x,
+      // The original sheet has the two lift captions exchanged. Keep
+      // stable room IDs and assign the actual shafts as seen from the gate.
+      x:
+        building === 1 && name === "ลิฟต์ใหญ่"
+          ? 847
+          : building === 1 && name === "ลิฟต์เล็ก"
+            ? 104
+            : +x,
       y: +y,
       w: +w,
       h: +h,
@@ -50,9 +57,26 @@ export function matchesRoom(r: Room, s: string) {
 // School-local axes (measured from the relative positions in the aerial views).
 // Building 1 is the anchor. Use the same footprint for the structure and room slices.
 export const blocks = {
-  two: { x: -19, z: -13, width: 27, depth: 40 },
-  three: { x: 139, z: -25.5, width: 52, depth: 16 },
+  two: { x: 138, z: -13, width: 27, depth: 40 },
+  three: { x: -15, z: -25.5, width: 34, depth: 16 },
 };
+export const aiHouse = { x: blocks.three.x, z: 2 };
+export const links = [
+  {
+    building: 2,
+    x1: 110,
+    x2: blocks.two.x - blocks.two.width / 2,
+    z: -21,
+    floors: [1, 3, 4, 5, 6],
+  },
+  {
+    building: 3,
+    x1: blocks.three.x + blocks.three.width / 2,
+    x2: 6,
+    z: -21,
+    floors: [1, 2],
+  },
+];
 export const accessView = 12;
 export const places = [
   { title: "ทั้งโรงเรียน", x: 10, z: 43, y: 0, span: 437 },
@@ -111,18 +135,26 @@ export const places = [
   },
   {
     title: "บ้านไม้ AI",
-    x: 140,
-    z: 7,
+    ...aiHouse,
     y: 6,
-    span: 57,
+    span: 54,
     aliases: "บ้านไม้เอไอ เรือนไม้",
     hint: "กลางสนามหญ้าหน้าอาคาร 3 · รูปทรงจำลองจากภาพมุมสูง",
   },
   { title: "ลานรับส่ง", x: 88, z: 58, y: 1, span: 77, aliases: "ที่จอดรถ จุดรับส่ง" },
+  ...links.map((l) => ({
+    title: "ทางเชื่อม 1–" + l.building,
+    aliases: "ทางเชื่อมอาคาร " + l.building + " ทางไปตึก " + l.building,
+    x: (l.x1 + l.x2) / 2,
+    z: l.z,
+    y: Math.max(...l.floors) * 3.75,
+    span: 55,
+    hint:
+      "ผังอาคาร 1 ระบุทางไปอาคาร " + l.building + " ที่ชั้น " + l.floors.join(" · "),
+  })),
 ];
 export type View = { place: number; floor: number; room?: Room };
-// From the entrance, building 2 is on the left. Page 1 has it on the
-// right, hence the reversed horizontal axis. Building 3 runs lengthwise.
+// Looking in from the gate, positive X points towards Building 2.
 export function footprint(r: Room) {
   const [x0, y0] = floorInfo(r.building, r.floor).crop;
   const { x, y, w, h } = r,
@@ -130,7 +162,7 @@ export function footprint(r: Room) {
     v = y + h / 2;
   if (r.building === 1)
     return {
-      x: 58 + ((485 - u) * 104) / 900,
+      x: 58 + ((u - 485) * 104) / 900,
       z: -34 + ((v - 125) * 50) / 434,
       w: (w * 104) / 900,
       d: (h * 50) / 434,
@@ -138,7 +170,7 @@ export function footprint(r: Room) {
   const { two, three } = blocks;
   if (r.building === 2)
     return {
-      x: two.x + ((v - y0 - 6) / 121 - 0.5) * two.width,
+      x: two.x + (0.5 - (v - y0 - 6) / 121) * two.width,
       z: two.z + (0.5 - (u - x0 - 7) / 398) * two.depth,
       w: (h * two.width) / 121,
       d: (w * two.depth) / 398,

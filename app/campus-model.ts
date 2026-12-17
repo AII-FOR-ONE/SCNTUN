@@ -1,5 +1,5 @@
 import * as T from "three";
-import { blocks } from "./campus";
+import { blocks, aiHouse, links } from "./campus";
 
 // Metres are approximate. The X axis follows the long side of the campus.
 // Batch repeated architectural details by floor so cutaways cost no rebuild.
@@ -395,6 +395,36 @@ function architecture(k: Kit, b: number, f: number) {
         sign("น.ต.อ.น.", "#fff8e7", "#234a7b", 58, y + 4.7, -15.52, 4.8, 0.91);
         k.form("cone", 58, y + 6.45, -15.4, 1.26, 2.42, 0.62, brass);
       });
+    // The slabs follow the marked connections on the Building 1 plans.
+    for (const link of links) {
+      if (!link.floors.includes(f)) continue;
+      const x = (link.x1 + link.x2) / 2,
+        w = link.x2 - link.x1,
+        z = link.z;
+      box(x, y + 0.22, z, w, 0.45, 3.8, plaster);
+      for (const side of [-1, 1]) {
+        const edge = z + side * 1.8;
+        box(x, y + 0.28, edge, w, 0.36, 0.22, trim);
+        box(x, y + 0.84, edge, w, 0.72, 0.18, white);
+        box(x, y + 1.42, edge, w, 0.1, 0.12, deep);
+        const n = Math.ceil(w / 4);
+        for (let j = 0; j <= n; j++) {
+          const u = link.x1 + (j * w) / n;
+          box(u, y + 1.95, edge, 0.24, 3.8, 0.24, plaster);
+          if (f === 3 && link.building === 2)
+            box(u, y - story / 2, edge, 0.26, story, 0.26, plaster);
+        }
+      }
+      box(
+        x,
+        y + story,
+        z,
+        w,
+        0.24,
+        4.05,
+        link.floors.at(-1) === f ? tile : plaster,
+      );
+    }
   } else if (b === 2) {
     const { x, z, width, depth } = blocks.two;
     wing(x, z, depth, width, 7, true);
@@ -869,7 +899,28 @@ function landscape(k: Kit) {
     fill(18, 12, 45, 15, "#c8c9ba");
     fill(50, 42, 61, 32, "#c6c5b9");
     fill(28, 40, 26, 31, "#d4cebd");
-    fill(-31, 0, 27, 20, "#cacab9");
+    fill(-33, -16, 36, 32, "#98b970");
+    fill(122, -35, 32, 52, "#cacab9");
+    walk(
+      [
+        [-30, 14],
+        [-30, -11],
+        [-22, -15],
+        [-6, -15],
+        [4, -17],
+      ],
+      2.3,
+    );
+    walk(
+      [
+        [-15, 9],
+        [-15, 14],
+        [1, 14],
+        [3, 10],
+        [3, -16],
+      ],
+      2.4,
+    );
     // East boundary lane and the road behind the north stands.
     fill(-158, -48, 336, 7, "#a1a9a8");
     fill(-155, -43, 5, 105, "#a7acaa");
@@ -895,10 +946,8 @@ function landscape(k: Kit) {
     walk(
       [
         [-37, 22],
-        [-35, 9],
-        [-20, 9],
-        [3, 9],
-        [10, 4],
+        [-32, 14],
+        [-15, 14],
       ],
       3,
     );
@@ -907,26 +956,20 @@ function landscape(k: Kit) {
         [85, 13],
         [89, 20],
         [111, 20],
-        [117, 12],
-        [123, -13],
+        [118, 12],
+        [118, -17],
       ],
       3.4,
     );
     walk(
       [
-        [120, -12],
-        [127, -6],
-        [147, -6],
-        [157, -13],
+        [118, 9],
+        [139, 9],
+        [157, 9],
+        [157, -15],
       ],
       2.7,
     );
-    walk([
-      [140, -6],
-      [140, 9],
-      [157, 14],
-      [164, -13],
-    ]);
     walk([
       [66, 42],
       [80, 35],
@@ -969,7 +1012,7 @@ function landscape(k: Kit) {
     c.fill();
     for (const z of [54, 63])
       for (let i = 0; i < 11; i++) fill(71 + i * 3, z, 0.15, 5, "#ffffe9");
-    for (let i = 0; i < 10; i++) fill(-32 + i * 2.7, 11, 0.17, 5, "#ffffeb");
+    for (let i = 0; i < 10; i++) fill(125 + i * 2.7, 11, 0.17, 5, "#ffffeb");
     for (let j = 0; j < 8; j++) {
       c.save();
       c.translate(55, 40);
@@ -1122,8 +1165,8 @@ function landscape(k: Kit) {
   overlay.visible = false;
   return overlay;
 }
-function garden(k: Kit) {
-  const { box, sign, roof, rod } = k;
+function timberHouse(k: Kit) {
+  const { box, sign, roof } = k;
   // Timber AI house in the lawn opposite the centre of Building 3.
   box(140, 0.24, 7, 19, 0.46, 11, 0xdad5c4);
   box(140, 2.12, 6.6, 16, 3.77, 7.6, 0x905532);
@@ -1151,6 +1194,12 @@ function garden(k: Kit) {
       box(x, 5.3, 7 + side * 2.86, 1.83, 0.11, 3.42, 0xc7cfd8, 0.27 * side);
       box(x, 5.37, 7 + side * 2.86, 1.71, 0.095, 3.29, 0x253c56, 0.27 * side);
     }
+  const house = k.finish();
+  house.position.set(aiHouse.x - 140, 0, aiHouse.z - 7);
+  return house;
+}
+function garden(k: Kit) {
+  const { box, sign, roof, rod } = k;
   // Road-facing shelter along the garden, with seats and stop marker.
   box(83, 0.21, 39.55, 24, 0.39, 4.9, 0xccc5b7);
   for (let j = -3; j <= 3; j++) {
@@ -1226,6 +1275,11 @@ function grounds(k: Kit) {
   fence(68, 35, 70, 37);
   fence(97, 37, 108, 41);
   fence(108, 41, 121, 41);
+  // Fence between Building 3 and the timber house. Leave both paths open.
+  fence(-33, -11, -31.5, -11);
+  fence(-28.5, -11, 1.5, -11);
+  fence(-33, -11, -33, 12);
+  for (const x of [-31.5, -28.5, 1.5]) box(x, 1, -11, 0.42, 2, 0.42, plaster);
   // Canopy beside the lane, ending at the guardhouse.
   for (let i = 0; i <= 21; i++) {
     const x = -79 + i * 5,
@@ -1239,10 +1293,10 @@ function grounds(k: Kit) {
     [58, -26, 104, 16],
     [13, -1, 14, 34],
     [103, -1, 14, 34],
-    [-19, -13, 27, 40],
-    [139, -25.5, 52, 16],
+    [blocks.two.x, blocks.two.z, blocks.two.width, blocks.two.depth],
+    [blocks.three.x, blocks.three.z, blocks.three.width, blocks.three.depth],
     [43, 55, 12, 19],
-    [140, 7, 17, 10],
+    [aiHouse.x, aiHouse.z, 17, 10],
     [83, 39.55, 22, 4],
   ]) {
     const shadow = drawing(256, 256, (c) => {
@@ -1258,8 +1312,9 @@ function grounds(k: Kit) {
   }
   // Covered walkways
   for (const [x, z, w] of [
-    [-14, 8.8, 38],
-    [105, 19, 25],
+    [-14, 14, 38],
+    [106, 19, 26],
+    [139, 9, 35],
   ]) {
     for (let i = 0; i < w; i += 5)
       for (const s of [-1, 1])
@@ -1344,9 +1399,9 @@ function grounds(k: Kit) {
     [119, 34],
     [126, 37],
     [146, 24],
-    [117, -3],
-    [126, 4],
-    [157, 7],
+    [-28, -5],
+    [-2, -6],
+    [162, 4],
     [159, 30],
     [98, 35],
     [103, 38],
@@ -1454,7 +1509,7 @@ function grounds(k: Kit) {
   );
   shadows.forEach((m, i) => batch.setMatrixAt(i, m));
   for (const [start, z, n, dx] of [
-    [-30.7, 13.7, 9, 2.7],
+    [126.3, 13.7, 9, 2.7],
     [72.5, 56.4, 10, 3],
     [72.5, 65.5, 10, 3],
   ])
@@ -1496,7 +1551,7 @@ export function campusModel() {
   garden(kit3d);
   sport(kit3d);
   const model = kit3d.finish();
-  model.add(contact, overlay, ...entrance(kit3d));
+  model.add(contact, overlay, ...entrance(kit3d), timberHouse(kit3d));
   const buildings = [
     [],
     ...[1, 2, 3].map((b) =>

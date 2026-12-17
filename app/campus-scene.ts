@@ -46,7 +46,13 @@ function cutaway({ place, floor, room }: View) {
     ctx.font = "bold " + Math.min(112, cv.height * 0.62) + "px sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    ctx.fillText(r.code || r.name.split(" ")[0], 192, cv.height * 0.53, 334);
+    if (r.name.startsWith("ลิฟต์")) {
+      ctx.translate(192, cv.height / 2);
+      ctx.rotate(-pi / 2);
+      ctx.font = "bold 152px sans-serif";
+      ctx.fillText(r.name, 0, 0, cv.height * 0.92);
+    } else
+      ctx.fillText(r.code || r.name.split(" ")[0], 192, cv.height * 0.53, 334);
     const texture = new T.CanvasTexture(cv);
     texture.colorSpace = T.SRGBColorSpace;
     texture.anisotropy = 4;
@@ -150,7 +156,7 @@ export function createCampus(
       const visible =
         !street &&
         (view.place === accessView
-          ? [2, 7, 13, 14, 17].includes(index)
+          ? [3, 7, 13, 14, 17].includes(index)
           : !view.place || selected) &&
         !view.room &&
         !view.floor &&
@@ -294,7 +300,7 @@ export function createCampus(
     const elev = top
       ? 1.564
       : floor
-        ? 1.18
+        ? 1.39
         : !place
           ? tall
             ? 1.08
@@ -317,8 +323,8 @@ export function createCampus(
                 ? 1.32
                 : place === 4
                   ? 0.55
-                  : place === 16
-                    ? 0.23
+                  : place === 16 || place === 18 || place === 19 || place === 3
+                    ? 0
                     : place
                       ? -0.38
                       : -0.19;
@@ -340,9 +346,18 @@ export function createCampus(
       : room
         ? Math.max(41, span * 0.72)
         : floor
-          ? [0, 74, 40, 43][place]
+          ? [0, 74, 54, 43][place]
           : span * (place === 1 ? 0.7 : 0.97);
-    const fitWidth = tall ? 250 : span;
+    // Leave the two vertical control strips clear of the classroom wings.
+    const usable = width - (width < 740 ? 116 : 146);
+    const fitWidth = tall
+      ? 250
+      : floor && !room
+        ? Math.max(
+            span,
+            ([0, 111, 34, 40][place] * width) / Math.max(140, usable),
+          )
+        : span;
     const dist = Math.max(fitWidth / ratio, fitHeight) / 0.554;
     move(target, Math.min(930, dist), yaw, elev, snap);
   }

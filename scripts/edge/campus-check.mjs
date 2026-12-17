@@ -1,9 +1,43 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { buildSync } from "esbuild";
 import { chromium } from "playwright";
 import { shell } from "./shell.mjs";
 const base = process.env.TEST_URL || "https://test.invalid";
 const gl = process.argv.includes("--3d");
+// Check the same coordinates the renderer uses, without a WebGL dependency.
+const bundle = buildSync({
+  entryPoints: ["app/campus.ts"],
+  bundle: true,
+  write: false,
+  format: "esm",
+});
+const campus = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(bundle.outputFiles[0].contents).toString("base64")
+);
+const { places, rooms, footprint, links } = campus;
+assert.ok(places[3].x < places[1].x && places[1].x < places[2].x);
+assert.equal(places[16].x, places[3].x);
+assert.ok(places[16].z > places[3].z);
+for (const link of links) assert.ok(link.x2 > link.x1);
+for (let f = 1; f <= 7; f++) {
+  const first = rooms.filter((r) => r.building === 1 && r.floor === f);
+  const big = first.find((r) => r.name === "ลิฟต์ใหญ่"),
+    small = first.find((r) => r.name === "ลิฟต์เล็ก");
+  assert.ok(
+    footprint(big).x > places[1].x &&
+      footprint(small).x < places[1].x &&
+      big.x > small.x,
+  );
+}
+for (const r of rooms) {
+  const pos = footprint(r);
+  if (r.building === 2) assert.ok(pos.x > 110);
+  if (r.building === 3) assert.ok(pos.x < 6);
+}
+const roomX = (code) => footprint(rooms.find((r) => r.code === code)).x;
+assert.ok(roomX("1411") < roomX("1419"));
 const plans = JSON.parse(fs.readFileSync("app/floors.json"));
 assert.equal(Object.keys(plans).length, 16);
 const codes = [];
