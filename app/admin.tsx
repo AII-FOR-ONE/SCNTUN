@@ -15,6 +15,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { portfolioQuery } from "./portfolio-search";
 import { Portrait } from "./portrait";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -81,7 +82,8 @@ const labels: Data = {
   answer: "ข้อถูก เริ่มจาก 1",
   explain: "เฉลย",
   track: "แผนการเรียน",
-  faculty: "คณะ",
+  university: "มหาวิทยาลัยที่สอบติด",
+  faculty: "คณะที่สอบติด",
   consent: "ได้รับความยินยอมเผยแพร่ตาม PDPA แล้ว",
   redacted: "ปิดบังชื่อ ใบหน้า เบอร์ อีเมล และข้อมูลส่วนตัวใน PDF และรูปปกแล้ว",
   building: "อาคาร",
@@ -271,6 +273,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
     [busy, B] = useState(false),
     [over, drag] = useState(""),
     [uploadNote, notify] = useState({ key: "", message: "", error: false });
+  const matchesPortfolio = portfolioQuery(search);
   const list = rows.filter((r) => r.kind === k),
     keys = fields[k].split(" ");
   const options: Data = {
@@ -523,7 +526,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
           )}
           {list
             .filter((r) =>
-              r.data.title.toLowerCase().includes(search.toLowerCase()),
+              k === "portfolio" ? matchesPortfolio(r.data) : r.data.title.toLowerCase().includes(search.toLowerCase()),
             )
             .map((r) => (
               <button
@@ -540,6 +543,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                   <strong className="pin-label">ปักหมุด</strong>
                 )}
                 {r.data.title} {r.data.year}
+                {k === "portfolio" && <small className="block">{[r.data.university, r.data.faculty].filter(Boolean).join(" · ")}</small>}
               </button>
             ))}
         </div>
@@ -934,9 +938,12 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                     ) : (
                       <input
                         {...props}
+                        list={k === "portfolio" && ["faculty", "university"].includes(f) ? "portfolio-" + f : undefined}
                         disabled={k === "site" && f === "end" && !d.end}
                         placeholder={
-                          f === "video"
+                          f === "university" ? "เช่น จุฬาลงกรณ์มหาวิทยาลัย"
+                          : f === "faculty" ? "เช่น วิศวกรรมศาสตร์"
+                          : f === "video"
                             ? "https://…/cover.mp4"
                             : f === "room"
                               ? "เลือกชั้น / ห้อง หรือพิมพ์เอง"
@@ -981,6 +988,12 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                       />
                     )}
                   </label>
+                  {k === "portfolio" && ["university", "faculty"].includes(f) && (
+                    <datalist id={"portfolio-" + f}>
+                      {[...new Set(list.map(r => r.data[f]).filter(Boolean))].map(value => <option key={value} value={value} />)}
+                    </datalist>
+                  )}
+                  {f === "university" && <small>ระบุเฉพาะที่ได้รับคัดเลือกแล้ว หากยังไม่ทราบผลให้เว้นว่าง</small>}
                   <small className="input-help" id={"hint-" + f}>
                     {f === "video"
                       ? "ใช้ลิงก์ HTTPS ไปยังไฟล์ MP4 หรือ WebM โดยตรง"

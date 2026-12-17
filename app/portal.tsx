@@ -440,7 +440,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             )}
           </Link>
           <div className="nav-end">
-            <Finder {...{ news, events, camps }} onSearch={setSearching} />
+            <Finder portfolios={get("portfolio")} {...{ news, events, camps }} onSearch={setSearching} />
             <button
               className="mode"
               aria-label="เปลี่ยนโหมดสี"

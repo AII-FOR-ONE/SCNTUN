@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import { Bookmark, BookOpen, ChevronRight, Search, X } from "lucide-react";
 
 import sources from "./opportunity-sources.json";
+import {
+  facultyName,
+  portfolioQuery,
+  publishedPortfolio,
+  universityName,
+} from "./portfolio-search";
 import { Reader } from "./reader";
 import { useDiscovery } from "./discover";
 import { interests, hasTopic } from "./topics";
@@ -55,17 +61,22 @@ function PortfolioShelf({ rows }) {
   const [selected, open] = useState(null);
   const [q, query] = useState("");
   const [faculty, choose] = useState("");
-  const books = rows.filter(
-    ({ kind, data }) =>
-      kind === "portfolio" &&
-      data.consent === true &&
-      data.redacted === true &&
-      safe(data.url) &&
-      /\.pdf$/i.test(data.url) &&
-      safe(data.image) &&
-      /\.(png|jpe?g|webp)$/i.test(data.image),
-  );
-  const book = books.find((b) => b.id === selected);
+  const [university, setUniversity] = useState("");
+  const books = rows.filter(publishedPortfolio);
+  useEffect(() => {
+    function fromLink() {
+      const fragment = location.hash;
+      open(
+        fragment.startsWith("#portfolio-")
+          ? fragment.slice("#portfolio-".length)
+          : null,
+      );
+    }
+    fromLink();
+    window.addEventListener("hashchange", fromLink);
+    return () => window.removeEventListener("hashchange", fromLink);
+  }, []);
+  const book = books.find((b) => encodeURIComponent(b.id) === selected);
   if (book)
     return (
       <Reader
@@ -73,6 +84,12 @@ function PortfolioShelf({ rows }) {
         sheet={book}
         questions={0}
         close={() => {
+          if (location.hash.startsWith("#portfolio-"))
+            history.replaceState(
+              history.state,
+              "",
+              location.pathname + location.search,
+            );
           open(null);
           requestAnimationFrame(() =>
             document.getElementById("portfolio-" + book.id)?.focus(),
@@ -80,80 +97,107 @@ function PortfolioShelf({ rows }) {
         }}
       />
     );
-  if (!books.length)
-    return (
-      <section className="panel pf-empty" role="status">
-        <BookOpen size={32} aria-hidden="true" />
-        <h2>ยังไม่มีพอร์ตที่เผยแพร่</h2>
-        <p>เมื่อสภานักเรียนเพิ่มพอร์ตแล้ว จะเปิดอ่านจากปกได้ที่นี่</p>
-      </section>
+  const matches = portfolioQuery(q);
+  const options = (values) =>
+    [...new Set(values.filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "th"),
     );
-  const faculties = [
-    ...new Set(books.map((b) => b.data.faculty).filter(Boolean)),
-  ].sort((a, b) => a.localeCompare(b, "th"));
-  const words = q.trim().toLowerCase().split(/\s+/);
-  const results = books.filter(
-    ({ data: d }) =>
-      (!faculty || faculty === d.faculty) &&
-      words.every((w) =>
-        [d.title, d.faculty, d.track].join(" ").toLowerCase().includes(w),
-      ),
+  const universities = options(
+    books.map((b) => universityName(b.data.university)),
   );
+  const faculties = options(books.map((b) => facultyName(b.data.faculty)));
+  const results = books.filter(
+    ({ data }) =>
+      (!university || universityName(data.university) === university) &&
+      (!faculty || facultyName(data.faculty) === faculty) &&
+      matches(data),
+  );
+  const filtered = q || faculty || university;
+  function reset() {
+    query("");
+    choose("");
+    setUniversity("");
+  }
   return (
-    <section className="pf" aria-label="คลังพอร์ต">
-      {books.length > 1 && (
-        <div className="pf-filter">
-          <label>
-            <Search size={19} />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => query(e.target.value)}
-              placeholder="ค้นหาชื่อพอร์ต คณะ หรือแผนการเรียน"
-              aria-label="ค้นหาพอร์ต"
-            />
-          </label>
-          {faculties.length > 1 && (
-            <select
-              value={faculty}
-              onChange={(e) => choose(e.target.value)}
-              aria-label="ทุกคณะ"
-            >
-              <option value="">ทุกคณะ</option>
-              {faculties.map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </select>
-          )}
-          {(q || faculty) && (
-            <button
-              className="pf-reset"
-              onClick={() => {
-                query("");
-                choose("");
-              }}
-            >
-              ล้าง
-            </button>
-          )}
-        </div>
-      )}
-      <div className="pf-summary">
-        <strong role="status">{results.length} เล่ม</strong>
+    <section className="pf pf-shelf" aria-label="คลังพอร์ต">
+      <div className="pf-filter">
+        <label>
+          <Search size={19} />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => query(e.target.value)}
+            placeholder="ค้นหาพอร์ต เช่น จุฬา วิศวะ"
+            aria-label="ค้นหาพอร์ต"
+          />
+        </label>
+        {universities.length > 0 && (
+          <select
+            aria-label="ทุกมหาวิทยาลัย"
+            value={university}
+            onChange={(e) => setUniversity(e.target.value)}
+          >
+            <option value="">ทุกมหาวิทยาลัย</option>
+            {universities.map((u) => (
+              <option key={u}>{u}</option>
+            ))}
+          </select>
+        )}
+        {faculties.length > 0 && (
+          <select
+            aria-label="ทุกคณะ"
+            value={faculty}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">ทุกคณะ</option>
+            {faculties.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+        )}
       </div>
+      <div className="pf-summary">
+        <strong role="status">
+          {filtered ? "พบ " : ""}
+          {results.length} เล่ม
+        </strong>
+        {filtered && (
+          <button onClick={reset} className="pf-reset">
+            ล้างการค้นหา
+          </button>
+        )}
+      </div>
+      {!books.length && (
+        <section className="panel pf-empty" role="status">
+          <BookOpen size={32} aria-hidden="true" />
+          <h2>ยังไม่มีพอร์ตที่เผยแพร่</h2>
+          <p>เมื่อสภานักเรียนเพิ่มพอร์ตแล้ว จะเปิดอ่านจากปกได้ที่นี่</p>
+        </section>
+      )}
       <div className="pf-grid">
         {results.map(({ id, data }) => (
           <article className="pf-item" key={id}>
             <button
               id={"portfolio-" + id}
               className="pf-open"
-              onClick={() => open(id)}
-              aria-label={"เปิดอ่านพอร์ต " + data.title}
+              onClick={() => open(encodeURIComponent(id))}
+              aria-label={[
+                "เปิดอ่านพอร์ต " + data.title,
+                data.university,
+                data.faculty,
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <span className="pf-jacket">
                 <img src={data.image} loading="lazy" alt={""} />
               </span>
               <strong>{data.title}</strong>
+              {data.university && (
+                <span className="pf-university">
+                  {universityName(data.university)}
+                </span>
+              )}
               {(data.faculty || data.track) && (
                 <span className="pf-meta">
                   {[data.faculty, data.track].filter(Boolean).join(" · ")}
@@ -168,7 +212,9 @@ function PortfolioShelf({ rows }) {
           </article>
         ))}
       </div>
-      {!results.length && <p className="panel empty">ไม่พบพอร์ตที่ตรงกัน</p>}
+      {books.length > 0 && !results.length && (
+        <p className="panel empty">ไม่พบพอร์ตที่ตรงกัน ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</p>
+      )}
     </section>
   );
 }

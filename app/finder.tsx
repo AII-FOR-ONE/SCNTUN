@@ -4,6 +4,7 @@ import { Search, ArrowUpRight, X } from "lucide-react";
 import { rooms, matchesRoom } from "./campus";
 import Link from "next/link";
 import { today, type Row } from "./model";
+import { portfolioQuery, publishedPortfolio } from "./portfolio-search";
 import { dateText } from "./client";
 const shortcuts = [
   ["/policies/academic", "คำนวณเกรด", "เกรด 4 คะแนน GPAX"],
@@ -25,12 +26,14 @@ export default function Finder({
   news,
   events,
   camps,
+  portfolios,
   onSearch,
 }: {
   onSearch: (active: boolean) => void;
   news: Row[];
   events: Row[];
   camps: Row[];
+  portfolios: Row[];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -82,7 +85,14 @@ export default function Finder({
       })
     : shortcuts;
   if (term.length >= 2) {
+    const match = portfolioQuery(term);
     entries.unshift(
+      ...portfolios.filter(r => publishedPortfolio(r) && match(r.data))
+        .map(({id, data}) => [
+          "/policies/portfolio-camp#portfolio-" + encodeURIComponent(id),
+          ["พอร์ต " + data.title, data.university, data.faculty].filter(Boolean).join(" · "),
+          "พอร์ต",
+        ]),
       ...rooms
         .filter((r) => matchesRoom(r, term))
         .slice(0, 10)

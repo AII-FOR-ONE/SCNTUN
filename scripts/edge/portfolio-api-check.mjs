@@ -62,6 +62,11 @@ const save = async (data) =>
   post("manage", { k: "portfolio", d: data, op: "save" });
 assert.equal((await save(d)).status, 200);
 assert.equal(saved.data.image, d.image);
+d.university = "จุฬาลงกรณ์มหาวิทยาลัย";
+d.faculty = "วิศวกรรมศาสตร์";
+assert.equal((await save(d)).status, 200);
+assert.equal(saved.data.university, d.university);
+assert.equal(saved.data.faculty, d.faculty);
 for (const bad of [
   { image: "" },
   { image: "https://external.invalid/sample.jpg" },

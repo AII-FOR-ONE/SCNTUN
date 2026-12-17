@@ -103,12 +103,20 @@ try {
     assert.equal(saved, undefined);
     await image.setInputFiles("public/school-crest.png");
     await form.locator(".pf-preview").waitFor();
+    await form
+      .getByLabel("มหาวิทยาลัยที่สอบติด", { exact: false })
+      .fill("จุฬาลงกรณ์มหาวิทยาลัย");
+    await form
+      .getByLabel("คณะที่สอบติด", { exact: false })
+      .fill("คณะวิศวกรรมศาสตร์");
     await shot("admin");
     await Promise.all([
       page.waitForResponse((r) => r.url() === host + "/api/manage"),
       form.locator(".save-bar .btn").click(),
     ]);
     assert.deepEqual(uploads, ["application/pdf", "image/png"]);
+    assert.equal(saved.d.university, "จุฬาลงกรณ์มหาวิทยาลัย");
+    assert.equal(saved.d.faculty, "คณะวิศวกรรมศาสตร์");
     assert.equal(saved.d.image, "/school-crest.png");
     assert.equal(saved.d.url, "/ntun-2565.pdf");
     console.log("Upload and save with own cover OK");
@@ -161,8 +169,64 @@ try {
     }
     await reader.getByLabel("ปิดเอกสาร").click();
     console.log("PDF reader, navigation, zoom and resume OK");
+    assert.ok(!requests.some((r) => r.pathname === "/api/discover"));
+    const search = page.getByLabel("ค้นหาพอร์ต");
+    await search.fill("จุฬา วิศวะ");
+    assert.equal(await card.count(), 1);
+    const published = rows.find((r) => r.id === "mock");
+    for (const [id, university, faculty] of [
+      ["second", "จุฬาฯ", "แพทยศาสตร์"],
+      ["third", "มหาวิทยาลัยธรรมศาสตร์", "วิศวะ"],
+      ["untagged", "", ""],
+    ])
+      rows.push({
+        ...published,
+        id,
+        data: { ...published.data, title: id, university, faculty },
+      });
+    await page.reload();
+    await search.waitFor();
+    for (const [keyword, count] of [
+      ["พอร์ตของคนติดจุฬา", 2],
+      ["CU", 2],
+      ["คณะวิศวะกรรมศาสตร์", 2],
+      ["วิศวะ จุฬา", 1],
+      ["ติดจุฬาวิศวะ", 1],
+      ["จุฬา วิศวกรรมศาสตร์", 1],
+      ["chula engineering", 1],
+      ["มธ วิศวะ", 1],
+      ["มหิดล", 0],
+    ]) {
+      await search.fill(keyword);
+      assert.equal(await card.count(), count, keyword);
+    }
+    await page.locator(".pf-reset").click();
+    assert.equal(await card.count(), 4);
+    await page.getByLabel("ทุกมหาวิทยาลัย").selectOption("จุฬาลงกรณ์มหาวิทยาลัย");
+    await page.getByLabel("ทุกคณะ").selectOption("วิศวกรรมศาสตร์");
+    assert.equal(await card.count(), 1);
+    for (const width of [320, 375, 414, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+        String(width),
+      );
+      if (width === 375) await shot("filter");
+    }
+    await card.click();
+    await reader.locator("canvas:visible").waitFor();
+    await reader.getByLabel("ปิดเอกสาร").click();
+    assert.equal(await card.count(), 1);
+    await page.getByLabel("ค้นหาทั้งเว็บ").first().click();
+    await page.getByLabel("คำค้น", { exact: true }).fill("จุฬา วิศวะ");
+    await page.locator('.find-results a[href$="#portfolio-mock"]').click();
+    await reader.locator("canvas:visible").waitFor();
+    await reader.getByLabel("ปิดเอกสาร").click();
+    console.log("Combined search, filters and finder OK");
   }
-  assert.ok(!requests.some((r) => r.pathname === "/api/discover"));
+
   await page.goto(url + "#camps");
   await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");
   assert.deepEqual(errors, []);

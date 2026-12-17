@@ -63,7 +63,7 @@ export const fields: Record<string, string> = {
   subject: "title",
   sheet: "title subject grade url more certified practice",
   quiz: "sheetId title body choices answer explain",
-  portfolio: "consent redacted url image title faculty track",
+  portfolio: "consent redacted url image title university faculty track",
   camp: "title date tag body image url",
   plan: "title building floor image",
   pin: "title building floor dep x y",
@@ -103,7 +103,7 @@ export const statuses = ["รอสภาตรวจสอบ", "รับเ�
 export function required(k: string, f: string) {
   if (f === "end") return k === "event";
   if (f === "image") return k === "plan" || k === "portfolio";
-  if (k === "portfolio" && (f === "track" || f === "faculty")) return false;
+  if (k === "portfolio" && ["university", "faculty", "track"].includes(f)) return false;
   if (f === "body") return k === "quiz";
   if (f === "url")
     return ["camp", "sheet", "portfolio", "social"].includes(k);
