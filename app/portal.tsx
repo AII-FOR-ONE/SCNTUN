@@ -253,18 +253,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     .map((id) => rows.find((r) => r.id === id)!)
     .filter(Boolean);
   const current = policies.find((r) => route === "policies/" + r.id);
-  const [isCampPage, setCampPage] = useState(false);
-  useEffect(() => {
-    if (current?.id !== "portfolio-camp") return;
-    const update = () => setCampPage(/^#(camps|contests|universities|saved)$/.test(location.hash));
-    update();
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, [current?.id]);
   const heading =
-    (current?.id === "portfolio-camp" && current.data.title === "เก็บพอร์ตเก็บค่าย"
-      ? isCampPage ? "ค่ายและการแข่งขัน" : "คลังพอร์ต"
-      : current?.data.title) ||
+    current?.data.title ||
     (
       {
         ...menuText,
@@ -568,7 +558,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   </h1>
                   <p>
                     {current?.id === "portfolio-camp" && current.data.body === "รวมพอร์ตรุ่นพี่ ค่าย และการแข่งขัน"
-                      ? isCampPage ? "ค้นหากิจกรรมตามสาขาที่สนใจ" : "กดรูปปกเพื่อเปิดอ่าน PDF ระบบจะจำหน้าที่อ่านล่าสุดไว้ในเครื่องนี้"
+                      ? "เปิดอ่านพอร์ต ค้นหาค่ายและการแข่งขันตามสาขาที่สนใจ"
                       : current?.data.body || descriptions[route]}
                   </p>
                 </div>

@@ -133,10 +133,7 @@ try {
   const url = host + "/policies/portfolio-camp";
   await page.goto(url);
   await page.locator(".pf-empty, .pf-open").first().waitFor();
-  assert.equal(
-    await page.locator(".pf-tabs, .pf-resource, .pf-save").count(),
-    0,
-  );
+  assert.equal(await page.locator(".pf-resource, .pf-save").count(), 0);
   await page.setViewportSize({ width: 375, height: 812 });
   await shot("shelf");
   if (!process.env.TEST_URL) {
@@ -227,12 +224,44 @@ try {
     console.log("Combined search, filters and finder OK");
   }
 
+  const tabs = page.locator(".pf-tabs");
+  const tab = (name) => tabs.getByRole("button", { name, exact: true });
+  assert.equal(await tabs.count(), 1);
+  assert.equal(await tab("พอร์ต").getAttribute("aria-pressed"), "true");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await tab("ค่ายและกิจกรรม").click();
+  assert.equal(page.url(), url + "#camps");
+  await page.locator(".pf-resource").first().waitFor();
+  await shot("camps");
+  await page.getByLabel("ค้นหาในหมวดนี้").fill("TCASter");
+  assert.ok(await page.locator(".pf-resource").count());
+  await tab("การแข่งขัน").click();
+  assert.equal(page.url(), url + "#contests");
+  await page.getByLabel("ค้นหาในหมวดนี้").fill("Contest Thailand");
+  const resource = page
+    .locator(".pf-resource")
+    .filter({ hasText: "Contest Thailand" })
+    .first();
+  await resource.waitFor();
+  await resource.getByRole("button").click();
+  await tab("บันทึกไว้").click();
+  await resource.waitFor();
+  await tab("มหาวิทยาลัย").click();
+  await page.locator(".pf-resource").first().waitFor();
+  await tab("พอร์ต").click();
+  assert.equal(page.url(), url);
+  await page.getByLabel("ค้นหาพอร์ต").waitFor();
+  await page.goto(url + "#contests");
+  await page
+    .locator('.pf-tabs [aria-pressed="true"]')
+    .filter({ hasText: "การแข่งขัน" })
+    .waitFor();
   await page.goto(url + "#camps");
   await page.getByLabel("ทุกสาขา").selectOption("คอมพิวเตอร์");
   assert.deepEqual(errors, []);
   console.log(
     safari ? "WebKit" : "Chromium",
-    "portfolio and separate camp view OK",
+    "portfolio, camps, contests, saved and universities OK",
   );
 } finally {
   await browser.close();

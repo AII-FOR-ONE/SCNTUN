@@ -15,6 +15,7 @@ import { interests, hasTopic } from "./topics";
 
 const storage = "scntun-opportunities-v1";
 const tabs = {
+  portfolio: "พอร์ต",
   camps: "ค่ายและกิจกรรม",
   contests: "การแข่งขัน",
   universities: "มหาวิทยาลัย",
@@ -219,7 +220,7 @@ function PortfolioShelf({ rows }) {
   );
 }
 export default function PortfolioExplorer({ rows }) {
-  const [tab, setTab] = useState(""),
+  const [tab, setTab] = useState("portfolio"),
     [q, query] = useState(""),
     [filter, choose] = useState(""),
     [saved, setSaved] = useState([]),
@@ -244,7 +245,7 @@ export default function PortfolioExplorer({ rows }) {
   useEffect(() => {
     function restore() {
       const key = location.hash.slice(1);
-      switchTab(Object.hasOwn(tabs, key) ? key : "");
+      switchTab(Object.hasOwn(tabs, key) ? key : "portfolio");
     }
     restore();
     window.addEventListener("hashchange", restore);
@@ -255,7 +256,37 @@ export default function PortfolioExplorer({ rows }) {
     } catch {}
     return () => window.removeEventListener("hashchange", restore);
   }, []);
-  if (!tab) return <PortfolioShelf rows={rows} />;
+  const navigation = (
+    <div className="pf-tabs" role="group" aria-label="หมวดหมู่">
+      {Object.entries(tabs).map(([id, label]) => (
+        <button
+          key={id}
+          aria-pressed={tab === id}
+          onClick={() => {
+            if (tab === id) return;
+            history.replaceState(
+              history.state,
+              "",
+              location.pathname +
+                location.search +
+                (id === "portfolio" ? "" : "#" + id),
+            );
+            switchTab(id);
+          }}
+        >
+          {id === "saved" && <Bookmark size={16} />}
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  if (tab === "portfolio")
+    return (
+      <>
+        {navigation}
+        <PortfolioShelf rows={rows} />
+      </>
+    );
   const entries = [...opportunities(rows, feed?.rows || []), ...catalog].filter(
     (r) => (tab === "saved" ? saved.includes(r.id) : tab === r.tab),
   );
@@ -283,25 +314,7 @@ export default function PortfolioExplorer({ rows }) {
   }
   return (
     <section className="pf" aria-label="คลังพอร์ตและกิจกรรม">
-      <div className="pf-tabs">
-        {Object.entries(tabs).map(([id, label]) => (
-          <button
-            key={id}
-            aria-pressed={tab === id}
-            onClick={() => {
-              history.replaceState(
-                history.state,
-                "",
-                location.pathname + location.search + "#" + id,
-              );
-              switchTab(id);
-            }}
-          >
-            {id === "saved" && <Bookmark size={16} />}
-            {label}
-          </button>
-        ))}
-      </div>
+      {navigation}
       <div className="pf-filter">
         <label>
           <Search size={19} />
