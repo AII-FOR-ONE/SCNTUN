@@ -38,6 +38,7 @@ import { Community } from "./community";
 import Finder from "./finder";
 import { Hub, GoogleIcon } from "./hub";
 import { season } from "./seasons";
+import { PortfolioSkyline } from "./portfolio-skyline";
 import { Sky, toggleSky } from "./sky";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
 const icons = [BookOpen, Backpack, UsersRound, Wind, MapPinned];
@@ -511,7 +512,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
         <main
           id="main"
           tabIndex={-1}
-          className={"wrap content " + (loginPage ? "auth-layout" : "")}
+          className={"wrap content " + (loginPage ? "auth-layout" : current?.id === "portfolio-camp" ? "pf-page" : "")}
         >
           {isDoc ? (
             <Information site={site} route={route} />
@@ -532,6 +533,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             <>
               {route && current?.id !== "school-map" && !["feedback", "admin"].includes(route) && (
                 <div className="page-title">
+                  {current?.id === "portfolio-camp" && <PortfolioSkyline />}
                   {!current && (
                     <small className="section-kicker">
                       {
@@ -558,7 +560,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   </h1>
                   <p>
                     {current?.id === "portfolio-camp" && current.data.body === "รวมพอร์ตรุ่นพี่ ค่าย และการแข่งขัน"
-                      ? "เปิดอ่านพอร์ต ค้นหาค่ายและการแข่งขันตามสาขาที่สนใจ"
+                      ? "ค้นหาค่าย กิจกรรม งานแข่งขัน และพอร์ตที่สนใจ"
                       : current?.data.body || descriptions[route]}
                   </p>
                 </div>

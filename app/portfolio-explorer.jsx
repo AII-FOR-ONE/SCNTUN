@@ -3,6 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
+  Check,
+  GraduationCap,
+  Compass,
+  Clock3,
+  ChevronDown,
   BookOpen,
   ChevronRight,
   CalendarDays,
@@ -31,6 +36,12 @@ const tabs = {
   camps: "ค่ายและแข่งขัน",
   universities: "มหาวิทยาลัย",
   saved: "บันทึกไว้",
+};
+const tabIcons = {
+  portfolio: BookOpen,
+  camps: Compass,
+  universities: GraduationCap,
+  saved: Bookmark,
 };
 const categories = {
   camps: { label: "หาค่าย", type: "ค่าย", icon: Tent },
@@ -103,6 +114,13 @@ function safe(url) {
     !/[\s\\]/.test(url)
   );
 }
+// Imported listings sometimes use decorative emoji as bullets.
+function listingText(value) {
+  return String(value || "")
+    .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D]/gu, "")
+    .replace(/ +/g, " ")
+    .trim();
+}
 function opportunities(rows, external) {
   const seen = new Set();
   return [...rows, ...external]
@@ -116,8 +134,8 @@ function opportunities(rows, external) {
       id: "camp-" + id,
       tab: "camps",
       type: categoryOf(d),
-      name: d.title,
-      desc: String(d.body || "").slice(0, 215),
+      name: listingText(d.title) || categoryOf(d),
+      desc: listingText(d.body).slice(0, 215),
       date: d.date,
       url: d.url,
       meta: d,
@@ -185,7 +203,7 @@ function PortfolioShelf({ rows }) {
     setUniversity("");
   }
   return (
-    <section className="pf pf-shelf" aria-label="คลังพอร์ต">
+    <section className="pf-shelf" aria-label="คลังพอร์ต">
       <div className="pf-filter">
         <label>
           <Search size={19} />
@@ -284,7 +302,11 @@ function PortfolioShelf({ rows }) {
     </section>
   );
 }
-function ResourceCard({ item, marked, toggle }) {
+function ResourceCard({ item, marked, toggle, index }) {
+  const kind = Object.keys(categories).find(
+    (key) => categories[key].type === item.type,
+  );
+  const Icon = categories[kind]?.icon || GraduationCap;
   const dialog = useRef(null);
   const [expanded, expand] = useState(false);
   const url = new URL(item.url, location.origin).href;
@@ -293,6 +315,7 @@ function ResourceCard({ item, marked, toggle }) {
   const link = (
     <a
       className="pf-details"
+      aria-label={"ดูรายละเอียด " + item.name + " (เปิดในแท็บใหม่)"}
       href={url}
       target="_blank"
       rel="noopener noreferrer"
@@ -301,9 +324,16 @@ function ResourceCard({ item, marked, toggle }) {
     </a>
   );
   return (
-    <article className="panel pf-resource">
+    <article
+      className="panel pf-resource"
+      data-kind={kind}
+      style={{ "--i": Math.min(index, 5) }}
+    >
       <div className="pf-resource-top">
-        <span className="pf-category">{item.type}</span>
+        <span className="pf-category">
+          <Icon size={16} aria-hidden="true" />
+          {item.type}
+        </span>
         <button
           type="button"
           className="pf-mark"
@@ -321,7 +351,12 @@ function ResourceCard({ item, marked, toggle }) {
       </div>
       <h3>{item.name}</h3>
       {item.desc && <p>{item.desc}</p>}
-      {item.date && <small>ปิดรับ {dateText(item.date)}</small>}
+      {item.date && (
+        <small>
+          <Clock3 size={15} aria-hidden="true" />
+          ปิดรับ {dateText(item.date)}
+        </small>
+      )}
       <div className="pf-resource-actions">
         {link}
         {canEncode && (
@@ -335,7 +370,12 @@ function ResourceCard({ item, marked, toggle }) {
               dialog.current.showModal();
             }}
           >
-            <QRCodeSVG value={url} size={96} marginSize={4} />
+            <QRCodeSVG
+              value={url}
+              aria-hidden="true"
+              size={84}
+              marginSize={4}
+            />
           </button>
         )}
       </div>
@@ -358,7 +398,14 @@ function ResourceCard({ item, marked, toggle }) {
               <X size={22} />
             </button>
             <h3>{item.name}</h3>
-            {expanded && <QRCodeSVG value={url} size={300} marginSize={4} />}
+            {expanded && (
+              <QRCodeSVG
+                value={url}
+                title={"QR Code " + item.name}
+                size={300}
+                marginSize={4}
+              />
+            )}
             {link}
           </div>
         </dialog>
@@ -373,14 +420,20 @@ export default function PortfolioExplorer({ rows }) {
     [saved, setSaved] = useState([]),
     [limit, more] = useState(16),
     [closed, showClosed] = useState(false);
+  const [notice, notify] = useState(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => notify(null), 2300);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const isEvent = Object.hasOwn(categories, tab);
   const activeTab = isEvent ? "camps" : tab;
-  const feed = useDiscovery(
-    isEvent || (tab === "saved" && saved.some((id) => id.startsWith("camp-")))
-      ? "policies/portfolio-camp"
-      : "inactive",
-  );
+  const needsFeed =
+    isEvent || (tab === "saved" && saved.some((id) => id.startsWith("camp-")));
+  const feed = useDiscovery(needsFeed ? "policies/portfolio-camp" : "inactive");
+  const loading = needsFeed && !feed;
   function reset() {
+    notify(null);
     query("");
     choose("");
     more(16);
@@ -425,26 +478,29 @@ export default function PortfolioExplorer({ rows }) {
   }, []);
   const navigation = (
     <div className="pf-tabs" role="group" aria-label="หมวดหมู่">
-      {Object.entries(tabs).map(([id, label]) => (
-        <button
-          key={id}
-          aria-pressed={activeTab === id}
-          onClick={() => {
-            if (activeTab !== id) switchTab(id);
-          }}
-        >
-          {id === "saved" && <Bookmark size={16} />}
-          {label}
-        </button>
-      ))}
+      {Object.entries(tabs).map(([id, label]) => {
+        const Icon = tabIcons[id];
+        return (
+          <button
+            key={id}
+            aria-pressed={activeTab === id}
+            onClick={() => {
+              if (activeTab !== id) switchTab(id);
+            }}
+          >
+            <Icon size={19} aria-hidden="true" />
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
   if (tab === "portfolio")
     return (
-      <>
+      <section className="pf" aria-label="คลังพอร์ตและกิจกรรม">
         {navigation}
         <PortfolioShelf rows={rows} />
-      </>
+      </section>
     );
   const entries = [...opportunities(rows, feed?.rows || []), ...catalog].filter(
     (r) => (tab === "saved" ? saved.includes(r.id) : activeTab === r.tab),
@@ -472,7 +528,14 @@ export default function PortfolioExplorer({ rows }) {
     setSaved(next);
     try {
       localStorage.setItem(storage, JSON.stringify(next));
-    } catch {}
+      notify({
+        text: next.includes(id)
+          ? "บันทึกไว้ในเครื่องนี้แล้ว"
+          : "นำออกจากรายการที่บันทึกแล้ว",
+      });
+    } catch {
+      notify({ text: "บันทึกได้เฉพาะในหน้านี้ เครื่องไม่อนุญาตให้จัดเก็บ", error: true });
+    }
   }
   return (
     <section className="pf" aria-label="คลังพอร์ตและกิจกรรม">
@@ -480,6 +543,7 @@ export default function PortfolioExplorer({ rows }) {
       {isEvent && (
         <div
           className="pf-kinds"
+          style={{ "--position": Object.keys(categories).indexOf(tab) }}
           role="group"
           aria-label="เลือกประเภทที่ต้องการค้นหา"
         >
@@ -494,7 +558,9 @@ export default function PortfolioExplorer({ rows }) {
                 <Icon size={20} aria-hidden="true" />
                 <span>{label}</span>
                 <small aria-hidden="true">
-                  {available.filter((r) => r.type === type).length}
+                  {loading
+                    ? "…"
+                    : available.filter((r) => r.type === type).length}
                 </small>
               </button>
             ),
@@ -508,7 +574,9 @@ export default function PortfolioExplorer({ rows }) {
             type="search"
             placeholder={
               isEvent
-                ? "ค้นหาชื่อ" + categories[tab].type + " หรือวิชา"
+                ? filter
+                  ? "ค้นหาชื่อ"
+                  : "ค้นหาชื่อหรือวิชา"
                 : "ค้นหาตามชื่อหรือหัวข้อ"
             }
             aria-label="ค้นหาในหมวดนี้"
@@ -522,6 +590,7 @@ export default function PortfolioExplorer({ rows }) {
         {isEvent && (
           <select
             aria-label="ทุกสาขา"
+            className={filter ? "pf-chosen" : undefined}
             value={filter}
             onChange={(e) => {
               choose(e.target.value);
@@ -536,48 +605,80 @@ export default function PortfolioExplorer({ rows }) {
             ))}
           </select>
         )}
+      </div>
+      <div className="pf-summary">
+        <h2>
+          <span role="status">
+            {loading ? "กำลังโหลด…" : filtered.length + " รายการ"}
+          </span>
+        </h2>
         {(q || filter) && (
-          <button className="pf-reset" onClick={reset}>
+          <button
+            className="pf-reset"
+            aria-label="ล้างการค้นหาและตัวกรอง"
+            onClick={reset}
+          >
             <X size={16} /> ล้าง
           </button>
         )}
+        {isEvent && (
+          <label className="pf-check">
+            <input
+              type="checkbox"
+              checked={closed}
+              onChange={(e) => showClosed(e.target.checked)}
+            />
+            รวมรายการที่ปิดรับแล้ว
+          </label>
+        )}
       </div>
-      {isEvent && (
-        <label className="pf-check">
-          <input
-            type="checkbox"
-            checked={closed}
-            onChange={(e) => showClosed(e.target.checked)}
-          />{" "}
-          รวมรายการที่ปิดรับแล้ว
-        </label>
-      )}
-      <div className="pf-summary">
-        <strong role="status">{filtered.length} รายการ</strong>
+      <div role="status" className="pf-feedback">
+        {notice && (
+          <span>
+            {!notice.error && <Check size={18} aria-hidden="true" />}
+            {notice.text}
+          </span>
+        )}
       </div>
       {filtered.length ? (
-        <div className="pf-grid pf-resources">
-          {filtered.slice(0, limit).map((r) => (
+        <div key={tab} className="pf-grid pf-resources">
+          {filtered.slice(0, limit).map((r, index) => (
             <ResourceCard
               key={r.id}
               item={r}
+              index={index}
               marked={saved.includes(r.id)}
               toggle={() => toggle(r.id)}
             />
           ))}
         </div>
       ) : (
-        <div className="panel empty">
-          {q || filter
-            ? "ไม่พบรายการที่ตรงกัน"
-            : tab === "saved"
-              ? "ยังไม่มีรายการที่บันทึกไว้"
-              : "ยังไม่มีรายการในหมวดนี้"}
+        <div className="panel pf-empty">
+          {tab === "saved" ? (
+            <Bookmark aria-hidden="true" size={30} />
+          ) : (
+            <Search aria-hidden="true" size={30} />
+          )}
+          <h2>
+            {loading
+              ? "กำลังค้นหารายการ…"
+              : q || filter
+                ? "ไม่พบรายการที่ตรงกัน"
+                : tab === "saved"
+                  ? "ยังไม่มีรายการที่บันทึกไว้"
+                  : "ยังไม่มีรายการในหมวดนี้"}
+          </h2>
+          {!loading &&
+            (q || filter ? (
+              <p>ลองเปลี่ยนคำค้นหาหรือล้างตัวกรอง</p>
+            ) : (
+              tab === "saved" && <p>กดปุ่มบุ๊กมาร์กบนการ์ดเพื่อเก็บไว้ในเครื่องนี้</p>
+            ))}
         </div>
       )}
       {filtered.length > limit && (
-        <button className="btn" onClick={() => more(limit + 16)}>
-          ดูเพิ่มเติม
+        <button className="btn pf-more" onClick={() => more(limit + 16)}>
+          ดูเพิ่มเติม <ChevronDown size={18} aria-hidden="true" />
         </button>
       )}
     </section>

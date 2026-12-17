@@ -240,7 +240,10 @@ try {
   assert.equal(await tabs.count(), 1);
   assert.equal(await tab("พอร์ต").getAttribute("aria-pressed"), "true");
   await page.setViewportSize({ width: 375, height: 812 });
-  await tab("ค่ายและแข่งขัน").click();
+  await tab("ค่ายและแข่งขัน").press("Enter");
+  assert.ok(
+    await tab("ค่ายและแข่งขัน").evaluate((el) => el === document.activeElement),
+  );
   assert.equal(page.url(), url + "#camps");
   await page.locator(".pf-resource").first().waitFor();
   await shot("camps");
@@ -286,7 +289,7 @@ try {
   assert.equal(page.url(), url + "#contests");
   await hasCards("การแข่งขัน");
   await shot("contests");
-  for (const width of [320, 375, 768, 1366]) {
+  for (const width of [320, 375, 430, 768, 820, 1024, 1366, 1920]) {
     await page.setViewportSize({ width, height: 840 });
     assert.ok(
       await page.evaluate(
@@ -297,6 +300,29 @@ try {
       .locator("button")
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
     assert.equal(new Set(top).size, 1);
+    const layout = await page.locator(".pf-page").evaluate((main) => {
+      const buttons = [
+        ...main.querySelectorAll(
+          ".pf-tabs button, .pf-kinds button, .pf-mark, .pf-qr",
+        ),
+      ];
+      return {
+        navRows: new Set(
+          [...main.querySelectorAll(".pf-tabs button")].map(
+            (el) => el.offsetTop,
+          ),
+        ).size,
+        touch: buttons.every(
+          (el) => el.offsetHeight >= 44 && el.offsetWidth >= 44,
+        ),
+        columns: getComputedStyle(
+          main.querySelector(".pf-resources"),
+        ).gridTemplateColumns.split(" ").length,
+      };
+    });
+    assert.equal(layout.navRows, 1, String(width));
+    assert.ok(layout.touch, String(width));
+    assert.equal(layout.columns, width < 651 ? 1 : width < 991 ? 2 : 3);
   }
   await page.setViewportSize({ width: 375, height: 812 });
   await searchCamp.fill("คณิต");
@@ -329,9 +355,15 @@ try {
       .locator("div > svg")
       .screenshot({ path: process.env.SHOTS + "/large.png" });
   await popup.getByLabel("ปิด QR Code").click();
+  await qr.press("Enter");
+  await popup.waitFor();
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
+  assert.ok(await qr.evaluate((el) => el === document.activeElement));
   const mark = resource.locator(".pf-mark");
   await mark.click();
   assert.equal(await mark.getAttribute("aria-pressed"), "true");
+  await page.locator(".pf-feedback").getByText("บันทึกไว้ในเครื่องนี้แล้ว").waitFor();
   await tab("บันทึกไว้").click();
   await resource.waitFor();
   await page.reload();
