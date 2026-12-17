@@ -1,4 +1,5 @@
 "use client";
+import { SchoolSkyline } from "./school-skyline";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -340,6 +341,7 @@ export function ReferenceSchoolMap() {
             บริการนักเรียน <ChevronRight size={14} /> แผนที่โรงเรียน
           </a>
           <h1>โรงเรียนในฝัน</h1>
+          {!full && <SchoolSkyline />}
         </div>
         <div
           className="cm-search"

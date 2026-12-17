@@ -147,6 +147,11 @@ try {
   for (const [id, data] of Object.entries(plans)) {
     const width = widths[index++ % widths.length];
     await page.setViewportSize({ width, height: 850 });
+    assert.ok(await page.locator(".cm-intro .school-skyline").evaluate((el) => {
+      const art = el.getBoundingClientRect();
+      const search = document.querySelector(".cm-search").getBoundingClientRect();
+      return art.width > 0 && (art.right <= search.left || art.bottom <= search.top);
+    }), "Map illustration leaves room for search at " + width);
     const code = data.rooms.find(([n]) => n && n !== 2502)[0];
     await input.fill(String(code));
     await page.waitForFunction((n) => {
@@ -176,6 +181,7 @@ try {
   }
   await page.locator(".cm-expand").click();
   await page.locator(".cm-full").waitFor();
+  assert.equal(await page.locator(".school-skyline").count(), 0);
   await page.keyboard.press("Escape");
   await page.locator(".cm-full").waitFor({ state: "detached" });
   if (gl) {

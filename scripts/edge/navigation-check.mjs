@@ -89,6 +89,8 @@ try {
   }
   await page.goto(host, { waitUntil: "networkidle" });
   await page.locator(".hero").waitFor();
+  const skyline = page.locator(".school-skyline");
+  assert.equal(await skyline.count(), 0);
   assert.equal(await page.locator(".skeleton").count(), 0);
   const link = async (path) =>
     page
@@ -107,11 +109,15 @@ try {
   }
   await link("/calendar");
   await page.locator(".month").waitFor();
+  await skyline.waitFor();
   await link("/directory");
   await page.locator(".filter-line").waitFor();
+  assert.equal(await skyline.count(), 0);
   await link("/policies");
+  await skyline.waitFor();
   await link("/policies/academic");
   await page.getByText("เพิ่มวิชา", { exact: false }).first().waitFor();
+  await skyline.waitFor();
   await page.goBack();
   await page.waitForURL(host + "/policies");
   await page.goForward();
@@ -170,6 +176,13 @@ try {
   await page.locator('header nav a[href="/announcements"]').tap();
   await page.waitForURL(host + "/announcements");
   await page.locator(".filter-line").waitFor();
+  await skyline.waitFor();
+  assert.ok(await skyline.evaluate((svg) => {
+    const art = svg.getBoundingClientRect();
+    const title = svg.parentElement.querySelector("h1").getBoundingClientRect();
+    const description = svg.parentElement.querySelector("p").getBoundingClientRect();
+    return art.left >= title.right - 1 && art.bottom <= description.top + 1;
+  }), "Mobile illustration stays beside the title and above the description");
   assert.equal(documents, 1);
   assert.deepEqual(errors, []);
   console.log(

@@ -1,7 +1,7 @@
 // A small, decorative view of the courtyard from the main gate.
-export function PortfolioSkyline() {
+export function SchoolSkyline() {
   return (
-    <svg className="pf-skyline" viewBox="0 0 480 150" aria-hidden="true">
+    <svg className="school-skyline" viewBox="0 0 480 150" aria-hidden="true">
       <defs>
         <g id="pf-tree">
           <ellipse cy="-16" rx="10" ry="17" fill="currentColor" />
@@ -36,7 +36,7 @@ export function PortfolioSkyline() {
         fill="var(--wood)"
         d="M40 138q64-4 106-22t71 3q55 14 112-5t79 2l57 22Z"
       />
-      <g className="pf-school">
+      <g className="skyline-school">
         <path d="M265 57V13" stroke="var(--branch)" strokeWidth="2" />
         <path fill="#db4a5b" d="M266 14q7-4 14-1t16 0v17q-9 3-16 0t-14 1Z" />
         <path
@@ -80,7 +80,7 @@ export function PortfolioSkyline() {
         ),
       )}
       <path d="M33 137q150-5 207-2t225 2q-193 10-432 0" fill="var(--wood)" />
-      <g className="pf-flight">
+      <g className="skyline-flight">
         <path
           d="M4 111C95 66 31 34 34 65S77 61 107 36"
           fill="none"
@@ -89,7 +89,7 @@ export function PortfolioSkyline() {
           strokeWidth="1.7"
           strokeLinecap="round"
         />
-        <g className="pf-plane">
+        <g className="skyline-plane">
           <path fill="currentColor" d="m94 20 48-13-27 39-3-18Z" />
           <path fill="var(--hill)" d="m109 27 33-20-27 27v12Z" />
           <path fill="currentColor" d="m115 34 27-27-20 30Z" />

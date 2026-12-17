@@ -38,7 +38,7 @@ import { Community } from "./community";
 import Finder from "./finder";
 import { Hub, GoogleIcon } from "./hub";
 import { season } from "./seasons";
-import { PortfolioSkyline } from "./portfolio-skyline";
+import { SchoolSkyline } from "./school-skyline";
 import { Sky, toggleSky } from "./sky";
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
 const icons = [BookOpen, Backpack, UsersRound, Wind, MapPinned];
@@ -254,6 +254,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     .map((id) => rows.find((r) => r.id === id)!)
     .filter(Boolean);
   const current = policies.find((r) => route === "policies/" + r.id);
+  const showSchool =
+    Boolean(current) || ["policies", "calendar", "announcements"].includes(route);
   const heading =
     current?.data.title ||
     (
@@ -532,8 +534,8 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           ) : (
             <>
               {route && current?.id !== "school-map" && !["feedback", "admin"].includes(route) && (
-                <div className="page-title">
-                  {current?.id === "portfolio-camp" && <PortfolioSkyline />}
+                <div className={showSchool ? "page-title school-title" : "page-title"}>
+                  {showSchool && <SchoolSkyline key={route} />}
                   {!current && (
                     <small className="section-kicker">
                       {
