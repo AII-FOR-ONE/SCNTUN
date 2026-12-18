@@ -10,6 +10,9 @@ import {
   Compass,
   Droplets,
   Landmark,
+  Hand,
+  Waves,
+  ScanFace,
   DoorOpen,
   Expand,
   FileText,
@@ -76,11 +79,16 @@ const icons = [
   DoorOpen,
   Trees,
   Landmark,
+  Waves,
+  Store,
+  Footprints,
+  ScanFace,
 ];
 const placeOrder = [
   0,
   accessView,
-  ...places.map((_, i) => i).filter((i) => i !== 0 && i !== accessView),
+  28,
+  ...places.map((_, i) => i).filter((i) => i !== 0 && i !== accessView && i !== 28),
 ];
 const home = { place: 0, floor: 0 };
 function PlanLevel({
@@ -172,6 +180,7 @@ export function ReferenceSchoolMap() {
     [index, setIndex] = useState(0);
   const [perspective, setPerspective] = useState<"map" | "ground" | "above">("map");
   const [tags, showTags] = useState(true);
+  const [pan, setPan] = useState(false);
   const [street, eye] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     labels = useRef<HTMLDivElement>(null),
@@ -220,6 +229,7 @@ export function ReferenceSchoolMap() {
   ];
   function change(next: View, keep = false) {
     setView(next);
+    setPan(false);
     eye(false);
     if (!next.floor) flat(false);
     if (!keep) {
@@ -313,6 +323,10 @@ export function ReferenceSchoolMap() {
     scene.current?.select(view);
     if (street) scene.current?.go("street");
   }, [view, street, paper]);
+  const canPan = !street && perspective !== "ground";
+  useEffect(() => {
+    scene.current?.setPan(canPan && pan);
+  }, [canPan, pan, status, view]);
   useEffect(() => {
     if (!full) return;
     function key(e: KeyboardEvent) {
@@ -477,7 +491,7 @@ export function ReferenceSchoolMap() {
           <canvas
             style={paper ? { display: "none" } : undefined}
             ref={canvas}
-            aria-label="โมเดลสามมิติของโรงเรียน ลากเพื่อหมุน จีบเพื่อซูม"
+            aria-label={pan && canPan ? "ลากเพื่อเลื่อนแผนที่ จีบเพื่อซูม" : "โมเดลสามมิติของโรงเรียน ลากเพื่อหมุน จีบเพื่อซูม"}
           />
           <div
             ref={labels}
@@ -504,10 +518,10 @@ export function ReferenceSchoolMap() {
                 <picture>
                   <source
                     media="(max-width:740px) and (orientation:portrait)"
-                    srcSet={poster + "tall.jpg?v=campus5"}
+                    srcSet={poster + "tall.jpg?v=campus6"}
                   />
                   <img
-                    src={poster + "wide.jpg?v=campus5"}
+                    src={poster + "wide.jpg?v=campus6"}
                     alt={
                       place === accessView
                         ? "แนวถนนผ่านประตูโรงเรียนและลานวนรถ"
@@ -559,6 +573,16 @@ export function ReferenceSchoolMap() {
           {!paper && !noGL && (
             <>
               <div className="cm-tools">
+                {canPan && (
+                  <button
+                    title={pan ? "กลับไปลากเพื่อหมุน" : "เลื่อนแผนที่ด้วยนิ้วเดียว"}
+                    aria-label="เลื่อนแผนที่ด้วยนิ้วเดียว"
+                    aria-pressed={pan}
+                    onClick={() => setPan(!pan)}
+                  >
+                    <Hand size={18} />
+                  </button>
+                )}
                 {(
                   [
                     ["in", "ซูมเข้า", Plus],
@@ -582,7 +606,7 @@ export function ReferenceSchoolMap() {
                   </button>
                 ))}
               </div>
-              {!floor && !street && perspective !== "ground" && (
+              {!floor && !street && ![5, 28].includes(place) && perspective !== "ground" && (
                 <button
                   className="cm-tags"
                   aria-label="ป้ายสถานที่"
@@ -637,7 +661,9 @@ export function ReferenceSchoolMap() {
               {floor && !room ? " · ชั้น " + floor : ""}
             </strong>
             <span>
-              {room
+              {pan && canPan && !paper && !noGL
+                ? "ลากเพื่อเลื่อน · แตะปุ่มรูปมืออีกครั้งเพื่อหมุน"
+                : room
                 ? room.where +
                   (room.code === "2502" ? " · ผังระบุเลขนี้ทั้งชั้น 5 และ 6" : "")
                 : places[place].hint
@@ -651,15 +677,21 @@ export function ReferenceSchoolMap() {
                             "",
                             "ตรงข้ามประตู รอบลานหน้าเสาธง",
                             "ฝั่งขวาเมื่อมองจากประตู · ตึกขาวคาดชมพูใกล้บ้านไม้ AI",
-                            "ฝั่งซ้ายเมื่อมองจากประตู · ติดสนามบาสและวอลเลย์",
+                            "ฝั่งซ้ายเมื่อมองจากประตู · ติดสนามกีฬาในร่ม",
                           ][place] + " · เลือกชั้นเพื่อดูห้อง"
                         : noGL
                           ? "เลือกอาคารเพื่อดูผังชั้น"
                           : paper
                             ? "เลือกห้องบนผัง"
-                            : "ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม"}
+                            : "ลากเพื่อหมุน · แตะรูปมือเพื่อเลื่อน · จีบเพื่อซูม"}
             </span>
           </div>
+          {!noGL && [6, 13, 28, 29].includes(place) && (
+            <button onClick={() => visit(place === 28 ? 29 : 28)}>
+              {place === 28 ? "จุดสแกนหน้า" : "ดูทางเดิน"}
+              <ChevronRight size={15} />
+            </button>
+          )}
           {room && !noGL && (
             <button onClick={togglePlan}>
               {paper ? "ดูใน 3D" : "ดูผังชั้น"}

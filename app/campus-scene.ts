@@ -18,7 +18,10 @@ const landmarkAngles: Record<number, [number, number]> = {
   2: [0.12, 0.235],
   3: [0.31, 0.32],
   4: [0.55, 0.65],
-  6: [0.12, 0.39],
+  5: [pi / 2, 1.04],
+  6: [0.08, 1.16],
+  26: [-0.35, 0.89],
+  28: [0, 1.5],
   7: [1.16, 0.45],
   10: [1.32, 0.65],
   18: [0, 0.65],
@@ -32,13 +35,15 @@ type Station = {
   fov: number;
 };
 const stations: Partial<Record<number, Station>> = {
-  13: { eye: [32.8, 1.72, 34.1], aim: [30.7, 1.75, 26], fov: 51 },
+  13: { eye: [33, 1.72, 37], aim: [30.98, 1.75, 29], fov: 51 },
   14: { eye: [61, 1.71, 44.9], aim: [75, 1.82, 40.7], fov: 54 },
   19: { eye: [3.15, 1.75, 9.13], aim: [3, 2.52, -8], fov: 63 },
-  21: { eye: [29, 1.75, 34.2], aim: [22, 1.6, 31.9], fov: 52 },
+  21: { eye: [29, 1.75, 35], aim: [22, 1.6, 30.8], fov: 52 },
   22: { eye: [-78.4, 1.83, 39.7], aim: [-69, 1.66, 41.45], fov: 57 },
   23: { eye: [1.54, 1.72, -21], aim: [19, 1.71, -21], fov: 56 },
   24: { eye: [30.7, 1.76, -4.86], aim: [26.6, 2.16, -11.5], fov: 54 },
+  27: { eye: [3, 1.73, -14.2], aim: [3, 1.67, -26], fov: 48 },
+  29: { eye: [32.2, 1.83, 24.52], aim: [27.2, 1.59, 25.6], fov: 62 },
   25: { eye: [39, 1.77, 35.7], aim: [51, 4.7, 23], fov: 60 },
 };
 
@@ -138,16 +143,32 @@ export function createCampus(
   const lens = new T.PerspectiveCamera(60, 1, 0.04, 1500);
   let station: Station | undefined;
   const controls = new OrbitControls(camera, canvas);
+  const smoothDrag =
+    !software && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  controls.enableDamping = smoothDrag;
+  controls.dampingFactor = 0.26;
+  controls.panSpeed = 0.86;
+  function setPan(active: boolean) {
+    controls.touches.ONE = active ? T.TOUCH.PAN : T.TOUCH.ROTATE;
+    controls.mouseButtons.LEFT = active ? T.MOUSE.PAN : T.MOUSE.ROTATE;
+  }
   controls.maxPolarAngle = pi * 0.483;
   controls.minPolarAngle = 0.004;
   controls.minDistance = 11;
   controls.maxDistance = 940;
   controls.screenSpacePanning = false;
-  controls.zoomSpeed = 1.1;
-  controls.rotateSpeed = 0.62;
+  controls.zoomSpeed = 0.96;
+
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0xd5eaf0, 0.00051);
-  const { model, buildings, overlay: roads } = campusModel();
+  const {
+    model,
+    buildings,
+    hallRoof,
+    walkCover,
+    pedestrianRoute,
+    overlay: roads,
+  } = campusModel();
   const sky = new T.Mesh(
     new T.SphereGeometry(670, 24, 12),
     new T.ShaderMaterial({
@@ -208,6 +229,7 @@ export function createCampus(
       const visible =
         !street &&
         !station &&
+        ![5, 28].includes(view.place) &&
         (view.place === accessView
           ? [3, 7, 13, 14, 17].includes(index)
           : !view.place || selected) &&
@@ -249,6 +271,8 @@ export function createCampus(
   function draw() {
     frame = 0;
     if (!canvas.clientWidth || !canvas.clientHeight) return;
+    if (controls.enableDamping && !tween) controls.update();
+    pedestrianRoute.visible = !street && [6, 28].includes(view.place);
     sky.visible = !!station;
     sun.intensity = station ? 1.29 : 2.48;
     light.intensity = station ? 1.04 : 1.46;
@@ -275,6 +299,7 @@ export function createCampus(
   function stop() {
     cancelAnimationFrame(tween);
     tween = 0;
+    controls.enableDamping = smoothDrag;
   }
   function move(
     center: T.Vector3,
@@ -284,6 +309,9 @@ export function createCampus(
     snap = false,
   ) {
     stop();
+    // Discard remaining drag inertia before a camera preset takes over.
+    controls.enableDamping = false;
+    controls.update();
     const initial = controls.target.clone(),
       from = new T.Spherical().setFromVector3(
         camera.position.clone().sub(initial),
@@ -311,6 +339,10 @@ export function createCampus(
       controls.update();
       queue();
       if (t < 1) tween = requestAnimationFrame(step);
+      else {
+        tween = 0;
+        controls.enableDamping = smoothDrag;
+      }
     }
     step();
   }
@@ -334,7 +366,10 @@ export function createCampus(
       controls.minDistance = station ? 6 : 11;
       controls.maxDistance = station ? 60 : 940;
       controls.enablePan = !station;
-      controls.rotateSpeed = station ? -0.32 : 0.62;
+      controls.rotateSpeed =
+        (station ? -0.23 : 0.29) *
+        Math.min(1.32, height / Math.min(width, height));
+      if (station) setPan(false);
       if (station) {
         street = false;
         const eye = new T.Vector3(...station.eye);
@@ -450,7 +485,12 @@ export function createCampus(
             ([0, 111, 52, 36][place] * width) / Math.max(140, usable),
           )
         : span;
-    const dist = Math.max(fitWidth / ratio, fitHeight) / 0.554;
+    const dist =
+      (place === 5
+        ? Math.max(42, (ratio < 1 ? 76 : 71) / ratio)
+        : place === 28
+          ? Math.max(24, 26 / ratio)
+          : Math.max(fitWidth / ratio, fitHeight)) / 0.554;
     move(target, Math.min(930, dist), yaw, elev, snap);
   }
   function resize() {
@@ -467,8 +507,13 @@ export function createCampus(
   function select(next: View, snap = false) {
     if (next.floor !== view.floor || (next.floor && next.place !== view.place))
       renderer.shadowMap.needsUpdate = true;
+    const currentPlace = view.place;
     view = next;
     roads.visible = next.place === accessView;
+
+    walkCover.visible = next.place !== 28;
+    hallRoof.visible = next.place !== 5;
+    if (next.place !== currentPlace) renderer.shadowMap.needsUpdate = true;
     buildings.forEach((list, b) =>
       list.forEach(
         (g, i) =>
@@ -490,13 +535,49 @@ export function createCampus(
     }
     go("reset", snap);
   }
-  let down = [0, 0];
+  // A pinch can finish with one finger still over a building. Only the
+  // original single pointer may select a room, even after a round-trip drag.
+  const fingers = new Set<number>();
+  let tap: { id: number; x: number; y: number } | undefined;
   function start(e: PointerEvent) {
-    down = [e.clientX, e.clientY];
+    fingers.add(e.pointerId);
+    tap =
+      fingers.size === 1 && e.button === 0
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY }
+        : undefined;
+  }
+  function track(e: PointerEvent) {
+    if (
+      tap &&
+      Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >
+        (e.pointerType === "touch" ? 8 : 4)
+    )
+      tap = undefined;
+  }
+  function cancel(e: PointerEvent) {
+    fingers.delete(e.pointerId);
+    tap = undefined;
   }
   function pick(e: PointerEvent) {
-    if (e.button || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5)
-      return;
+    track(e);
+    fingers.delete(e.pointerId);
+    if (!tap || tap.id !== e.pointerId || fingers.size) return;
+    tap = undefined;
+    // Labels let drags pass through to OrbitControls. A tap still selects
+    // the visible label, and the underlying button retains keyboard access.
+    for (const el of Array.from(labels.children) as HTMLButtonElement[]) {
+      if (el.style.visibility !== "visible") continue;
+      const r = el.getBoundingClientRect();
+      if (
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom
+      ) {
+        el.click();
+        return;
+      }
+    }
     const rect = canvas.getBoundingClientRect(),
       ray = new T.Raycaster();
     ray.setFromCamera(
@@ -514,10 +595,20 @@ export function createCampus(
       return;
     }
     if (view.floor) return;
-    const object = ray.intersectObject(model, true)[0]?.object;
+    // Three.js also raycasts invisible objects. Ignore lifted roofs and
+    // hidden routes so they cannot intercept taps on the exposed scene.
+    const object = ray
+      .intersectObject(model, true)
+      .find(
+        ({ object }) =>
+          object.visible &&
+          object.parent?.visible &&
+          object.parent !== pedestrianRoute,
+      )?.object;
     if (!object) return;
-    if (object.parent?.userData.place === 16) {
-      if (view.place !== 16) choose(16);
+    const landmark = object.parent?.userData.place;
+    if (landmark) {
+      if (view.place !== landmark) choose(landmark);
       return;
     }
     const b = buildings.findIndex((group) =>
@@ -528,6 +619,8 @@ export function createCampus(
   controls.addEventListener("change", queue);
   controls.addEventListener("start", stop);
   canvas.addEventListener("pointerdown", start);
+  canvas.addEventListener("pointermove", track);
+  canvas.addEventListener("pointercancel", cancel);
   canvas.addEventListener("pointerup", pick);
   canvas.addEventListener("webglcontextlost", fail);
   const ro = new ResizeObserver(resize);
@@ -536,6 +629,7 @@ export function createCampus(
   resize();
   return {
     go,
+    setPan,
     select,
     dispose() {
       stop();
@@ -543,6 +637,8 @@ export function createCampus(
       ro.disconnect();
       controls.dispose();
       canvas.removeEventListener("pointerdown", start);
+      canvas.removeEventListener("pointermove", track);
+      canvas.removeEventListener("pointercancel", cancel);
       canvas.removeEventListener("pointerup", pick);
       canvas.removeEventListener("webglcontextlost", fail);
       disposeTree(scene);

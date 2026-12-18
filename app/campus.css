@@ -188,7 +188,8 @@
 }
 .cm-labels button {
   visibility: hidden;
-  pointer-events: auto;
+  /* Forward drags to the map. The scene checks label bounds on tap. */
+  pointer-events: none;
   position: absolute;
   left: 0;
   top: 0;
@@ -221,7 +222,11 @@
 .cm-labels button:nth-child(-n + 3):after {
   border-top-color: #113655;
 }
-.cm-labels button:hover {
+.cm-tools button[aria-pressed="true"] {
+  background: #006961;
+  color: white;
+}
+.cm-labels button:focus-visible {
   background: #007267;
   color: white;
 }

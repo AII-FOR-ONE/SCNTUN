@@ -21,6 +21,17 @@ assert.ok(places[3].x < places[1].x && places[1].x < places[2].x);
 const { two, three } = campus.blocks;
 assert.ok(two.width > two.depth && three.depth > three.width);
 assert.ok(places[5].x < three.x && three.x < places[1].x);
+const [basketball, futsal, volleyball] = campus.sportsZones;
+assert.deepEqual(campus.sportsZones.map((zone) => zone.title), [
+  "บาสเกตบอล", "ฟุตซอล", "วอลเลย์บอล",
+]);
+assert.ok(basketball.z - basketball.width / 2 >= futsal.z + futsal.width / 2);
+assert.ok(futsal.z - futsal.width / 2 >= volleyball.z + volleyball.width / 2);
+assert.ok(basketball.length * basketball.width > futsal.length * futsal.width);
+assert.ok(basketball.length * basketball.width > volleyball.length * volleyball.width);
+const passage = links.find((link) => link.building === 3);
+assert.ok(places[27].x > passage.x1 && places[27].x < passage.x2);
+assert.ok(places[26].x < places[7].x);
 assert.equal(places[16].x, two.x);
 assert.ok(places[16].z - places[16].depth / 2 > two.z + two.depth / 2);
 for (const link of links) assert.ok(link.x2 > link.x1);
@@ -196,6 +207,11 @@ try {
   if (gl) {
     await page.locator(".cm-switch button").first().click();
     await page.locator(".cm-stage[data-mode=ready]").waitFor();
+    const pan = page.getByRole("button", { name: "เลื่อนแผนที่ด้วยนิ้วเดียว" });
+    await pan.click();
+    assert.equal(await pan.getAttribute("aria-pressed"), "true");
+    await pan.click();
+    assert.equal(await pan.getAttribute("aria-pressed"), "false");
     await page.locator(".cm-walk").click();
     await page.locator(".cm-eye").waitFor();
   }
@@ -226,6 +242,11 @@ try {
     ["โถงชั้นล่าง", 23, "โถงชั้นล่าง"],
     ["ม้านั่งใต้ต้นไม้", 24, "ม้านั่งใต้ต้นไม้"],
     ["ป้ายโรงเรียน", 25, "ป้ายโรงเรียน"],
+    ["สระว่ายน้ำ", 26, "สระว่ายน้ำ"],
+    ["สหกรณ์", 27, "สหกรณ์"],
+    ["ทางม้าลาย", 28, "ทางเดินไปอาคาร 1"],
+    ["กระจก", 29, "จุดสแกนหน้า"],
+    ["ฟุตซอล", 5, "สนามกีฬาในร่ม"],
     ["ทางออก", 12, "ทางเข้า–ออก"],
   ]) {
     await input.fill(term);
