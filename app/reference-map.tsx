@@ -8,6 +8,8 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Droplets,
+  Landmark,
   DoorOpen,
   Expand,
   FileText,
@@ -69,6 +71,11 @@ const icons = [
   Route,
   Route,
   Clock,
+  House,
+  Droplets,
+  DoorOpen,
+  Trees,
+  Landmark,
 ];
 const placeOrder = [
   0,
@@ -163,6 +170,7 @@ export function ReferenceSchoolMap() {
     [plan, flat] = useState(false),
     [status, load] = useState("loading"),
     [index, setIndex] = useState(0);
+  const [perspective, setPerspective] = useState<"map" | "ground" | "above">("map");
   const [tags, showTags] = useState(true);
   const [street, eye] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -288,6 +296,7 @@ export function ReferenceSchoolMap() {
           labels.current,
           visit,
           failed,
+          setPerspective,
         );
         scene.current.select(latest.current, true);
         load("ready");
@@ -495,10 +504,10 @@ export function ReferenceSchoolMap() {
                 <picture>
                   <source
                     media="(max-width:740px) and (orientation:portrait)"
-                    srcSet={poster + "tall.jpg?v=campus4"}
+                    srcSet={poster + "tall.jpg?v=campus5"}
                   />
                   <img
-                    src={poster + "wide.jpg?v=campus4"}
+                    src={poster + "wide.jpg?v=campus5"}
                     alt={
                       place === accessView
                         ? "แนวถนนผ่านประตูโรงเรียนและลานวนรถ"
@@ -573,7 +582,7 @@ export function ReferenceSchoolMap() {
                   </button>
                 ))}
               </div>
-              {!floor && !street && (
+              {!floor && !street && perspective !== "ground" && (
                 <button
                   className="cm-tags"
                   aria-label="ป้ายสถานที่"
@@ -584,10 +593,17 @@ export function ReferenceSchoolMap() {
                   <Tags size={18} />
                 </button>
               )}
-              <button className="cm-walk" onClick={atGate}>
-                <Footprints size={17} />
-                {street ? "กลับมุมสูง" : "มุมหน้าประตู"}
-              </button>
+              {perspective === "map" ? (
+                <button className="cm-walk" onClick={atGate}>
+                  <Footprints size={17} />
+                  {street ? "กลับมุมสูง" : "มุมหน้าประตู"}
+                </button>
+              ) : (
+                <button className="cm-walk" onClick={() => scene.current?.go(perspective === "ground" ? "top" : "reset")}>
+                  {perspective === "ground" ? <Compass size={17} /> : <Footprints size={17} />}
+                  {perspective === "ground" ? "ดูจากมุมสูง" : "มุมระดับสายตา"}
+                </button>
+              )}
             </>
           )}
           {levels[place] > 0 && (
@@ -625,7 +641,7 @@ export function ReferenceSchoolMap() {
                 ? room.where +
                   (room.code === "2502" ? " · ผังระบุเลขนี้ทั้งชั้น 5 และ 6" : "")
                 : places[place].hint
-                  ? places[place].hint
+                  ? places[place].hint + (perspective === "ground" && !noGL ? " · ลากเพื่อมองรอบตัว" : "")
                   : place === 7
                     ? "ตำแหน่งโดยประมาณ อิงจากภาพทางเข้า"
                     : floor

@@ -221,12 +221,24 @@ try {
     ["ป้ายรถ", 14, "ป้ายรถเมล์"],
     ["ป้อมยาม", 13, "ป้อมยาม"],
     ["อัศจันทร์", 10, "อัฒจันทร์"],
+    ["ศาลาไม้", 21, "ศาลาไม้"],
+    ["แนวถังน้ำ", 22, "แนวถังน้ำ"],
+    ["โถงชั้นล่าง", 23, "โถงชั้นล่าง"],
+    ["ม้านั่งใต้ต้นไม้", 24, "ม้านั่งใต้ต้นไม้"],
+    ["ป้ายโรงเรียน", 25, "ป้ายโรงเรียน"],
     ["ทางออก", 12, "ทางเข้า–ออก"],
   ]) {
     await input.fill(term);
     await input.press("Enter");
     assert.equal(new URL(page.url()).hash, "#place-" + number);
     assert.ok((await info.innerText()).includes(label));
+  }
+  if (gl) {
+    await page.locator(".cm-places button").filter({hasText:"ทางเชื่อม 1–3"}).click();
+    assert.equal(new URL(page.url()).hash, "#place-19");
+    await page.getByRole("button", {name:"ดูจากมุมสูง",exact:true}).click();
+    await page.getByRole("button", {name:"มุมระดับสายตา",exact:true}).click();
+    await page.getByRole("button", {name:"ดูจากมุมสูง",exact:true}).waitFor();
   }
   assert.deepEqual(errors, []);
   console.log(

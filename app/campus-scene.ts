@@ -24,6 +24,24 @@ const landmarkAngles: Record<number, [number, number]> = {
   18: [0, 0.65],
   19: [0, 0.65],
 };
+// Camera stations use ground-level coordinates. Keep the lens in place
+// while looking around narrow spaces such as the covered passage.
+type Station = {
+  eye: [number, number, number];
+  aim: [number, number, number];
+  fov: number;
+};
+const stations: Partial<Record<number, Station>> = {
+  13: { eye: [32.8, 1.72, 34.1], aim: [30.7, 1.75, 26], fov: 51 },
+  14: { eye: [61, 1.71, 44.9], aim: [75, 1.82, 40.7], fov: 54 },
+  19: { eye: [3.15, 1.75, 9.13], aim: [3, 2.52, -8], fov: 63 },
+  21: { eye: [29, 1.75, 34.2], aim: [22, 1.6, 31.9], fov: 52 },
+  22: { eye: [-78.4, 1.83, 39.7], aim: [-69, 1.66, 41.45], fov: 57 },
+  23: { eye: [1.54, 1.72, -21], aim: [19, 1.71, -21], fov: 56 },
+  24: { eye: [30.7, 1.76, -4.86], aim: [26.6, 2.16, -11.5], fov: 54 },
+  25: { eye: [39, 1.77, 35.7], aim: [51, 4.7, 23], fov: 60 },
+};
+
 function disposeTree(root: T.Object3D) {
   const geometries = new Set<T.BufferGeometry>(),
     materials = new Set<T.Material>();
@@ -93,6 +111,7 @@ export function createCampus(
   labels: HTMLElement,
   choose: (n: number, r?: Room) => void,
   fail: () => void,
+  onPerspective?: (mode: "map" | "ground" | "above") => void,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -116,6 +135,8 @@ export function createCampus(
     Math.min(window.devicePixelRatio, software ? 1 : 1.75),
   );
   const camera = new T.PerspectiveCamera(31, 1, 0.6, 1800);
+  const lens = new T.PerspectiveCamera(60, 1, 0.04, 1500);
+  let station: Station | undefined;
   const controls = new OrbitControls(camera, canvas);
   controls.maxPolarAngle = pi * 0.483;
   controls.minPolarAngle = 0.004;
@@ -127,6 +148,24 @@ export function createCampus(
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0xd5eaf0, 0.00051);
   const { model, buildings, overlay: roads } = campusModel();
+  const sky = new T.Mesh(
+    new T.SphereGeometry(670, 24, 12),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader: `varying float altitude;
+      void main(){ altitude=normalize(position).y;
+        gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `varying float altitude;
+      void main(){ vec3 horizon=vec3(.84,.75,.66);
+        vec3 sky=mix(horizon,vec3(.27,.50,.86),smoothstep(-.07,.36,altitude));
+        gl_FragColor=vec4(mix(sky,vec3(.035,.105,.27),smoothstep(.29,1.,altitude)),1.);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
+  sky.renderOrder = -1;
+  scene.add(sky);
   const sun = new T.DirectionalLight(0xfff5e8, 2.48);
   sun.position.set(-135, 165, 112);
   const light = new T.HemisphereLight(0xe0f3ff, 0xffe1d7, 1.46);
@@ -168,6 +207,7 @@ export function createCampus(
       const w = el.offsetWidth / 2 || 40;
       const visible =
         !street &&
+        !station &&
         (view.place === accessView
           ? [3, 7, 13, 14, 17].includes(index)
           : !view.place || selected) &&
@@ -209,7 +249,24 @@ export function createCampus(
   function draw() {
     frame = 0;
     if (!canvas.clientWidth || !canvas.clientHeight) return;
-    renderer.render(scene, camera);
+    sky.visible = !!station;
+    sun.intensity = station ? 1.29 : 2.48;
+    light.intensity = station ? 1.04 : 1.46;
+    if (station) {
+      sky.position.copy(controls.target);
+      lens.position.copy(controls.target);
+      lens.quaternion.copy(camera.quaternion);
+      lens.aspect = camera.aspect;
+      lens.fov = T.MathUtils.clamp(
+        station.fov +
+          Math.max(0, 1.4 - camera.aspect) * 42 +
+          36 * Math.log(camera.position.distanceTo(controls.target) / 20),
+        26,
+        108,
+      );
+      lens.updateProjectionMatrix();
+    }
+    renderer.render(scene, station ? lens : camera);
     pinLabels();
   }
   function queue() {
@@ -263,6 +320,31 @@ export function createCampus(
     const sph = new T.Spherical().setFromVector3(
       camera.position.clone().sub(controls.target),
     );
+    if (action === "street" || action === "reset" || action === "top") {
+      station = action === "reset" && !floor ? stations[place] : undefined;
+      onPerspective?.(
+        station
+          ? "ground"
+          : action === "top" && !floor && stations[place]
+            ? "above"
+            : "map",
+      );
+      controls.maxPolarAngle = pi * (station ? 0.82 : 0.483);
+      controls.minPolarAngle = station ? 0.36 : 0.004;
+      controls.minDistance = station ? 6 : 11;
+      controls.maxDistance = station ? 60 : 940;
+      controls.enablePan = !station;
+      controls.rotateSpeed = station ? -0.32 : 0.62;
+      if (station) {
+        street = false;
+        const eye = new T.Vector3(...station.eye);
+        const look = new T.Spherical().setFromVector3(
+          eye.clone().sub(new T.Vector3(...station.aim)),
+        );
+        move(eye, 20, look.theta, pi / 2 - look.phi, true);
+        return;
+      }
+    }
     if (action === "street") {
       street = true;
       camera.fov = width / height < 1 ? 68 : 54;
@@ -422,7 +504,7 @@ export function createCampus(
         (2 * (e.clientX - rect.left)) / width - 1,
         1 - (2 * (e.clientY - rect.top)) / height,
       ),
-      camera,
+      station ? lens : camera,
     );
     const hit =
       overlay &&

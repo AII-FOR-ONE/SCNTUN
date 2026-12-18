@@ -24,6 +24,8 @@ function kit() {
       depth: 1,
       bevelEnabled: false,
     }).translate(0, 0, -0.5),
+    pyramid: new T.CylinderGeometry(0.595, 0.707, 1, 4),
+    lamp: new T.BoxGeometry(),
     block: new T.BoxGeometry(),
     cylinder: new T.CylinderGeometry(0.5, 0.5, 1, 10),
     leaf: new T.IcosahedronGeometry(0.5, 0),
@@ -46,6 +48,7 @@ function kit() {
   crown.computeVertexNormals();
   const foliage = new T.MeshLambertMaterial({ vertexColors: true });
   const diffuse = new T.MeshLambertMaterial();
+  const lit = new T.MeshBasicMaterial();
   // Fine aggregate on the concrete and tile surfaces. Use world coordinates
   // so the grain stays attached to the model as the camera rotates.
   diffuse.onBeforeCompile = (shader) => {
@@ -108,18 +111,45 @@ function kit() {
     matrix.quaternion.setFromUnitVectors(up, diff.normalize());
     put("cylinder", c);
   }
+  // Soft pools under the fixtures, batched in a single draw call.
+  const pools: T.Matrix4[] = [];
+  function pool(x: number, y: number, z: number, w: number, d: number) {
+    pools.push(
+      new T.Matrix4()
+        .makeRotationX(-pi / 2)
+        .scale(new T.Vector3(w, d, 1))
+        .setPosition(x, y, z),
+    );
+  }
+  function lightPools() {
+    const mat = drawing(96, 96, (c) => {
+      const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+      g.addColorStop(0, "#fff0b299");
+      g.addColorStop(0.46, "#ffde8e50");
+      g.addColorStop(1, "#ffc76900");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 96, 96);
+    });
+    mat.transparent = true;
+    mat.depthWrite = false;
+    mat.blending = T.AdditiveBlending;
+    const mesh = new T.InstancedMesh(shapes.plane, mat, pools.length);
+    pools.forEach((m, i) => mesh.setMatrixAt(i, m));
+    mesh.raycast = () => {};
+    return mesh;
+  }
   function finish() {
     for (const [kind, items] of parts) {
       const batch = new T.InstancedMesh(
         shapes[kind],
-        kind === "ball" ? foliage : diffuse,
+        kind === "ball" ? foliage : kind === "lamp" ? lit : diffuse,
         items.length,
       );
       items.forEach(([m, c], i) => {
         batch.setMatrixAt(i, m);
         batch.setColorAt(i, new T.Color(c));
       });
-      batch.castShadow = batch.receiveShadow = true;
+      batch.castShadow = batch.receiveShadow = kind !== "lamp";
       group.add(batch);
     }
     parts.clear();
@@ -244,7 +274,18 @@ function kit() {
       c === tile ? 0xe27853 : c,
     );
   }
-  return { box, form, rod, panel, finish, sign, roof, drawing };
+  return {
+    box,
+    form,
+    rod,
+    panel,
+    finish,
+    sign,
+    roof,
+    drawing,
+    pool,
+    lightPools,
+  };
 }
 type Kit = ReturnType<typeof kit>;
 // White EP wing. Each storey is self-contained so cutaways can remove its
@@ -385,7 +426,7 @@ function hallFloor(k: Kit, f: number, y: number, caps: Array<() => void>) {
   const red = 0x923632,
     cream = 0xfff6e7,
     edge = z + d / 2;
-  const sideWall = x + w / 2;
+
   box(x, y + 0.21, z, w, 0.46, d, red);
   box(x, y + 2, z, w - 0.32, 3.62, d - 0.16, cream);
   for (const side of [-1, 1]) {
@@ -485,17 +526,7 @@ function hallFloor(k: Kit, f: number, y: number, caps: Array<() => void>) {
       box(x, h + 0.42, edge + 2, 15.6, 1.03, 4.14, cream);
       roof(x, h + 0.97, edge + 2.4, 5.3, 16.5, 2.9, 0xb44a3e, true);
       form("cone", x, h + 2.1, edge + 4.42, 0.83, 1.63, 0.27, brass);
-      // Long sheltered walkway linking the two red buildings.
-      const cx = (sideWall + 6) / 2;
-      roof(cx, 7.35, z, 34, 6.4, 0.75, 0x963731, true);
-      for (let j = 0; j <= 7; j++) {
-        const u = z - 16 + j * 4.6;
-        box(cx, 7.26, u, 6.2, 0.16, 0.17, white);
-        for (const side of [-1, 1]) {
-          box(cx + side * 2.74, 3.62, u, 0.17, 7.21, 0.17, red);
-          k.rod([cx, 7.26, u], [cx + side * 2.7, 7.95, u], 0.11, white);
-        }
-      }
+      coveredPassage(k);
     });
 }
 // Paired projecting towers frame the assembly court. Only the right-hand
@@ -625,6 +656,130 @@ function courtTower(
       }
     });
 }
+// Accessible ground level below the main classroom block. The floor plan
+// puts the large canteen behind this through corridor and seats at both ends.
+function groundHall(k: Kit) {
+  const { box, sign } = k;
+  const apricot = 0xd98866,
+    timber = 0x734534;
+  box(58, 0.26, -26, 104, 0.55, 16, 0x9f9588);
+  box(58, 3.71, -26, 104, 0.16, 16, 0xcac5b7);
+  box(58, 2.12, -33.84, 104, 3.23, 0.21, plaster);
+  for (let j = 0; j <= 16; j++) {
+    const x = 6 + j * 6.5;
+    for (const z of [-18.4, -23.5, -30.6]) {
+      box(x, 2.07, z, 0.51, 3.3, 0.51, plaster);
+      box(x, 1.13, z, 0.54, 1.19, 0.54, apricot);
+      box(x, 0.64, z, 0.58, 0.19, 0.58, 0x7e6452);
+    }
+    box(x, 3.48, -26, 0.47, 0.42, 16, plaster);
+    if (j === 16) break;
+    for (const z of [-21, -27, -31]) {
+      box(x + 3.25, 3.57, z, 0.27, 0.11, 1.8, 0x8e8c87);
+      k.form("lamp", x + 3.25, 3.49, z, 0.18, 0.06, 1.67, 0xfffee6);
+      k.pool(x + 3.25, 0.562, z, 8, 5);
+    }
+    if (j < 2 || j > 13) {
+      box(x + 3.25, 2.14, -28.61, 6.5, 3.19, 10.52, plaster);
+      box(x + 3.25, 1.12, -23.31, 6.5, 1.19, 0.17, apricot);
+      box(x + 2, 1.87, -23.2, 1.67, 2.67, 0.2, timber);
+      box(x + 2, 1.82, -23.08, 1.28, 2.39, 0.08, deep);
+      box(x + 4.58, 2.19, -23.2, 2.53, 1.45, 0.23, glass);
+      box(x + 4.58, 1.46, -23.05, 2.72, 0.12, 0.52, timber);
+      box(x + 3.25, 2.09, -18.34, 6.49, 3.19, 0.21, plaster);
+      box(x + 3.25, 1.1, -18.49, 6.49, 1.16, 0.18, apricot);
+      box(x + 3.24, 1.89, -18.68, 2.71, 2.73, 0.31, timber);
+      box(x + 3.24, 1.77, -18.85, 2.26, 2.47, 0.1, 0x986048);
+      box(x + 3.24, 1.77, -18.93, 0.06, 2.45, 0.07, 0x513b34);
+      continue;
+    }
+    box(x + 3.25, 1.13, -32.1, 5.84, 1.16, 1.67, 0xb3754d);
+    box(x + 3.25, 1.75, -32.1, 5.94, 0.095, 1.78, white);
+    box(
+      x + 3.25,
+      3,
+      -31.58,
+      6.1,
+      0.62,
+      0.22,
+      [0xd8945c, 0xab5247, 0x478e94][j % 3],
+    );
+    for (const z of [-25, -28.5])
+      for (const dx of [1.62, 4.88]) {
+        const u = x + dx;
+        for (const offset of [0, -0.78, 0.78]) {
+          const h = offset ? 1 : 1.34;
+          box(u, h, z + offset, 2.44, 0.083, offset ? 0.31 : 0.88, 0xbabfc0);
+          for (const s of [-1, 1])
+            box(
+              u + s * 0.93,
+              (h + 0.54) / 2,
+              z + offset,
+              0.072,
+              h - 0.54,
+              0.17,
+              0x686e6c,
+            );
+        }
+      }
+  }
+  for (const z of [-19.12, -22.51])
+    for (const y of [3.14, 3.21]) box(58, y, z, 104, 0.043, 0.052, 0x7a756a);
+  for (let i = 0; i < 3; i++) {
+    const h = 0.2 + i * 0.164;
+    box(5.15 + i * 0.32, h / 2, -21, 0.32, h, 4.05, 0xc5bdb3);
+    box(5.03 + i * 0.32, h, -21, 0.033, 0.016, 4.05, deep);
+    box(58, h / 2, -17.25 - i * 0.3, 69, h, 0.32, 0xccccbd);
+  }
+  sign("โรงอาหารใหญ่", "#893835", "#ffeed8", 36, 3.33, -18.07, 5.05, 0.59);
+}
+function courtyardSeats(k: Kit, x: number, z: number) {
+  const { box } = k;
+  const wood = 0x9f492a;
+  box(x, 0.08, z, 7.2, 0.16, 7.2, 0xb98878);
+  for (const side of [-1, 1]) {
+    for (const cross of [true, false]) {
+      const part = (
+        u: number,
+        y: number,
+        v: number,
+        w: number,
+        h: number,
+        d: number,
+        c: number,
+      ) =>
+        box(
+          x + (cross ? v * side : u),
+          y,
+          z + (cross ? u : v * side),
+          cross ? d : w,
+          h,
+          cross ? w : d,
+          c,
+        );
+      for (const v of [1.14, 3.15]) {
+        const len = v === 1.14 ? 2.75 : 5.7;
+        for (let j = 0; j < 3; j++)
+          part(0, 0.68, v - 0.16 + j * 0.16, len, 0.076, 0.149, wood);
+        for (const y of [0.95, 1.13])
+          part(0, y, v + (v === 1.14 ? -0.24 : 0.24), len, 0.17, 0.076, wood);
+        for (const s of [-1, 1]) {
+          part(s * len * 0.41, 0.41, v, 0.095, 0.58, 0.38, deep);
+          part(
+            s * len * 0.41,
+            0.86,
+            v + (v === 1.14 ? -0.24 : 0.24),
+            0.077,
+            0.63,
+            0.054,
+            deep,
+          );
+        }
+      }
+    }
+  }
+}
+
 function architecture(k: Kit, b: number, f: number) {
   const { box, rod, sign, roof } = k,
     y = (f - 1) * story,
@@ -784,7 +939,8 @@ function architecture(k: Kit, b: number, f: number) {
       });
   }
   if (b === 1) {
-    wing(58, -26, 104, 16, 16);
+    if (f === 1) groundHall(k);
+    else wing(58, -26, 104, 16, 16);
     for (const x of [13, 103]) {
       wing(x, -1, 34, 14, 6, true);
       courtTower(k, x === 103, f, y, caps);
@@ -822,11 +978,29 @@ function architecture(k: Kit, b: number, f: number) {
       const x = (link.x1 + link.x2) / 2,
         w = link.x2 - link.x1,
         z = link.z;
+      if (link.building === 3 && f === 1) {
+        box(x, 0.09, z, w, 0.17, 3.8, 0xbfb5a6);
+        for (const u of [x - 2.76, x, x + 2.76])
+          box(u, 1.87, z + 1.77, 0.37, 3.75, 0.44, plaster);
+        continue;
+      }
       box(x, y + 0.22, z, w, 0.45, 3.8, plaster);
       for (const side of [-1, 1]) {
         const edge = z + side * 1.8;
         box(x, y + 0.28, edge, w, 0.36, 0.22, trim);
-        box(x, y + 0.84, edge, w, 0.72, 0.18, white);
+        if (link.building === 3) {
+          box(x, y + 0.52, edge, w, 0.38, 0.25, plaster);
+          for (let i = 1; i < 26; i++)
+            box(
+              link.x1 + (w * i) / 26,
+              y + 1.01,
+              edge,
+              0.094,
+              0.73,
+              0.17,
+              0x643627,
+            );
+        } else box(x, y + 0.84, edge, w, 0.72, 0.18, white);
         box(x, y + 1.42, edge, w, 0.1, 0.12, deep);
         const n = Math.ceil(w / 4);
         for (let j = 0; j <= n; j++) {
@@ -857,6 +1031,129 @@ function architecture(k: Kit, b: number, f: number) {
   }
   return block;
 }
+// Under the canopy from the driveway to the bridge. Leave the centre open
+// at ground level. The cream bridge spans the far end above the passage.
+function coveredPassage(k: Kit) {
+  const { box, form, rod, roof, panel, drawing } = k;
+  const left = blocks.three.x + blocks.three.width / 2,
+    right = 6;
+  const cx = (left + right) / 2,
+    red = 0x742e2d,
+    steel = 0xaeb6b7;
+  roof(cx, 6.87, -4.8, 28.6, 6.4, 0.85, 0x923631, true);
+  const paving = drawing(384, 1536, (c) => {
+    c.fillStyle = "#84776b";
+    c.fillRect(0, 0, 384, 1536);
+    for (let j = 0; j < 128; j++) {
+      for (let i = -1; i < 16; i++) {
+        const x = i * 24 + (j % 2) * 12;
+        const v = Math.sin(i * 122 + j * 17) * 7;
+        c.fillStyle =
+          "hsl(" + (i % 5 === 0 ? 156 : 26) + " 14% " + (61 + v) + "%)";
+        c.fillRect(x, j * 12, 23, 11);
+      }
+    }
+    for (const x of [95, 280, 290]) {
+      c.fillStyle = x === 95 ? "#ac363047" : "#245a9677";
+      c.fillRect(x, 0, 4, 1536);
+    }
+  });
+  panel(paving, cx, 0.087, -4.25, 6, 29.5, -pi / 2);
+  for (const s of [-1, 1]) {
+    box(
+      cx + s * 1.55,
+      7.09,
+      -4.8,
+      3.26,
+      0.08,
+      28.38,
+      0x868d94,
+      0,
+      0,
+      -s * 0.26,
+    );
+    for (let j = 0; j < 5; j++) {
+      const offset = j * 0.71;
+      box(
+        cx + s * offset,
+        7.37 - offset * 0.27,
+        -4.8,
+        0.075,
+        0.095,
+        28.3,
+        steel,
+      );
+    }
+  }
+  for (let j = 0; j <= 7; j++) {
+    const z = 9.2 - j * 4;
+    box(0.5, 3.36, z, 0.24, 6.7, 0.25, red);
+    box(0.5, 0.29, z, 0.43, 0.56, 0.43, 0xa04a3c);
+    box(5.8, 3.55, z, 0.24, 6.95, 0.2, red);
+    rod([5.74, 4.05, z], [4.83, 6.59, z], 0.16, red);
+    box(cx, 6.41, z, 5.85, 0.09, 0.09, steel);
+    for (const s of [-1, 1]) {
+      rod([cx, 7.35, z], [cx + 2.9 * s, 6.54, z], 0.1, steel);
+      for (let i = 0; i < 4; i++) {
+        const x = cx + i * s * 0.7;
+        rod([x, 7.33 - 0.19 * i, z], [x, 6.4, z], 0.058, steel);
+        rod([x, 6.41, z], [x + s * 0.7, 7.13 - 0.19 * i, z], 0.067, steel);
+      }
+    }
+    if (j % 2 === 1) {
+      rod([cx, 7.3, z], [cx, 6.18, z], 0.045, deep);
+      form("cylinder", cx, 6.15, z, 0.54, 0.13, 0.54, deep);
+      form("lamp", cx, 6.06, z, 0.4, 0.075, 0.4, 0xfffee1);
+      k.pool(cx, 0.101, z, 6.4, 10);
+    }
+    if (j === 7) continue;
+    const u = z - 2;
+    box(5.86, 0.66, u, 0.48, 1.25, 4, 0xdb8968);
+    box(5.7, 2.2, u, 0.2, 1.97, 3.92, 0x243039);
+    box(5.55, 2.77, u, 0.13, 0.074, 3.96, 0x62554c);
+    for (let i = -2; i <= 2; i++)
+      box(5.57, 2.2, u + i * 0.8, 0.11, 1.97, 0.06, 0x554a43);
+    box(5.27, 3.52, u, 1.2, 0.13, 4, 0xd9c4ae, 0, 0, 0.19);
+    for (let i = 0; i < 12; i++)
+      box(
+        5.25,
+        3.6,
+        u - 1.84 + i * 0.33,
+        1.19,
+        0.067,
+        0.033,
+        white,
+        0,
+        0,
+        0.19,
+      );
+    box(5.39, 4.11, u, 0.59, 0.85, 1.22, 0xece9de);
+    form("cylinder", 5.08, 4.11, u, 0.66, 0.067, 0.66, 0x54636b, 0, 0, pi / 2);
+    for (let i = -2; i <= 2; i++)
+      box(5.03, 4.11 + i * 0.102, u, 0.037, 0.022, 0.56, 0xb0b8bc);
+    box(0.53, 3.54, u, 0.21, 0.24, 4, red);
+  }
+  for (const z of [-9, -12, -15]) {
+    box(4.96, 0.62, z, 1.07, 1.2, 1.85, 0xa23829);
+    box(4.96, 1.24, z, 1.12, 0.08, 1.9, 0xe58641);
+    for (const t of [-0.68, 0.68])
+      form("cylinder", 4.47, 0.18, z + t, 0.27, 0.15, 0.27, deep, 0, 0, pi / 2);
+  }
+  for (let i = 0; i < 3; i++)
+    box(
+      0.98 + i * 0.16,
+      0.82,
+      -6 + i * 1.56,
+      0.09,
+      1.77,
+      1.46,
+      i % 2 ? 0xe3c398 : 0xbd9477,
+      0,
+      0,
+      0.33,
+    );
+}
+
 function sport(k: Kit) {
   const { box, rod, drawing, panel, roof } = k;
   // At the north end the touchlines run across the school, not parallel
@@ -1042,32 +1339,6 @@ function sport(k: Kit) {
     box(-41.33, 0.57, z, 0.18, 1.14, 0.18, 0x213343);
     for (const y of [0.44, 0.85]) box(-41.33, y, z, 0.19, 0.16, 0.19, 0xf8bc37);
   }
-  // Approximate service pad at the end of the gym, beside the running track.
-  box(-76.6, 0.1, 42, 5.2, 0.2, 8.6, 0x5685b3);
-  for (const back of [true, false]) {
-    const x = back ? -78 : -75.6,
-      w = back ? 2.26 : 1.76,
-      h = back ? 2.96 : 1.85;
-    const color = back ? 0xd7c1ab : 0x849896;
-    for (let i = 0; i < (back ? 3 : 4); i++) {
-      const z = 42 + (i - (back ? 1 : 1.5)) * (w + 0.23);
-      k.form("cylinder", x, h / 2 + 0.21, z, w, h, w, color);
-      for (let j = 1; j < 5; j++)
-        k.form(
-          "cylinder",
-          x,
-          0.21 + (h * j) / 5,
-          z,
-          w + 0.08,
-          0.068,
-          w + 0.08,
-          color,
-        );
-      k.form("cone", x, h + 0.34, z, w, 0.28, w, color);
-      k.form("cylinder", x, h + 0.51, z, 0.59, 0.11, 0.59, deep);
-      if (!back) box(x + w * 0.48, 1, z, 0.11, 0.78, 0.25, 0x156dae);
-    }
-  }
   // Adjoining roofs: continuous covered frontage beside the pitch.
   for (const x of [-96, -128]) {
     box(x, 2.65, 53, 32, 5.3, 10, plaster);
@@ -1079,11 +1350,191 @@ function sport(k: Kit) {
   box(-145, 2.6, 53, 4, 5.2, 14, plaster);
   roof(-145, 5.5, 53, 15, 5, 1.5, tile, true);
 }
+function barrier(k: Kit, x: number, z: number, length: number, angle = 0) {
+  const { rod, form } = k;
+  const pt = (u: number, y: number): XYZ => [
+    x + u * Math.cos(angle),
+    y,
+    z + u * Math.sin(angle),
+  ];
+  for (const h of [0.24, 1.14])
+    rod(pt(-length / 2, h), pt(length / 2, h), 0.066, trim);
+  const n = Math.ceil(length / 0.19);
+  for (let i = 0; i <= n; i++) {
+    const end = i === 0 || i === n,
+      u = length * (i / n - 0.5);
+    rod(
+      pt(u, end ? 0.12 : 0.24),
+      pt(u, 1.15),
+      end ? 0.074 : 0.038,
+      end ? trim : white,
+    );
+    if (end)
+      form("cylinder", ...pt(u, 0.1), 0.2, 0.09, 0.2, deep, pi / 2, -angle);
+  }
+}
+function bollard(k: Kit, x: number, z: number) {
+  k.box(x, 0.052, z, 0.55, 0.09, 0.55, trim);
+  k.form("cone", x, 0.5, z, 0.45, 0.89, 0.45, 0xd2402e);
+  for (const [y, w] of [
+    [0.42, 0.324],
+    [0.72, 0.19],
+  ])
+    k.form("cylinder", x, y, z, w, 0.103, w, white);
+}
+function gateDetails(k: Kit) {
+  const { box, form, rod, sign } = k;
+  // Kiosk, desk, foot gate and covered lane, in campus coordinates.
+  const fascia = 0x9a3035,
+    metal = 0x67717a;
+  box(28.75, 0.1, 25.6, 8.5, 0.2, 7.8, 0xbbbab3);
+  box(28.75, 1.77, 25, 5.05, 3.2, 4.16, 0xf7eed6);
+  box(29.21, 1.98, 27.1, 2.34, 1.59, 0.1, metal);
+  k.pool(29.21, 0.217, 27.5, 4.8, 4);
+  form("lamp", 29.21, 1.98, 27.17, 2.15, 1.42, 0.07, 0xffda8b);
+  box(29.21, 1.98, 27.22, 0.067, 1.49, 0.054, metal);
+  box(29.21, 1.21, 27.25, 2.5, 0.1, 0.44, white);
+  box(31.3, 1.97, 25, 0.12, 1.5, 3, glass);
+  sign("จุดคัดกรอง", "#fff2ce", "#603d2d", 29.26, 2.6, 27.24, 1.7, 0.36);
+  for (const h of [3.22, 3.44, 3.66]) {
+    box(28.45, h, 25, 6.48, 0.211, 5.84, fascia);
+    form("cylinder", 31.68, h, 25, 2.75, 0.21, 5.84, fascia);
+  }
+  box(31.18, 3.99, 26.72, 0.54, 0.44, 0.14, deep);
+  box(31.18, 4, 26.81, 0.47, 0.36, 0.04, white);
+  for (let j = 0; j < 5; j++) {
+    const x = 24.45 + j * 0.41;
+    form("cylinder", x, 0.36, 28.69, 0.51, 0.66, 0.51, 0x9c6444);
+    form("ball", x, 1.04, 28.69, 1.02, 0.97, 0.91, 0x547640);
+    for (let m = 0; m < 5; m++)
+      form(
+        "leaf",
+        x + 0.27 * Math.sin(m * 2),
+        1.34 + 0.11 * Math.cos(m),
+        28.69 + 0.3 * Math.cos(m * 2),
+        0.29,
+        0.32,
+        0.28,
+        0xd24173,
+      );
+  }
+  for (const [x, w, h] of [
+    [28.08, 0.93, 1.03],
+    [29.03, 0.59, 0.67],
+  ]) {
+    box(x, h, 27.83, w, 0.065, 0.56, 0xc28c58);
+    for (const dx of [-1, 1])
+      for (const dz of [-1, 1])
+        box(
+          x + dx * (w / 2 - 0.05),
+          (h + 0.21) / 2,
+          27.83 + dz * 0.22,
+          0.046,
+          h - 0.21,
+          0.046,
+          deep,
+        );
+    if (w < 0.6) box(x, 1.04, 27.57, w, 0.39, 0.07, 0xb78b68);
+  }
+  for (const x of [31.49, 33]) {
+    box(x, 1.64, 27, 0.49, 3.26, 0.58, 0x85858a);
+    box(x, 3.24, 27, 0.68, 0.15, 0.7, white);
+    form("ball", x, 3.58, 27, 0.41, 0.44, 0.41, white);
+  }
+  box(31.48, 1.61, 27.32, 0.26, 0.44, 0.1, deep);
+  // Gold-edged frame on the short fence to the right of the vehicle entrance.
+  for (let i = 0; i <= 24; i++) {
+    const x = 42.9 + i * 0.22;
+    box(x, 1.12, 25, 0.052, 2.23, 0.057, deep);
+    form("cone", x, 2.3, 25, 0.12, 0.23, 0.12, brass);
+  }
+  for (const y of [0.42, 2.09]) box(45.6, y, 25, 5.4, 0.1, 0.14, deep);
+  for (const [y, w, h] of [
+    [0.35, 3.07, 0.69],
+    [0.87, 2.61, 0.37],
+    [1.21, 2.86, 0.29],
+  ])
+    box(45.72, y, 25.64, w, h, 1.34, 0xb08238);
+  box(45.72, 3.57, 25.64, 2.68, 4.47, 0.29, brass);
+  box(45.72, 3.57, 25.8, 2.14, 3.88, 0.048, 0x273b4d);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 17; i++)
+      form(
+        "leaf",
+        45.72 + s * 1.24,
+        1.45 + i * 0.26,
+        25.87,
+        0.36,
+        0.52,
+        0.26,
+        0xe1ab4a,
+        0,
+        0,
+        s * 0.42,
+      );
+    for (let i = -4; i < 5; i++)
+      form(
+        "leaf",
+        45.72 + i * 0.3,
+        3.57 + s * 2.12,
+        25.88,
+        0.45,
+        0.38,
+        0.25,
+        brass,
+      );
+  }
+  form("cone", 45.72, 6.03, 25.73, 0.89, 1.12, 0.45, brass);
+  // Use the school initials in the frame.
+  sign("น.ต.อ.น.", "#273b4d", "#ffdd82", 45.72, 3.45, 25.85, 1.89, 0.49);
+  // Dark stone inset and white finials on the raised entrance wall.
+  for (const x of [47.53, 59.47]) {
+    box(x, 2.09, 24.93, 1.12, 4.12, 1.63, white);
+    for (let j = 0; j < 4; j++)
+      box(
+        x,
+        4.2 + j * 0.21,
+        24.93,
+        1.47 - j * 0.22,
+        0.21,
+        1.71 - j * 0.26,
+        white,
+      );
+    form("cone", x, 5.19, 24.93, 0.68, 0.92, 0.76, white);
+  }
+  form("gable", 53.5, 3.46, 25, 4.43, 1.91, 1.1, white);
+  form("cone", 53.5, 4.22, 25.59, 0.61, 1.15, 0.16, brass);
+  box(54, 0.12, 27.27, 14.6, 0.22, 2.38, 0x719044);
+  for (const side of [-1, 1]) {
+    const x = 53.5 + side * 5.47;
+    box(x, 0.57, 22.3, 1.36, 1.07, 4.04, 0x786c63);
+    for (let i = 0; i < 12; i++) {
+      form("ball", x, 1.34, 20.54 + i * 0.31, 1.26, 0.95, 0.83, 0x4c7236);
+      for (let n = -1; n <= 1; n++)
+        form(
+          "ball",
+          x + n * 0.41,
+          1.76 - 0.34 * Math.abs(n),
+          20.59 + i * 0.31,
+          0.33,
+          0.35,
+          0.36,
+          0xfdf7da,
+        );
+    }
+  }
+  barrier(k, 43, 28.25, 3.9, 0.52);
+  barrier(k, 39.45, 27.4, 2.9, -0.27);
+  bollard(k, 60.1, 32.85);
+  bollard(k, 61.6, 32.8);
+  rod([60.1, 0.78, 32.85], [61.6, 0.78, 32.8], 0.07, white);
+}
+
 function entrance(k: Kit) {
   const { box, rod, form, roof, sign } = k;
   const blue = 0x153966;
   // Gate pillars, globes, curved railings and the security kiosk
-  for (const x of [38, 48, 50, 67]) {
+  for (const x of [38, 48, 67]) {
     box(x, 1.73, 38, 0.93, 3.46, 0.93, plaster);
     for (const y of [0.3, 3, 3.38]) box(x, y, 38, 1.2, 0.19, 1.2, white);
     form("cone", x, 3.92, 38, 1.23, 1.2, 1.23, white);
@@ -1091,7 +1542,7 @@ function entrance(k: Kit) {
   }
   // Sliding gate is parked on the guardhouse side during site access.
   for (let j = 0; j < 29; j++) {
-    const x = 31 + j * 0.25,
+    const x = 48 + j * 0.25,
       h = 2.87 + 0.56 * Math.cos((j * pi) / 28);
     box(x, h / 2, 36.6, 0.061, h, 0.075, blue);
     form("ball", x, h + 0.15, 36.6, 0.13, 0.23, 0.13, brass);
@@ -1103,33 +1554,7 @@ function entrance(k: Kit) {
         blue,
       );
   }
-  box(34.5, 0.5, 36.6, 7, 0.24, 0.1, blue);
-  for (const side of [-1, 1]) {
-    const x = 58.5 + side * 6;
-    for (let j = 0; j < 4; j++) {
-      const pos = x + side * 0.45 * j;
-      box(pos, 2.4, 36, 0.09, 4.8, 0.09, white);
-      for (let i = 0; i < 6; i++)
-        box(
-          pos - 0.72,
-          4.61 - i * 0.21,
-          36 + Math.sin(i) * 0.12,
-          1.4,
-          0.23,
-          0.15,
-          side > 0 ? 0xffcf35 : [trim, white, blue, blue, white, trim][i],
-        );
-    }
-  }
-  box(34, 1.51, 38, 6, 3, 4.2, 0xffe2a8);
-  box(34, 1.87, 38, 6.08, 1.14, 4.28, glass);
-  for (let i = 0; i <= 4; i++)
-    box(31 + i * 1.5, 1.9, 40.17, 0.1, 1.4, 0.09, plaster);
-  box(34, 3.22, 38, 7, 0.6, 5.3, trim);
-  box(34, 3.6, 38, 7, 0.17, 5.4, white);
-  sign("จุดคัดกรอง", "#fdf9e6", "#873e27", 34, 1, 40.13, 3.6, 0.67);
-  form("cone", 31, 3.1, 41, 4.9, 1.16, 4.9, trim);
-  rod([31, 0, 41], [31, 3.2, 41], 0.098, deep);
+  box(51.5, 0.5, 36.6, 7, 0.24, 0.1, blue);
   box(58.5, 0.48, 35, 16, 0.88, 2.2, 0xa9886f);
   // Plinth and gold-edged Thai pavilion at the entrance
   box(58.5, 0.39, 36.5, 13, 0.8, 6, 0xbeb3aa);
@@ -1401,6 +1826,10 @@ function landscape(k: Kit) {
     fill(-71, 21, 110, 8, "#cccabd");
     fill(-35, 26, 51, 7, "#cfcebf");
     fill(18, 12, 45, 15, "#c8c9ba");
+    fill(24, 26, 31, 11, "#b6b7b4");
+    fill(15, 29, 12, 6, "#cccac2");
+    fill(-79, 37, 15, 10, "#bcbdb8");
+    fill(64, 36, 33, 9, "#b9b6b1");
     fill(50, 42, 61, 32, "#c6c5b9");
     fill(28, 40, 26, 31, "#d4cebd");
     fill(112, -35, 55, 55, "#91b672");
@@ -1527,12 +1956,17 @@ function landscape(k: Kit) {
       for (let i = 0; i <= 2; i++)
         fill(start + i * 2.7, 11, 0.17, 5, "#ffffeb");
     for (let j = 0; j < 8; j++) {
+      fill(25 + j * 1.16, 20.4, 1.16, 3.05, "#a6504b");
+      fill(25 + j * 1.16, 20.4, 0.56, 3.05, "#efe7dd");
+    }
+    for (let j = 0; j < 8; j++) {
       c.save();
       c.translate(55, 40);
       c.rotate(-0.76);
       fill(-3.8 + j, -1.5, 0.53, 3, "#f8f7ed");
       c.restore();
-      fill(67, 48 + j * 0.84, 2.96, 0.43, "#f8f7ed");
+      fill(64.7, 44 + j * 0.94, 3.6, 0.94, "#ae5f55");
+      fill(64.7, 44 + j * 0.94, 3.6, 0.46, "#f8f7ed");
       fill(114, 69.6 + 1.17 * j, 3, 0.52, "#f8f7ed");
     }
     // Water and a shaded bank. The small pond is separate from the lake.
@@ -1880,22 +2314,57 @@ function garden(k: Kit) {
   const { box, sign, roof, rod } = k;
   // Road-facing shelter along the garden, with seats and stop marker.
   box(83, 0.21, 39.55, 24, 0.39, 4.9, 0xccc5b7);
-  for (let j = -3; j <= 3; j++) {
-    const x = 83 + j * 3.65;
-    for (const z of [37.8, 41.3]) box(x, 2.15, z, 0.14, 4.2, 0.14, 0x2f4b58);
-    if (j < 3) {
-      box(x + 1.825, 2.42, 37.8, 3.48, 2.83, 0.11, 0x79a6b1);
-      box(x + 1.825, 1, 38.64, 3.24, 0.21, 0.76, 0xbb7c50);
-      for (const dx of [0.8, 2.9])
-        box(x + dx, 0.65, 38.65, 0.14, 0.6, 0.66, deep);
-    }
+  for (let j = 0; j <= 6; j++) {
+    const x = 71 + j * 4;
+    box(x, 1.97, 40.64, 0.21, 3.62, 0.22, 0x586570);
+    for (const t of [-1, 1])
+      rod([x, 2.68, 40.64], [x, 3.85, 40.64 + 1.58 * t], 0.105, 0x667580);
+    box(x, 3.78, 39.64, 0.1, 0.12, 5.68, 0x718087);
+    for (let n = 0; n < 6; n++)
+      rod(
+        [x, n % 2 ? 3.8 : 4.1, 36.88 + n * 0.92],
+        [x, n % 2 ? 4.1 : 3.8, 37.8 + n * 0.92],
+        0.074,
+        white,
+      );
+    if (j === 6) continue;
+    if (j === 1 || j === 2) continue;
+    for (const y of [0.84, 1.22])
+      box(x + 2, y, 39.22, 3.68, 0.14, y < 1 ? 0.63 : 0.16, 0x596f7c);
+    for (const dx of [0.61, 3.39])
+      box(x + dx, 0.65, 39.27, 0.14, 0.58, 0.59, deep);
+    k.form("lamp", x + 2, 3.92, 39.43, 1.19, 0.08, 0.21, 0xfff0bb);
+    k.pool(x + 2, 0.417, 39.43, 5, 4);
   }
-  roof(83, 4.19, 39.55, 24, 5.5, 0.6, 0x526c77);
-  box(83, 4.12, 42.34, 24, 0.58, 0.18, 0x1b4666);
-  sign("ป้ายรถเมล์", "#163b59", "#ffffff", 83, 4.09, 42.46, 4.7, 0.73);
-  rod([69, 0, 42], [69, 3.5, 42], 0.16, deep);
-  box(69, 3, 42, 1.4, 1.2, 0.22, 0x145c9e);
-  sign("BUS", "#145c9e", "#ffffff", 69, 3, 42.12, 1.38, 0.7);
+  roof(83, 4.1, 39.55, 24.6, 6.04, 0.43, 0x667b89);
+  for (const z of [36.56, 39.5, 42.55])
+    box(83, 3.99, z, 24.6, 0.13, 0.11, 0x626975);
+  sign("ป้ายรถเมล์", "#163b59", "#ffffff", 83, 4.09, 42.76, 4.7, 0.66);
+  box(70.78, 2.42, 40.66, 0.12, 0.78, 1.31, 0x185c89);
+  const stop = k.drawing(256, 144, (c) => {
+    c.fillStyle = "#164d77";
+    c.fillRect(0, 0, 256, 144);
+    c.fillStyle = "white";
+    c.font = "bold 40px sans-serif";
+    c.textAlign = "center";
+    c.fillText("ป้ายรถเมล์", 128, 67);
+    c.font = "bold 28px sans-serif";
+    c.fillText("BUS STOP", 128, 112);
+  });
+  k.panel(stop, 70.7, 2.42, 40.66, 1.31, 0.78, 0, -pi / 2);
+  for (const u of [76, 78.2, 80.4]) {
+    for (const z of [38.44, 39.87]) {
+      k.form("cylinder", u, 0.6, z, 0.53, 0.12, 0.53, deep, 0, 0, pi / 2);
+      k.form("cylinder", u, 0.6, z, 0.34, 0.135, 0.34, 0xaab3b5, 0, 0, pi / 2);
+    }
+    box(u, 0.93, 39.09, 0.47, 0.36, 1.15, 0x365265);
+    box(u, 1.14, 39.03, 0.47, 0.15, 0.87, deep);
+    rod([u, 0.63, 39.87], [u, 1.51, 39.72], 0.089, deep);
+    box(u, 1.49, 39.72, 0.74, 0.08, 0.08, deep);
+  }
+  for (let i = 0; i < 3; i++) barrier(k, 73 + i * 4.36, 42.94, 4);
+  for (const x of [67, 69, 71, 73])
+    k.form("ball", x, 1.21, 36.98, 2.25, 2.54, 2.13, 0x376f39);
   // Path follows the water towards the garden and Building 2.
   for (let j = 0; j < 19; j++)
     box(134.6, 0.4, 27 + j * 0.35, 10, 0.38, 0.328, 0xb28251);
@@ -1909,6 +2378,160 @@ function garden(k: Kit) {
     box(x, 1.01, 21.53, 4, 1, 0.2, 0x986339);
     for (const d of [-1, 1])
       box(x + d * 1.51, 0.31, 22, 0.24, 0.62, 0.74, deep);
+  }
+}
+
+function roadside(k: Kit) {
+  const { box, form, rod } = k;
+  const timber = 0x704c36;
+  // Four-sided tiled roof, open on all sides.
+  const x = 21.7,
+    z = 31.76;
+  box(x, 0.14, z, 6.3, 0.26, 4.96, 0xbcb7aa);
+  for (let j = 0; j < 19; j++)
+    box(x, 0.34, z - 1.89 + j * 0.21, 4.37, 0.14, 0.202, timber);
+  for (const dx of [-1.94, 1.94])
+    for (const dz of [-1.77, 1.77]) {
+      box(x + dx, 1.71, z + dz, 0.22, 2.92, 0.22, 0x634636);
+      for (let j = 0; j < 12; j++)
+        box(x + dx, 0.51 + j * 0.21, z + dz, 0.25, 0.051, 0.25, 0x987557);
+      box(x + dx, 0.33, z + dz, 0.39, 0.35, 0.39, 0x4f392d);
+    }
+  for (const s of [-1, 1]) {
+    box(x, 2.97, z + s * 1.77, 4.63, 0.22, 0.22, timber);
+    box(x + s * 1.94, 2.97, z, 0.19, 0.23, 4.3, timber);
+    for (const y of [0.82, 1.23, 1.49])
+      box(
+        x,
+        y,
+        z + s * (y < 1 ? 1.36 : 1.67),
+        3.86,
+        0.13,
+        y < 1 ? 0.54 : 0.12,
+        timber,
+      );
+    box(x + s * 0.91, 0.84, z, 0.19, 1.06, 0.54, deep);
+  }
+  box(x, 1.25, z, 2.94, 0.11, 0.94, 0x78513a);
+  for (let j = 0; j < 11; j++) {
+    const w = 5.65 - j * 0.47;
+    form(
+      "pyramid",
+      x,
+      3.13 + j * 0.136,
+      z,
+      w,
+      0.19,
+      w - 0.4,
+      j % 2 ? 0x53433b : 0x49382e,
+      0,
+      pi / 4,
+    );
+  }
+  form("cone", x, 4.7, z, 0.5, 0.62, 0.5, 0x49362c);
+  box(x + 3.35, 0.9, z, 1.16, 0.084, 2.09, 0x685748);
+  for (const i of [-1, 1])
+    for (const j of [-1, 1])
+      box(
+        x + 3.35 + i * 0.49,
+        0.43,
+        z + j * 0.96,
+        0.053,
+        0.89,
+        0.053,
+        0x51382e,
+      );
+  // Tiled pad with two rows of tanks perpendicular to the covered parking.
+  box(-73.61, 0.1, 43.98, 8.9, 0.2, 4.86, 0x5685b3);
+  for (let i = 0; i < 17; i++)
+    for (let j = 0; j < 9; j++)
+      box(
+        -77.68 + i * 0.51,
+        0.211,
+        41.88 + j * 0.52,
+        0.502,
+        0.016,
+        0.509,
+        [0x468bc1, 0x6badd7, 0x598ec1, 0x659fc3][(i * 17 + j * j) % 4],
+      );
+  for (const back of [true, false]) {
+    const z = back ? 45.12 : 42.91,
+      w = back ? 2.14 : 1.72,
+      h = back ? 2.84 : 1.92,
+      color = back ? 0xd7c1ab : 0x799693;
+    for (let i = 0; i < (back ? 3 : 4); i++) {
+      const u = -73.6 + (i - (back ? 1 : 1.5)) * (w + 0.26);
+      form("cylinder", u, h / 2 + 0.22, z, w, h, w, color);
+      for (let j = 1; j < 6; j++)
+        form(
+          "cylinder",
+          u,
+          0.21 + (h * j) / 6,
+          z,
+          w + 0.07,
+          0.06,
+          w + 0.07,
+          color,
+        );
+      form("cone", u, h + 0.35, z, w, 0.28, w, color);
+      form("cylinder", u, h + 0.52, z, 0.59, 0.11, 0.59, deep);
+      box(u, 1.03, z - w * 0.49, 0.27, 0.77, 0.1, back ? white : 0x156dae);
+    }
+  }
+  for (let i = 0; i < 17; i++) {
+    const u = -68.5 + i * 5,
+      v = 43.4 - i * 0.9;
+    box(u, 0.069, v, 5.1, 0.12, 5.7, 0xbdbbb2, 0, 0.178);
+    box(u, 2, v + 2, 0.15, 4, 0.15, 0x72818b);
+    box(u, 4.16, v, 5.13, 0.14, 5.58, 0x72818b, 0.084, 0.178);
+    for (const t of [-2.53, 0, 2.53])
+      box(
+        u + 0.18 * t,
+        3.995 - 0.083 * t,
+        v + t,
+        5.18,
+        0.15,
+        0.11,
+        0x576a78,
+        0,
+        0.178,
+      );
+    rod([u, 2.85, v + 2], [u - 0.4, 3.99, v - 0.63], 0.12, 0x536470);
+  }
+  for (const u of [-65, -62, -59, -51, -47]) {
+    const v = 43 - (u + 67) * 0.18;
+    for (const dz of [-0.8, 0.8]) {
+      form(
+        "cylinder",
+        u,
+        0.46,
+        v + dz,
+        0.69,
+        0.18,
+        0.69,
+        0x202733,
+        0,
+        0,
+        pi / 2,
+      );
+      form(
+        "cylinder",
+        u,
+        0.46,
+        v + dz,
+        0.43,
+        0.21,
+        0.43,
+        0xadacac,
+        0,
+        0,
+        pi / 2,
+      );
+    }
+    box(u, 0.74, v, 0.58, 0.43, 1.41, u % 2 ? 0x28466b : trim);
+    box(u, 1, v + 0.17, 0.58, 0.18, 1.1, 0x272629);
+    rod([u, 0.4, v - 0.8], [u, 1.37, v - 0.64], 0.12, deep);
+    box(u, 1.33, v - 0.64, 0.88, 0.08, 0.09, deep);
   }
 }
 
@@ -2003,13 +2626,29 @@ function grounds(k: Kit) {
       );
     }
   }
-  // Canopy beside the lane, ending at the guardhouse.
-  for (let i = 0; i <= 21; i++) {
-    const x = -79 + i * 5,
-      z = 45 - (x + 79) * 0.18;
-    box(x, 2.16, z, 0.23, 4.32, 0.23, white);
-    box(x, 4.38, z, 5.15, 0.23, 3.7, 0x799eac, 0, 0.178);
-    box(x, 4.24, z - 1.71, 5.15, 0.32, 0.2, white, 0, 0.178);
+  roadside(k);
+  for (const x of [26, 89]) {
+    courtyardSeats(k, x, -11);
+    for (let j = 0; j < 8; j++) {
+      const ax = Math.sin(j * 2.4),
+        az = Math.cos(j * 2.4);
+      rod(
+        [x, 3.31, -11],
+        [x + ax * 1.61, 4.48, -11 + az * 1.61],
+        0.15,
+        0x6e4738,
+      );
+      form(
+        "ball",
+        x + ax * 1.57,
+        4.7 + j * 0.19,
+        -11 + az * 1.57,
+        3.52,
+        2.96,
+        3.69,
+        j % 2 ? 0x316744 : 0x497d39,
+      );
+    }
   }
   // Soft ambient occlusion along the bases of the larger blocks.
   for (const [x, z, w, d] of [
@@ -2021,6 +2660,10 @@ function grounds(k: Kit) {
     [43, 55, 12, 19],
     [aiHouse.x, aiHouse.z, 17, 10],
     [83, 39.55, 22, 4],
+    [28.8, 25, 5.1, 4.3],
+    [21.7, 31.76, 5, 4],
+    [3, -4, 4, 27],
+    [-73.6, 44, 8.6, 4.6],
   ]) {
     const shadow = drawing(256, 256, (c) => {
       for (let i = 0; i < 14; i++) {
@@ -2108,13 +2751,13 @@ function grounds(k: Kit) {
   for (let i = -143; i < 166; i += 7.35)
     if (Math.abs(i + 37) > 6) tree(i, -38 + rand(), 4 + rand() * 3);
   for (let i = -138; i < 25; i += 6.2)
-    tree(i, i < -79 ? 62.6 : 51 - (i + 79) * 0.18, 4 + rand() * 5);
+    tree(i, i < -79 ? 62.6 : 53 - (i + 79) * 0.18, 4 + rand() * 5);
   for (let j = 0; j < 11; j++) tree(71 + j * 3, 60.75, 2.2 + rand() * 0.8);
   for (const x of [26, 89])
     for (let j = 0; j < 4; j++) tree(x, -11 + j * 7, 6 + rand() * 3, true);
   for (const [x, z] of [
-    [25, 29],
-    [22, 34],
+    [24, 36],
+    [18, 34],
     [68, 25],
     [66, 29],
     [96, 21],
@@ -2139,7 +2782,7 @@ function grounds(k: Kit) {
     [6, 70],
     [8, 48],
     [38, 70],
-    [-77, 36],
+    [-78, 34],
     [-76, -33],
     [-39, 46],
     [-68, 56],
@@ -2196,14 +2839,14 @@ function grounds(k: Kit) {
   k.roof(23, 4.5, 54, 17, 13, 1.3, 0x3976a7);
   for (let j = 0; j < 5; j++)
     box(23, 5.31, 49 + j * 2.57, 17, 0.13, 0.17, white);
-  for (const x of [34, 44, 63]) {
+  for (const x of [63]) {
     box(x, 1.8, 26, 0.22, 3.6, 0.22, deep);
     box(x, 0.53, 26, 0.68, 1.06, 0.68, plaster);
     form("ball", x, 3.96, 26, 0.79, 0.79, 0.79, white);
   }
-  box(53.5, 0.31, 26.55, 19, 0.5, 1.2, 0x9a6049);
+  box(53.5, 0.31, 26.55, 13, 0.5, 1.2, 0x9a6049);
   for (let i = 0; i < 28; i++) {
-    const x = 44.1 + i * 0.7;
+    const x = 47.34 + i * 0.46;
     form(
       "ball",
       x,
@@ -2272,6 +2915,7 @@ export function campusModel() {
   const kit3d = kit();
   const overlay = landscape(kit3d);
   const contact = grounds(kit3d);
+  gateDetails(kit3d);
   garden(kit3d);
   sport(kit3d);
   const model = kit3d.finish();
@@ -2286,5 +2930,6 @@ export function campusModel() {
       }),
     ),
   ];
+  model.add(kit3d.lightPools());
   return { model, buildings, overlay };
 }
