@@ -36,6 +36,7 @@ export function installPull(refresh) {
       cancel();
       const t = e.touches[0];
       if (
+        e.defaultPrevented ||
         busy ||
         e.touches.length !== 1 ||
         scrollY > 0 ||

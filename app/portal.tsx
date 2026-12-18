@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
+import { installPageGestures } from "./page-gestures";
 import {
   Moon,
   Sun,
@@ -270,6 +271,7 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
   );
 }
 export default function Portal({ rows, role, route, extra, years, pm }: Props) {
+  useEffect(installPageGestures, []);
   const staff = roles.includes(role) && role !== "student";
   const [dark, setDark] = useState(false),
     [menu, open] = useState(false);

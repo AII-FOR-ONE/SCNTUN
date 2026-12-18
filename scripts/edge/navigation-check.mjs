@@ -17,6 +17,8 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 900 },
     hasTouch: true,
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
     isMobile: true,
   });
   const cdp = await page.context().newCDPSession(page);
@@ -115,6 +117,39 @@ try {
   assert.equal(await skyline.count(), 0);
   await link("/policies");
   await skyline.waitFor();
+  // Reproduce the two cancelable events that iOS exposes before native
+  // edge navigation and before dispatching a click on a service card.
+  const guarded = await page.evaluate(() => {
+    const link = document.querySelector('a[href="/policies/academic"]');
+    const width = document.documentElement.clientWidth;
+    const touch = (target, type, x, count = 1) => {
+      const point = { clientX: x, clientY: 220 };
+      const event = Object.assign(
+        new Event(type, { cancelable: true, bubbles: true }),
+        {
+          touches: type === "touchend" ? [] : Array(count).fill(point),
+          changedTouches: [point],
+        },
+      );
+      return !target.dispatchEvent(event);
+    };
+    const start = (x, n) => touch(document.body, "touchstart", x, n);
+    const edge = [start(5), start(width - 5)];
+    const pinch = start(4, 2);
+    const middle = start(width / 2);
+    touch(link, "touchstart", 110);
+    const drag = touch(link, "touchend", 230);
+    touch(link, "touchstart", 110);
+    const tap = touch(link, "touchend", 113);
+    return { edge, pinch, middle, drag, tap };
+  });
+  assert.deepEqual(guarded, {
+    edge: [true, true],
+    pinch: false,
+    middle: false,
+    drag: true,
+    tap: false,
+  });
   await link("/policies/academic");
   await page.getByText("เพิ่มวิชา", { exact: false }).first().waitFor();
   await skyline.waitFor();

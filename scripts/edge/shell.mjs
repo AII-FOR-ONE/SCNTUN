@@ -1,6 +1,6 @@
 // The page stays mounted during navigation and pull-to-refresh.
 export const shell = `<style>
-html {overscroll-behavior-y:none}
+html {overscroll-behavior:none}
 body {margin:0;background:#f8fafc}
 body:has(.page.dark) {background:#0b1221}
 #refresh {height:var(--pull,0px);display:grid;place-items:center;overflow:hidden;pointer-events:none}

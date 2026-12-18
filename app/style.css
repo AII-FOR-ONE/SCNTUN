@@ -1,6 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The document scrolls vertically. Maps, plans, PDFs and tab strips handle
+   horizontal gestures inside their own scroll containers. */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+html {
+  touch-action: pan-y pinch-zoom;
+}
+
 .page {
   --bg: #f8fafc;
   --card: #fff;

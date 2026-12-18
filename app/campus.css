@@ -1,10 +1,6 @@
 .page .content:has(.cm) {
   padding-top: calc(var(--bar) + 30px);
 }
-/* Keep horizontal gestures local to the map, floor plan and place strip. */
-html:has(.cm) {
-  overscroll-behavior-x: none;
-}
 .cm {
   --sea: #007267;
   --float: 0 4px 14px #142f4621, 0 1px 3px #0f365316;
