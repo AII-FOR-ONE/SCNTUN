@@ -175,8 +175,9 @@ try {
   assert.match(await info.innerText(), /อาคาร 2 ชั้น 2/);
   assert.equal(new URL(page.url()).hash, "#room-class-2-3");
   await input.fill("2502");
-  assert.equal(await page.getByRole("option").count(), 2);
-  await page.getByRole("option").last().click();
+  const matches = page.getByRole("listbox").getByRole("option");
+  assert.equal(await matches.count(), 2);
+  await matches.last().click();
   assert.match(await info.innerText(), /ชั้น 6/);
   await input.fill("ม.4/7");
   await input.press("Enter");
@@ -187,7 +188,7 @@ try {
   if (gl) {
     await page.getByRole("button", { name: "ดูผังชั้น", exact: true }).click();
   }
-  const widths = [320, 390, 768, 1024, 1366];
+  const widths = [320, 375, 393, 430, 768, 1024, 1366];
   let index = 0;
   for (const [id, data] of Object.entries(plans)) {
     const width = widths[index++ % widths.length];
@@ -218,7 +219,9 @@ try {
           a.right > v.left &&
           a.top < v.bottom &&
           a.bottom > v.top &&
-          document.documentElement.scrollWidth <= innerWidth + 1
+          // On mobile innerWidth itself can grow to fit overflowing content.
+          document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
+          document.querySelector(".cm-source").scrollWidth <= document.querySelector(".cm").clientWidth
         );
       }),
       id,
@@ -227,9 +230,25 @@ try {
   await page.locator(".cm-expand").click();
   await page.locator(".cm-full").waitFor();
   assert.equal(await page.locator(".school-skyline").count(), 0);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.getByLabel("สถานที่ทั้งหมด", {exact:true}).selectOption("28");
+  assert.equal(new URL(page.url()).hash, "#place-28");
+  assert.ok(await page.locator(".cm-places").evaluate((strip) => {
+    const active = strip.querySelector("[aria-pressed=true]").getBoundingClientRect();
+    const frame = strip.getBoundingClientRect();
+    return active.left >= frame.left && active.right <= frame.right &&
+      document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+  }));
+  if (gl) {
+    const toolbar = await page.locator(".cm-tools").boundingBox();
+    const walk = await page.locator(".cm-walk").boundingBox();
+    assert.ok(toolbar && walk && toolbar.x >= walk.x + walk.width);
+  }
+  await page.setViewportSize({ width: 393, height: 852 });
   await page.keyboard.press("Escape");
   await page.locator(".cm-full").waitFor({ state: "detached" });
   if (gl) {
+    await page.getByLabel("สถานที่ทั้งหมด", {exact:true}).selectOption("0");
     await page.locator(".cm-switch button").first().click();
     await page.locator(".cm-stage[data-mode=ready]").waitFor();
     const pan = page.getByRole("button", { name: "เลื่อนแผนที่ด้วยนิ้วเดียว" });

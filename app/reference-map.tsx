@@ -26,6 +26,7 @@ import {
   Footprints,
   Goal,
   Layers,
+  List,
   LocateFixed,
   MapPin,
   Minus,
@@ -260,7 +261,8 @@ export function ReferenceSchoolMap() {
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const row = strip.current;
-    if (row) {
+    if (!row) return;
+    function reveal(row: HTMLDivElement) {
       const item = row.children[placeOrder.indexOf(place)] as HTMLElement;
       if (
         item.offsetLeft + item.offsetWidth > row.scrollLeft + row.clientWidth ||
@@ -269,6 +271,10 @@ export function ReferenceSchoolMap() {
         row.scrollLeft =
           item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
     }
+    reveal(row);
+    const observer = new ResizeObserver(() => reveal(row));
+    observer.observe(row);
+    return () => observer.disconnect();
   }, [place]);
   const latest = useRef(view);
   latest.current = view;
@@ -468,21 +474,34 @@ export function ReferenceSchoolMap() {
         </div>
       </div>
       <div className="cm-atlas">
-        <div className="cm-places" ref={strip}>
-          {placeOrder.map((i) => {
-            const p = places[i];
-            const Icon = icons[i];
-            return (
-              <button
-                key={i}
-                aria-pressed={place === i}
-                onClick={() => visit(i)}
-              >
-                <Icon size={16} />
-                {p.title}
-              </button>
-            );
-          })}
+        <div className="cm-navigation">
+          <div className="cm-places" ref={strip}>
+            {placeOrder.map((i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={i}
+                  aria-pressed={place === i}
+                  onClick={() => visit(i)}
+                >
+                  <Icon size={16} />
+                  {places[i].title}
+                </button>
+              );
+            })}
+          </div>
+          <label className="cm-picker" title="สถานที่ทั้งหมด">
+            <List size={20} aria-hidden="true" />
+            <select
+              aria-label="สถานที่ทั้งหมด"
+              value={place}
+              onChange={(event) => visit(Number(event.target.value))}
+            >
+              {placeOrder.map((i) => (
+                <option key={i} value={i}>{places[i].title}</option>
+              ))}
+            </select>
+          </label>
         </div>
         <div
           className={"cm-stage" + (street ? " cm-eye" : "")}
@@ -739,10 +758,13 @@ export function ReferenceSchoolMap() {
       )}
       {!full && (
         <div className="cm-source">
-          <a href="https://anyflip.com/nsybc/kbgk/basic" target="_blank" rel="noreferrer">
-            หลักสูตรตามคู่มือนักเรียน 2569 · EP 1–3 · Gifted 4–5 · ปกติ 6 ขึ้นไป
-          </a>
-          <span>
+          <div className="cm-programs">
+            <a href="https://anyflip.com/nsybc/kbgk/basic" target="_blank" rel="noreferrer">
+              หลักสูตรตามคู่มือนักเรียน 2569 <ArrowUpRight size={15} />
+            </a>
+            <span>EP 1–3 · Gifted 4–5 · ปกติ 6 ขึ้นไป</span>
+          </div>
+          <span className="cm-note">
             ผังภาคเรียนที่ 2/2565 · หมายเลขและการใช้ห้องอาจเปลี่ยนไป
             โมเดลแสดงตำแหน่งโดยประมาณ
           </span>

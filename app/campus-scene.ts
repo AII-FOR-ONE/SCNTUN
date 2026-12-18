@@ -392,7 +392,7 @@ export function createCampus(
   }
   function go(action: Action = "reset", snap = false, overview = false) {
     if (!width || !height) return;
-    moved = action !== "reset" && action !== "street";
+    moved = !overview && action !== "reset" && action !== "street";
     const { place, floor } = view;
     const room = view.room?.areaOnly ? undefined : view.room;
     const sph = new T.Spherical().setFromVector3(
@@ -556,6 +556,7 @@ export function createCampus(
     camera.updateProjectionMatrix();
     // Preserve the current framing across fullscreen and viewport changes.
     if (moved) queue();
+    else if (!street && !station && [5, 28].includes(view.place)) go("top", true, true);
     else go(street ? "street" : "reset", true);
   }
   function select(next: View, snap = false) {
@@ -585,7 +586,8 @@ export function createCampus(
       overlay = cutaway(view);
       scene.add(overlay);
     }
-    go([5, 28].includes(next.place) ? "top" : "reset", snap, true);
+    const overview = [5, 28].includes(next.place);
+    go(overview ? "top" : "reset", snap, overview);
   }
   // A pinch can finish with one finger still over a building. Only the
   // original single pointer may select a room, even after a round-trip drag.

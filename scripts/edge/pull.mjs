@@ -42,7 +42,7 @@ export function installPull(refresh) {
         (visualViewport?.scale || 1) > 1 ||
         t.clientX < 24 ||
         e.target.closest(
-          "input,textarea,select,[contenteditable],.paper,dialog",
+          "input,textarea,select,[contenteditable],.paper,dialog,.cm-full,.cm-stage,.cm-navigation,.cm-hits",
         )
       )
         return;
