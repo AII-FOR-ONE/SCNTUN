@@ -6,6 +6,7 @@ import {
   Box,
   Building2,
   ChevronRight,
+  Clock,
   Compass,
   DoorOpen,
   Expand,
@@ -67,6 +68,7 @@ const icons = [
   CarFront,
   Route,
   Route,
+  Clock,
 ];
 const placeOrder = [
   0,
@@ -493,10 +495,10 @@ export function ReferenceSchoolMap() {
                 <picture>
                   <source
                     media="(max-width:740px) and (orientation:portrait)"
-                    srcSet={poster + "tall.jpg?v=campus3"}
+                    srcSet={poster + "tall.jpg?v=campus4"}
                   />
                   <img
-                    src={poster + "wide.jpg?v=campus3"}
+                    src={poster + "wide.jpg?v=campus4"}
                     alt={
                       place === accessView
                         ? "แนวถนนผ่านประตูโรงเรียนและลานวนรถ"
@@ -632,8 +634,8 @@ export function ReferenceSchoolMap() {
                         ? [
                             "",
                             "ตรงข้ามประตู รอบลานหน้าเสาธง",
-                            "ฝั่งขวาของอาคาร 1 เมื่อมองจากประตู",
-                            "ฝั่งซ้ายของอาคาร 1 ใกล้บ้านไม้ AI",
+                            "ฝั่งขวาเมื่อมองจากประตู · ตึกขาวคาดชมพูใกล้บ้านไม้ AI",
+                            "ฝั่งซ้ายเมื่อมองจากประตู · ติดสนามบาสและวอลเลย์",
                           ][place] + " · เลือกชั้นเพื่อดูห้อง"
                         : noGL
                           ? "เลือกอาคารเพื่อดูผังชั้น"

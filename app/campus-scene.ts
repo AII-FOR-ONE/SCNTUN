@@ -11,6 +11,19 @@ import {
 } from "./campus";
 
 const pi = Math.PI;
+// Yaw and elevation in radians for each landmark's arrival view.
+const landmarkAngles: Record<number, [number, number]> = {
+  0: [-0.19, 0.81],
+  1: [0, 0.49],
+  2: [0.12, 0.235],
+  3: [0.31, 0.32],
+  4: [0.55, 0.65],
+  6: [0.12, 0.39],
+  7: [1.16, 0.45],
+  10: [1.32, 0.65],
+  18: [0, 0.65],
+  19: [0, 0.65],
+};
 function disposeTree(root: T.Object3D) {
   const geometries = new Set<T.BufferGeometry>(),
     materials = new Set<T.Material>();
@@ -46,10 +59,10 @@ function cutaway({ place, floor, room }: View) {
     ctx.font = "bold " + Math.min(112, cv.height * 0.62) + "px sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    if (r.name.startsWith("ลิฟต์")) {
+    if (!r.code && d > w * 1.6) {
       ctx.translate(192, cv.height / 2);
       ctx.rotate(-pi / 2);
-      ctx.font = "bold 152px sans-serif";
+      ctx.font = "bold 126px sans-serif";
       ctx.fillText(r.name, 0, 0, cv.height * 0.92);
     } else
       ctx.fillText(r.code || r.name.split(" ")[0], 192, cv.height * 0.53, 334);
@@ -114,7 +127,7 @@ export function createCampus(
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0xd5eaf0, 0.00051);
   const { model, buildings, overlay: roads } = campusModel();
-  const sun = new T.DirectionalLight(0xffefcf, 2.48);
+  const sun = new T.DirectionalLight(0xfff5e8, 2.48);
   sun.position.set(-135, 165, 112);
   const light = new T.HemisphereLight(0xe0f3ff, 0xffe1d7, 1.46);
   const shadow = sun.shadow;
@@ -297,37 +310,28 @@ export function createCampus(
       );
       return;
     }
-    const elev = top
-      ? 1.564
-      : floor
-        ? 1.39
-        : !place
-          ? tall
-            ? 1.08
-            : 0.81
-          : place === 6
-            ? 0.39
-            : place === 7
-              ? 0.45
-              : 0.65;
-    const yaw =
-      floor || (top && !tall)
-        ? 0
-        : tall
-          ? 1.37
-          : place === 6
-            ? 0.12
-            : place === 7
-              ? 1.16
-              : place === 10
-                ? 1.32
-                : place === 4
-                  ? 0.55
-                  : place === 16 || place === 18 || place === 19 || place === 3
-                    ? 0
-                    : place
-                      ? -0.38
-                      : -0.19;
+    // Keep close-ups inside the court and garden, even in portrait where
+    // backing away to fit the width would put trees between camera and subject.
+    if (!top && (place === 16 || place === 20)) {
+      const house = place === 16;
+      const distance = house ? 20 : 42;
+      const extent = house
+        ? Math.max(12, 25 / ratio)
+        : Math.max(39, 26 / ratio);
+      camera.fov = (2 * Math.atan(extent / (2 * distance)) * 180) / pi;
+      camera.updateProjectionMatrix();
+      move(
+        new T.Vector3(p.x, house ? 2.82 : 13, p.z),
+        distance,
+        house ? 0.61 : -1.3,
+        house ? 0.235 : 0.074,
+        snap,
+      );
+      return;
+    }
+    const [angle, tilt] = landmarkAngles[place] ?? [-0.38, 0.65];
+    const elev = top ? 1.564 : floor ? 1.39 : tall ? 1.08 : tilt;
+    const yaw = floor || (top && !tall) ? 0 : tall ? 1.37 : angle;
     const target = new T.Vector3(
       p.x,
       place ? (floor ? floor * story : p.y * 0.36) : 3,
@@ -346,8 +350,14 @@ export function createCampus(
       : room
         ? Math.max(41, span * 0.72)
         : floor
-          ? [0, 74, 54, 43][place]
-          : span * (place === 1 ? 0.7 : 0.97);
+          ? [0, 74, 35, 61][place]
+          : place === 16
+            ? 15
+            : place === 2
+              ? 47
+              : place === 3
+                ? 49
+                : span * (place === 1 ? 0.7 : 0.97);
     // Leave the two vertical control strips clear of the classroom wings.
     const usable = width - (width < 740 ? 116 : 146);
     const fitWidth = tall
@@ -355,7 +365,7 @@ export function createCampus(
       : floor && !room
         ? Math.max(
             span,
-            ([0, 111, 34, 40][place] * width) / Math.max(140, usable),
+            ([0, 111, 52, 36][place] * width) / Math.max(140, usable),
           )
         : span;
     const dist = Math.max(fitWidth / ratio, fitHeight) / 0.554;
@@ -424,6 +434,10 @@ export function createCampus(
     if (view.floor) return;
     const object = ray.intersectObject(model, true)[0]?.object;
     if (!object) return;
+    if (object.parent?.userData.place === 16) {
+      if (view.place !== 16) choose(16);
+      return;
+    }
     const b = buildings.findIndex((group) =>
       group.some((g) => object.parent === g || object.parent?.parent === g),
     );

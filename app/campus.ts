@@ -57,10 +57,12 @@ export function matchesRoom(r: Room, s: string) {
 // School-local axes (measured from the relative positions in the aerial views).
 // Building 1 is the anchor. Use the same footprint for the structure and room slices.
 export const blocks = {
-  two: { x: 138, z: -13, width: 27, depth: 40 },
-  three: { x: -15, z: -25.5, width: 34, depth: 16 },
+  // Seen from the entrance, the long EP facade faces the lawn on the right.
+  // The ridge of the multipurpose hall runs towards the gate on the left.
+  two: { x: 139, z: -25.5, width: 50, depth: 17 },
+  three: { x: -16, z: -13, width: 32, depth: 44 },
 };
-export const aiHouse = { x: blocks.three.x, z: 2 };
+export const aiHouse = { x: blocks.two.x, z: 9, width: 15, depth: 6.4 };
 export const links = [
   {
     building: 2,
@@ -80,9 +82,21 @@ export const links = [
 export const accessView = 12;
 export const places = [
   { title: "ทั้งโรงเรียน", x: 10, z: 43, y: 0, span: 437 },
-  { title: "อาคาร 1", x: 58, z: -10, y: 28, span: 132 },
-  { title: "อาคาร 2", ...blocks.two, y: 28, span: 75 },
-  { title: "อาคาร 3", ...blocks.three, y: 9, span: 81 },
+  { title: "อาคาร 1", aliases: "ตึก 1", x: 58, z: -10, y: 28, span: 132 },
+  {
+    title: "อาคาร 2",
+    ...blocks.two,
+    y: 28,
+    span: 70,
+    aliases: "ตึก 2 ตึกอีพี EP อาคารอีพี",
+  },
+  {
+    title: "อาคาร 3",
+    ...blocks.three,
+    y: 15,
+    span: 71,
+    aliases: "ตึก 3 อาคารอเนกประสงค์",
+  },
   {
     title: "สนามฟุตบอล",
     aliases: "สนามบอล ลู่วิ่ง",
@@ -94,7 +108,7 @@ export const places = [
   { title: "สนามบาสและวอลเลย์", x: -56, z: -9, y: 15, span: 99 },
   { title: "ประตูโรงเรียน", x: 43, z: 25, y: 5, span: 57 },
   { title: "เซเว่น", x: 43, z: 55, y: 6, span: 44 },
-  { title: "ลานหน้าเสาธง", x: 58, z: 0, y: 2, span: 72 },
+  { title: "ลานหน้าเสาธง", x: 53.5, z: 8, y: 4, span: 72 },
   { title: "ยิม", x: -96, z: 53, y: 6, span: 49 },
   {
     title: "อัฒจันทร์",
@@ -136,10 +150,10 @@ export const places = [
   {
     title: "บ้านไม้ AI",
     ...aiHouse,
-    y: 6,
-    span: 54,
-    aliases: "บ้านไม้เอไอ เรือนไม้",
-    hint: "กลางสนามหญ้าหน้าอาคาร 3 · รูปทรงจำลองจากภาพมุมสูง",
+    y: 5.8,
+    span: 30,
+    aliases: "บ้านไม้เอไอ เรือนไม้ บ้านเอไอ บ้าน AI",
+    hint: "สนามหญ้าหน้าอาคาร 2 ฝั่งสวน · บ้านไม้หลังคาสีเข้มติดแผงโซลาร์",
   },
   { title: "ลานรับส่ง", x: 88, z: 58, y: 1, span: 77, aliases: "ที่จอดรถ จุดรับส่ง" },
   ...links.map((l) => ({
@@ -152,6 +166,15 @@ export const places = [
     hint:
       "ผังอาคาร 1 ระบุทางไปอาคาร " + l.building + " ที่ชั้น " + l.floors.join(" · "),
   })),
+  {
+    title: "หอนาฬิกา",
+    x: 91.6,
+    z: 2,
+    y: 23,
+    span: 49,
+    aliases: "นาฬิกา ตึกนาฬิกา",
+    hint: "ปีกขวาของอาคาร 1 เมื่อมองจากประตูโรงเรียน",
+  },
 ];
 export type View = { place: number; floor: number; room?: Room };
 // Looking in from the gate, positive X points towards Building 2.
@@ -167,18 +190,16 @@ export function footprint(r: Room) {
       w: (w * 104) / 900,
       d: (h * 50) / 434,
     };
-  const { two, three } = blocks;
-  if (r.building === 2)
-    return {
-      x: two.x + (0.5 - (v - y0 - 6) / 121) * two.width,
-      z: two.z + (0.5 - (u - x0 - 7) / 398) * two.depth,
-      w: (h * two.width) / 121,
-      d: (w * two.depth) / 398,
-    };
+  // Pages 8 and 9 already share the same orientation as the gate view.
+  // Discard the page margins before mapping room centres into the footprint.
+  const ep = r.building === 2;
+  const block = ep ? blocks.two : blocks.three;
+  const sx = block.width / (ep ? 398 : 361);
+  const sz = block.depth / (ep ? 121 : 540);
   return {
-    x: three.x + ((v - 90) / 540 - 0.5) * three.width,
-    z: three.z + ((u - x0 - 7) / 361 - 0.5) * three.depth,
-    w: (h * three.width) / 540,
-    d: (w * three.depth) / 361,
+    x: block.x - block.width / 2 + (u - x0 - 7) * sx,
+    z: block.z - block.depth / 2 + (v - y0 - (ep ? 6 : 8)) * sz,
+    w: w * sx,
+    d: h * sz,
   };
 }

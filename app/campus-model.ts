@@ -14,7 +14,16 @@ const plaster = 0xffefd5,
   deep = 0x25394a,
   brass = 0xf7bb42;
 function kit() {
+  const triangle = new T.Shape();
+  triangle.moveTo(-0.5, 0);
+  triangle.lineTo(0.5, 0);
+  triangle.lineTo(0, 1);
+  triangle.closePath();
   const shapes = {
+    gable: new T.ExtrudeGeometry(triangle, {
+      depth: 1,
+      bevelEnabled: false,
+    }).translate(0, 0, -0.5),
     block: new T.BoxGeometry(),
     cylinder: new T.CylinderGeometry(0.5, 0.5, 1, 10),
     leaf: new T.IcosahedronGeometry(0.5, 0),
@@ -205,7 +214,15 @@ function kit() {
         );
       plane(0, 0, w, 0.28, c);
       for (let i = -w / 2 + 0.45; i < w / 2; i += 0.88)
-        plane(i, 0.16, 0.065, 0.065, c === tile ? 0xec8961 : 0xf0e4cc);
+        plane(
+          i,
+          0.16,
+          0.065,
+          0.065,
+          c === tile
+            ? 0xe57c58
+            : new T.Color(c).lerp(new T.Color(white), 0.22).getHex(),
+        );
       const edge = (k * d) / 2;
       box(
         x + (side ? edge : 0),
@@ -224,12 +241,390 @@ function kit() {
       side ? 0.45 : w + 0.15,
       0.36,
       side ? w + 0.15 : 0.45,
-      c === tile ? 0xe27853 : white,
+      c === tile ? 0xe27853 : c,
     );
   }
   return { box, form, rod, panel, finish, sign, roof, drawing };
 }
 type Kit = ReturnType<typeof kit>;
+// White EP wing. Each storey is self-contained so cutaways can remove its
+// balcony, sun shades and glazing together with the rooms underneath.
+function epFloor(k: Kit, f: number, y: number, caps: Array<() => void>) {
+  const { box, roof, sign } = k;
+  const { x, z, width: w, depth: d } = blocks.two;
+  const front = z + d / 2,
+    back = z - d / 2;
+  const shell = 0xf1f2f3,
+    rose = 0xb74068,
+    frame = 0x272737;
+  const column =
+    f <= 2 ? rose : f === 3 ? 0xe68eac : f < 6 ? 0xb5d5d3 : 0x8cbed9;
+  const facade = front - (f <= 2 ? 0.36 : 2.24);
+  box(x, y + 0.23, z, w, 0.46, d, shell);
+  box(
+    x,
+    y + 1.98,
+    (facade + back) / 2,
+    w - 0.12,
+    3.57,
+    facade - back,
+    0xe0e1e4,
+  );
+  const bay = (w - 11) / 7;
+  for (const side of [-1, 1]) {
+    const end = x + side * (w / 2 - 2.75);
+    box(end, y + 1.92, z, 5.5, 3.76, d, shell);
+    // Perforated screens over both stairwells.
+    for (const [u, t] of [
+      [end, front + 0.04],
+      [end, back - 0.04],
+    ]) {
+      box(u, y + 2, t, 2.28, 2.12, 0.12, 0x58626e);
+      for (let i = -5; i <= 5; i++)
+        box(u + i * 0.225, y + 2, t, 0.047, 2.15, 0.17, shell);
+      for (let i = -4; i <= 4; i++)
+        box(u, y + 2 + i * 0.25, t, 2.33, 0.052, 0.2, shell);
+      box(u, y + 0.91, t, 2.5, 0.15, 0.43, shell);
+    }
+    for (let i = -1; i <= 1; i++) {
+      const u = x + side * (w / 2 - 0.03);
+      box(u, y + 2, z + i * 4.6, 0.18, 1.57, 3.44, frame);
+      for (let j = -1; j <= 1; j++)
+        box(u, y + 2, z + i * 4.6 + j * 0.86, 0.23, 1.6, 0.07, shell);
+    }
+  }
+  for (let i = 0; i <= 7; i++) {
+    const edge = x + (i - 3.5) * bay;
+    box(edge, y + 2, front - 0.1, 0.63, 3.62, 0.6, column);
+    if (i === 7) break;
+    const u = edge + bay / 2;
+    for (const s of [-1, 1]) {
+      const face = s > 0 ? facade : back;
+      box(
+        u,
+        y + 2.08,
+        face,
+        bay - 0.6,
+        1.82,
+        0.22,
+        (i + f) % 3 === 0 ? 0x283543 : 0x1e2736,
+      );
+      box(u, y + 2.6, face + s * 0.12, bay - 0.63, 0.51, 0.04, 0x394557);
+      box(u, y + 2.32, face + s * 0.15, bay - 0.54, 0.08, 0.06, frame);
+      for (let j = -2; j <= 2; j++)
+        box(
+          u + (j * (bay - 0.64)) / 5,
+          y + 2.08,
+          face + s * 0.15,
+          0.082,
+          1.83,
+          0.08,
+          frame,
+        );
+      box(u, y + 1.12, face + s * 0.13, bay - 0.47, 0.13, 0.4, shell);
+    }
+    if (f >= 3) {
+      box(u, y + 0.73, front, bay - 0.5, 1.03, 0.25, shell);
+      box(u, y + 1.26, front, bay - 0.47, 0.08, 0.33, 0xcbd1d7);
+      for (let j = -2; j <= 2; j++)
+        box(
+          u + j * 0.95,
+          y + 3.24,
+          facade + 0.44,
+          0.06,
+          0.68,
+          0.85,
+          0x9ea9ae,
+          0,
+          0.28,
+        );
+    }
+  }
+  if (f === 3) box(x, y + 0.23, front + 0.21, w + 0.3, 0.85, 1.4, rose);
+  if (f === 1) {
+    for (const side of [-1, 1]) {
+      const door = x + side * (w / 2 - 2.6);
+      box(door, 1.67, front + 0.24, 2.54, 2.71, 0.24, frame);
+      box(door, 3.13, front + 0.68, 3.8, 0.23, 1.78, shell);
+      for (let i = 0; i < 3; i++)
+        box(
+          door,
+          0.1 + i * 0.145,
+          front + 1.55 - i * 0.42,
+          4.55,
+          0.19 + i * 0.29,
+          0.45,
+          0xbfc0c3,
+        );
+    }
+    box(x - 15, 0.27, front + 1, 9, 0.19, 1.68, 0xc8cace, 0, 0, -0.046);
+  }
+  if (f === 7)
+    caps.push(() => {
+      box(x, y + story, z, w + 0.7, 0.46, d + 0.66, shell);
+      roof(x, y + story + 0.37, z, w + 0.88, d + 1, 1.02, 0xf3f4f3);
+      box(x, y + story + 0.17, front + 0.59, w + 1, 0.48, 0.21, 0x6899c8);
+      sign(
+        "อาคาร 2",
+        "#f3f4f7",
+        "#49566b",
+        x,
+        y + 0.51,
+        front + 0.145,
+        5.4,
+        0.92,
+      );
+    });
+}
+
+// Multipurpose hall by the covered courts. Two mapped levels under a taller
+// clerestory, with a stepped gable over the projecting entrance block.
+function hallFloor(k: Kit, f: number, y: number, caps: Array<() => void>) {
+  const { box, roof, form, sign } = k;
+  const { x, z, width: w, depth: d } = blocks.three;
+  const red = 0x923632,
+    cream = 0xfff6e7,
+    edge = z + d / 2;
+  const sideWall = x + w / 2;
+  box(x, y + 0.21, z, w, 0.46, d, red);
+  box(x, y + 2, z, w - 0.32, 3.62, d - 0.16, cream);
+  for (const side of [-1, 1]) {
+    const face = x + (side * w) / 2;
+    for (let i = 0; i < 8; i++) {
+      const u = z - d / 2 + ((i + 0.5) * d) / 8;
+      box(face, y + 1.92, u, 0.25, f === 1 ? 3 : 2.13, 4.9, deep);
+      box(face + side * 0.1, y + 2.52, u, 0.11, 0.82, 4.77, glass);
+      for (let j = -2; j <= 2; j++)
+        box(face + side * 0.17, y + 2, u + j, 0.1, 3, 0.062, 0x252f35);
+      box(face + side * 0.11, y + 1.96, u, 0.14, 0.094, 5, 0x27333a);
+      box(face, y + 1.97, u - 2.73, 0.62, 3.8, 0.52, red);
+      if (i % 2 === 0 && f === 2) {
+        box(face + side * 0.41, y + 0.84, u, 0.7, 0.87, 1.32, white);
+        form(
+          "cylinder",
+          face + side * 0.78,
+          y + 0.84,
+          u,
+          0.66,
+          0.1,
+          0.66,
+          0x646d74,
+          0,
+          0,
+          pi / 2,
+        );
+      }
+    }
+    for (let i = -2; i <= 2; i++) {
+      box(x + i * 4.7, y + 2, z + (side * d) / 2, 4.13, 1.9, 0.2, deep);
+      for (let j = -1; j <= 1; j++)
+        box(
+          x + i * 4.7 + j,
+          y + 2,
+          z + side * (d / 2 + 0.11),
+          0.09,
+          1.91,
+          0.1,
+          white,
+        );
+    }
+    box(x + side * (w / 2 - 1.48), y + 1.92, edge, 3, 3.84, 0.68, red);
+  }
+  box(x, y + 1.9, edge + 1.93, 15.6, 3.8, 4.26, cream);
+  box(x, y + 1.98, edge + 4.11, 10, f === 1 ? 3.33 : 1.86, 0.24, deep);
+  for (let i = -3; i <= 3; i++)
+    box(
+      x + i * 1.42,
+      y + 1.98,
+      edge + 4.25,
+      0.1,
+      f === 1 ? 3.36 : 1.88,
+      0.16,
+      0x8a9899,
+    );
+  for (const side of [-1, 1]) {
+    box(x + side * 7.34, y + 1.98, edge + 4.1, 1.05, 3.95, 0.44, red);
+    box(x + side * 7.85, y + 1.98, edge + 2.1, 0.27, 1.96, 3.58, glass);
+  }
+  if (f === 1) {
+    box(x, 3.63, edge + 5, 16.4, 0.44, 5.12, red);
+    for (let i = 0; i < 4; i++)
+      box(
+        x,
+        0.07 + i * 0.115,
+        edge + 7.7 - i * 0.41,
+        13,
+        0.14 + i * 0.23,
+        0.43,
+        0xcdc6ba,
+      );
+    for (const side of [-1, 1])
+      box(x + side * 6.91, 1.85, edge + 7.1, 0.55, 3.7, 0.52, cream);
+    sign("อาคาร 3", "#842f2c", "#fff1d1", x, 3.63, edge + 7.59, 4.8, 0.75);
+  }
+  if (f === 2)
+    caps.push(() => {
+      const h = 2 * story;
+      box(x, h + 2, z, w, 4, d, cream);
+      for (let i = 0; i <= 8; i++) {
+        const u = z - d / 2 + (i * d) / 8;
+        for (const side of [-1, 1]) {
+          const face = x + (side * w) / 2;
+          if (i < 8) box(face, h + 2.32, u + 2.75, 0.21, 2.8, 5.32, deep);
+          box(face, h + 2, u, 0.65, 4.1, 0.56, red);
+        }
+      }
+      for (const side of [-1, 1]) {
+        box(x + side * (w / 2 - 1.48), h + 2, edge, 3, 4.1, 0.68, red);
+        box(x + side * 7.34, h + 0.48, edge + 4.1, 1.05, 1, 0.44, red);
+      }
+      form("gable", x, h + 4, z, w, 4, d, red);
+      form("gable", x, h + 4, edge + 0.09, w - 6, 2.47, 0.4, cream);
+      roof(x, h + 4, z, d + 1.2, w + 1.2, 4.24, 0xb54d3d, true);
+      form("gable", x, h + 0.92, edge + 2, 15.7, 2.78, 4.62, cream);
+      box(x, h + 0.42, edge + 2, 15.6, 1.03, 4.14, cream);
+      roof(x, h + 0.97, edge + 2.4, 5.3, 16.5, 2.9, 0xb44a3e, true);
+      form("cone", x, h + 2.1, edge + 4.42, 0.83, 1.63, 0.27, brass);
+      // Long sheltered walkway linking the two red buildings.
+      const cx = (sideWall + 6) / 2;
+      roof(cx, 7.35, z, 34, 6.4, 0.75, 0x963731, true);
+      for (let j = 0; j <= 7; j++) {
+        const u = z - 16 + j * 4.6;
+        box(cx, 7.26, u, 6.2, 0.16, 0.17, white);
+        for (const side of [-1, 1]) {
+          box(cx + side * 2.74, 3.62, u, 0.17, 7.21, 0.17, red);
+          k.rod([cx, 7.26, u], [cx + side * 2.7, 7.95, u], 0.11, white);
+        }
+      }
+    });
+}
+// Paired projecting towers frame the assembly court. Only the right-hand
+// tower carries a clock. Local u is horizontal when facing the tower.
+function courtTower(
+  k: Kit,
+  right: boolean,
+  f: number,
+  y: number,
+  caps: Array<() => void>,
+) {
+  const { box, form, panel, drawing } = k;
+  const s = right ? 1 : -1,
+    x = right ? 96 : 20,
+    z = 2;
+  const red = 0x9e3833,
+    wall = 0xfff3e6;
+  const face = (
+    u: number,
+    v: number,
+    t: number,
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+  ) => box(x - s * t, y + v, z + s * u, d, h, w, c);
+  face(0, 1.98, 1.84, 10.6, 3.8, 4.44, f > 2 ? wall : plaster);
+  face(0, 2, 4.11, 6.6, 3.8, 0.35, f > 2 ? red : deep);
+  for (const i of [-1, 1]) {
+    face(i * 4.28, 2, 4.13, 1.77, 2.12, 0.23, glass);
+    face(i * 4.28, 2, 4.29, 0.072, 2.14, 0.11, white);
+    face(i * 4.28, 2.53, 4.29, 1.76, 0.08, 0.12, white);
+    face(i * 4.28, 0.31, 4.37, 2.34, 0.3, 1.15, red);
+    face(i * 5.22, 2, 4.16, 0.26, 3.8, 0.4, wall);
+    if (f < 3) face(i * 3.24, 2, 4.78, 0.44, 3.9, 0.53, wall);
+  }
+  if (f < 3) {
+    for (const i of [-2, -1, 0, 1, 2])
+      face(i * 1.05, 1.97, 4.36, 0.086, 3.1, 0.11, 0x808d90);
+    face(0, 2.74, 4.38, 6.18, 0.09, 0.1, white);
+    face(0, 3.11, 4.32, 6.14, 0.59, 0.07, glass);
+  }
+  if (f === 2) {
+    face(0, 0.29, 4.5, 11.8, 0.72, 2.6, red);
+    face(0, 1.37, 5.66, 11.7, 0.13, 0.13, deep);
+    for (let i = -15; i <= 15; i++)
+      face(i * 0.38, 1.01, 5.66, 0.076, 0.76, 0.08, deep);
+  }
+  if (f === 6 && right) {
+    const clock = drawing(512, 512, (ctx) => {
+      ctx.fillStyle = "#9e3833";
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.translate(256, 256);
+      ctx.fillStyle = "#fff4dc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "bold 48px serif";
+      const numerals = [
+        "XII",
+        "I",
+        "II",
+        "III",
+        "IV",
+        "V",
+        "VI",
+        "VII",
+        "VIII",
+        "IX",
+        "X",
+        "XI",
+      ];
+      numerals.forEach((label, i) =>
+        ctx.fillText(
+          label,
+          205 * Math.sin((i * pi) / 6),
+          -205 * Math.cos((i * pi) / 6),
+        ),
+      );
+      for (const [angle, len] of [
+        [-1.01, 116],
+        [1.31, 168],
+      ]) {
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.fillRect(-8, -len, 16, len + 22);
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 19, 0, 2 * pi);
+      ctx.fill();
+    });
+    panel(clock, x - s * 4.31, y + 1.93, z, 4.23, 4.23, 0, (-s * pi) / 2);
+  }
+  if (f === 7)
+    caps.push(() => {
+      face(0, story + 0.3, 2, 11.05, 0.66, 4.86, red);
+      form(
+        "gable",
+        x - s * 2,
+        y + story + 0.57,
+        z,
+        11.04,
+        2.55,
+        4.83,
+        red,
+        0,
+        pi / 2,
+      );
+      form(
+        "gable",
+        x - s * 4.45,
+        y + story + 0.73,
+        z,
+        6.18,
+        1.31,
+        0.1,
+        wall,
+        0,
+        pi / 2,
+      );
+      k.roof(x - s * 2, y + story + 0.58, z, 5.25, 11.65, 2.77, 0xa44338);
+      if (right) {
+        for (const dz of [-0.4, 0.4])
+          box(x - 2, y + story + 4.4, z + dz, 0.08, 5.26, 0.08, deep);
+        for (let i = 0; i < 5; i++)
+          box(x - 2, y + story + 3 + i * 0.76, z, 0.09, 0.08, 0.92, deep);
+      }
+    });
+}
 function architecture(k: Kit, b: number, f: number) {
   const { box, rod, sign, roof } = k,
     y = (f - 1) * story,
@@ -264,16 +659,8 @@ function architecture(k: Kit, b: number, f: number) {
       );
     }
     piece(0, 0.12, 0, w, 0.26, d, plaster);
-    piece(0, 0.26, 0, w + 0.1, 0.38, d + 0.2, b === 3 ? 0xb6b6ae : trim);
-    piece(
-      0,
-      1.98,
-      0,
-      w - 0.6,
-      3.38,
-      d - 4.4,
-      b === 1 && f === 1 ? 0x675545 : 0xd6c5ad,
-    );
+    piece(0, 0.26, 0, w + 0.1, 0.38, d + 0.2, trim);
+    piece(0, 1.98, 0, w - 0.6, 3.38, d - 4.4, f === 1 ? 0x594a41 : 0xb6a898);
     const step = w / bays;
     for (const s of [-1, 1]) {
       const t = (d / 2) * s,
@@ -286,6 +673,32 @@ function architecture(k: Kit, b: number, f: number) {
         piece(u, 2, t - 0.31 * s, 0.52, 3.65, 0.56, plaster);
         if (i === bays) continue;
         const center = u + step / 2;
+        if (walk && f === 1) {
+          // The court opens onto a shaded ground-floor arcade.
+          piece(center, 1.88, face, step - 0.62, 2.87, 0.22, 0x243441);
+          piece(
+            center,
+            2.85,
+            face + 0.12 * s,
+            step - 0.68,
+            0.63,
+            0.1,
+            0x4f636d,
+          );
+          for (let j = -1; j <= 1; j++)
+            piece(
+              center + (j * (step - 0.64)) / 4,
+              1.88,
+              face + 0.18 * s,
+              0.08,
+              2.91,
+              0.08,
+              0xafaa9b,
+            );
+          piece(center, 3.46, t - s, 2.3, 0.12, 0.3, 0xffedbb);
+          piece(center, 0.43, t - s, step, 0.09, 1.95, 0xa59c92);
+          continue;
+        }
         piece(
           center,
           2.17,
@@ -308,6 +721,21 @@ function architecture(k: Kit, b: number, f: number) {
             0.09,
             white,
           );
+        if (!walk && (i + f) % 3 === 0) {
+          // Split-system condensers recessed under the outer windows.
+          piece(center, 0.89, t + 0.2 * s, 1.34, 0.84, 0.7, white);
+          piece(center, 0.89, t + 0.56 * s, 0.77, 0.61, 0.06, 0x61717e);
+          for (let j = -2; j <= 2; j++)
+            piece(
+              center,
+              0.89 + j * 0.11,
+              t + 0.61 * s,
+              0.81,
+              0.035,
+              0.04,
+              0xc4c7c4,
+            );
+        }
         if (walk) {
           piece(center, 0.85, t, step - 0.38, 0.77, 0.21, white);
           piece(center, 1.16, t + 0.12 * s, step - 0.4, 0.092, 0.09, 0xe2cfb5);
@@ -315,58 +743,51 @@ function architecture(k: Kit, b: number, f: number) {
           for (let j = -2; j < 3; j++)
             piece(center + (j * step) / 5, 1.32, t, 0.065, 0.28, 0.065, deep);
           if ((i + f) % 3 !== 1) {
-            piece(center, 0.54, t + s * 0.19, 1.54, 0.2, 0.41, 0x93624a);
-            piece(center, 0.71, t + s * 0.25, 1.36, 0.26, 0.35, 0x598544);
+            piece(center, 0.97, t + s * 0.19, 1.54, 0.2, 0.41, 0x93624a);
+            for (let j = -1; j <= 1; j++)
+              k.form(
+                "leaf",
+                x + (side ? t + s * 0.26 : center + 0.43 * j),
+                y + 1.21 + j * 0.047,
+                z + (side ? center + 0.43 * j : t + s * 0.26),
+                0.59,
+                0.48,
+                0.55,
+                j === 1 ? 0x457744 : 0x65964e,
+              );
           }
         }
       }
     }
     for (const s of [-1, 1]) {
       piece((w / 2) * s, 2, 0, 0.35, 3.69, d - 0.2, plaster);
-      piece(
-        (w / 2 + 0.21) * s,
-        2,
-        0,
-        0.13,
-        3.65,
-        d * 0.54,
-        b === 3 ? 0xddd4c6 : 0xc66a55,
-      );
+      piece((w / 2 + 0.21) * s, 2, 0, 0.13, 3.65, d * 0.54, 0xa84139);
       piece((w / 2 + 0.29) * s, 2, 0, 0.1, 3.65, d * 0.31, plaster);
       piece((w / 2 + 0.35) * s, 2, 0, 0.08, 3.65, d * 0.19, 0xc66a55);
     }
     if (last)
       caps.push(() => {
         piece(0, story, 0, w, 0.45, d, trim);
-        roof(
+        roof(x, y + story + 0.41, z, w + 1.7, d + 1.9, 2.7, tile, side);
+        k.form(
+          "gable",
           x,
-          y + story + 0.41,
+          y + story + 0.38,
           z,
-          w + 1.7,
-          d + 1.9,
-          b === 3 ? 1.25 : b === 2 ? 3.8 : 2.7,
-          b === 3 ? 0xfafafa : tile,
-          side,
+          d,
+          2.67,
+          w,
+          plaster,
+          0,
+          side ? 0 : pi / 2,
         );
-        for (const s of [-1, 1]) {
-          const end = (w / 2) * s;
-          for (let j = 0; j < 10; j++)
-            piece(
-              end,
-              story + 0.45 + j * (b === 3 ? 0.118 : 0.23),
-              0,
-              0.55,
-              0.26,
-              d * (1 - j / 10),
-              j < 2 ? trim : plaster,
-            );
-        }
       });
   }
   if (b === 1) {
     wing(58, -26, 104, 16, 16);
     for (const x of [13, 103]) {
       wing(x, -1, 34, 14, 6, true);
+      courtTower(k, x === 103, f, y, caps);
       if (last)
         caps.push(() => {
           for (const side of [-1, 1])
@@ -425,26 +846,8 @@ function architecture(k: Kit, b: number, f: number) {
         link.floors.at(-1) === f ? tile : plaster,
       );
     }
-  } else if (b === 2) {
-    const { x, z, width, depth } = blocks.two;
-    wing(x, z, depth, width, 7, true);
-    const front = z + depth / 2;
-    for (const side of [-1, 1]) {
-      const center = x + side * width * 0.38;
-      box(center, y + 2, front + 0.21, 4.5, 1.67, 0.17, glass);
-      for (let i = -3; i <= 3; i++)
-        box(center + i * 0.72, y + 2, front + 0.33, 0.072, 1.74, 0.1, white);
-      box(center, y + 1.14, front + 0.32, 4.7, 0.15, 0.48, white);
-    }
-    box(x, y + 0.25, front + 0.36, width + 0.18, 0.44, 0.46, trim);
-  } else
-    wing(
-      blocks.three.x,
-      blocks.three.z,
-      blocks.three.width,
-      blocks.three.depth,
-      8,
-    );
+  } else if (b === 2) epFloor(k, f, y, caps);
+  else hallFloor(k, f, y, caps);
   const block = k.finish();
   if (last) {
     caps.forEach((build) => build());
@@ -574,9 +977,11 @@ function sport(k: Kit) {
   k.form("cone", -145, 4.46, 4, 6.1, 2.3, 6.1, tile);
   for (const z of [2.3, 5.7]) box(-145, 1.85, z, 0.2, 3.7, 0.2, white);
   const court = drawing(1024, 612, (c) => {
-    c.fillStyle = "#448e90";
+    c.fillStyle = "#408c84";
     c.fillRect(0, 0, 1024, 612);
-    c.fillStyle = "#426fa9";
+    c.fillStyle = "#a34845";
+    c.fillRect(39, 22, 946, 568);
+    c.fillStyle = "#3b6696";
     c.fillRect(64, 48, 896, 516);
     c.lineWidth = 5;
     c.strokeStyle = "white";
@@ -592,7 +997,13 @@ function sport(k: Kit) {
       const s = x === 64 ? 1 : -1;
       c.strokeRect(x, 225, 179 * s, 162);
       c.beginPath();
-      c.arc(x, 306, 222, 0, 2 * pi);
+      c.arc(
+        x,
+        306,
+        222,
+        s === 1 ? -pi / 2 : pi / 2,
+        s === 1 ? pi / 2 : 1.5 * pi,
+      );
       c.stroke();
       c.beginPath();
       c.arc(x + 179 * s, 306, 55, 0, 2 * pi);
@@ -612,13 +1023,51 @@ function sport(k: Kit) {
     for (let j = 0; j <= 10; j++) {
       const z = -35 + j * 5.2,
         x = -56 + 14 * s;
-      box(x, 5.8, z, 0.58, 11.6, 0.58, plaster);
+      box(x, 5.8, z, 0.58, 11.6, 0.58, white);
+      box(x, 1.3, z, 0.65, 2.6, 0.65, 0x164783);
+      for (let n = 0; n < 7; n++) {
+        const u = x - s * n * 2,
+          h = 11.65 + n * 0.6;
+        rod([u, h, z], [u - s, h - 0.47, z], 0.12, 0x6a7882);
+        rod([u - s, h - 0.47, z], [u - 2 * s, h + 0.6, z], 0.12, 0x6a7882);
+      }
       rod([x, 8.8, z], [x - 4 * s, 12.2, z], 0.38, trim);
       rod([x, 11, z], [-56, 15.75, z], 0.5, plaster);
     }
-    box(-56 + s * 14, 10.8, -9, 0.7, 1.32, 53, trim);
+    box(-56 + s * 14, 11.34, -9, 0.7, 0.52, 53, trim);
   }
   roof(-56, 11.7, -9, 54, 30, 4.5, 0xcf7359, true);
+  for (let j = 0; j < 7; j++) {
+    const z = 3 + j * 1.65;
+    box(-41.33, 0.57, z, 0.18, 1.14, 0.18, 0x213343);
+    for (const y of [0.44, 0.85]) box(-41.33, y, z, 0.19, 0.16, 0.19, 0xf8bc37);
+  }
+  // Approximate service pad at the end of the gym, beside the running track.
+  box(-76.6, 0.1, 42, 5.2, 0.2, 8.6, 0x5685b3);
+  for (const back of [true, false]) {
+    const x = back ? -78 : -75.6,
+      w = back ? 2.26 : 1.76,
+      h = back ? 2.96 : 1.85;
+    const color = back ? 0xd7c1ab : 0x849896;
+    for (let i = 0; i < (back ? 3 : 4); i++) {
+      const z = 42 + (i - (back ? 1 : 1.5)) * (w + 0.23);
+      k.form("cylinder", x, h / 2 + 0.21, z, w, h, w, color);
+      for (let j = 1; j < 5; j++)
+        k.form(
+          "cylinder",
+          x,
+          0.21 + (h * j) / 5,
+          z,
+          w + 0.08,
+          0.068,
+          w + 0.08,
+          color,
+        );
+      k.form("cone", x, h + 0.34, z, w, 0.28, w, color);
+      k.form("cylinder", x, h + 0.51, z, 0.59, 0.11, 0.59, deep);
+      if (!back) box(x + w * 0.48, 1, z, 0.11, 0.78, 0.25, 0x156dae);
+    }
+  }
   // Adjoining roofs: continuous covered frontage beside the pitch.
   for (const x of [-96, -128]) {
     box(x, 2.65, 53, 32, 5.3, 10, plaster);
@@ -695,40 +1144,95 @@ function entrance(k: Kit) {
     10.63,
     2.19,
   );
-  for (const x of [55.6, 61.4])
-    for (const z of [34.4, 37.4]) box(x, 3.6, z, 0.42, 7.1, 0.42, brass);
-  for (const y of [5.05, 6.25]) {
-    roof(58.5, y, 36, 5.6, 7.2, 3.9, 0xbb3830, true);
-    for (const s of [-1, 1]) {
-      rod([58.5, y + 4.26, 38.96], [58.5 + 3.8 * s, y, 38.96], 0.28, brass);
-      rod(
-        [58.5 + 3.8 * s, y, 38.96],
-        [58.5 + 4.36 * s, y + 1.33, 38.96],
-        0.23,
-        brass,
-      );
+  // The shrine faces the court. Stepped white masonry, red lacquer and
+  // gilded bargeboards on both the street and courtyard elevations.
+  const marble = 0xf6f7ff,
+    lacquer = 0x882b27;
+  for (const [y, w, h] of [
+    [0.45, 10, 0.88],
+    [1.17, 9.24, 0.64],
+    [1.63, 8.62, 0.28],
+    [2.2, 7.84, 1.02],
+    [2.8, 8.56, 0.32],
+    [3.16, 7.82, 0.45],
+    [3.47, 8.16, 0.19],
+  ])
+    box(58.5, y, 35, w, h, w * 0.56, marble);
+  for (const side of [-1, 1]) {
+    const x = 58.5 + side * 2.65;
+    for (const z of [33.4, 36.6]) {
+      box(x, 4.99, z, 0.54, 3.08, 0.54, marble);
+      box(x + side * 0.21, 5.19, z, 0.23, 2.48, 0.58, lacquer);
+      for (const y of [3.69, 6.18, 6.41]) box(x, y, z, 0.69, 0.15, 0.69, brass);
+    }
+    const z = 35 + side * 2.37;
+    form("gable", 58.5, 6.36, z, 7.24, 3.8, 0.28, lacquer);
+    form("gable", 58.5, 6.54, z + side * 0.16, 5.74, 3.08, 0.14, brass);
+    form("gable", 58.5, 6.68, z + side * 0.26, 4.79, 2.52, 0.12, lacquer);
+    form("cone", 58.5, 7.56, z + side * 0.38, 0.88, 1.48, 0.16, brass);
+  }
+  for (const tier of [0, 1]) {
+    const w = 8.2 - tier * 0.96,
+      depth = 5.8 - tier * 0.96,
+      y = 5.72 + 1.29 * tier;
+    roof(58.5, y, 35, depth, w, 4.1, 0xa12f29, true);
+    for (const side of [-1, 1]) {
+      const z = 35 + side * (depth / 2 + 0.1);
+      for (const dir of [-1, 1]) {
+        const x = 58.5 + (w / 2) * dir;
+        rod([58.5, y + 4.26, z], [x, y + 0.08, z], 0.24, brass);
+        rod([x, y + 0.08, z], [x + dir * 0.57, y + 0.76, z], 0.21, brass);
+        form(
+          "cone",
+          x + dir * 0.61,
+          y + 1.15,
+          z,
+          0.26,
+          1,
+          0.2,
+          brass,
+          0,
+          0,
+          -dir * 0.28,
+        );
+      }
+      form("cone", 58.5, y + 4.57, z, 0.41, 1.28, 0.37, brass);
     }
   }
-  form("cone", 58.5, 11.1, 36, 1.1, 2.5, 1.1, brass);
+  for (const [y, w, h] of [
+    [11.21, 1.51, 0.6],
+    [11.76, 1.04, 0.68],
+    [12.81, 0.56, 1.73],
+  ])
+    form("cone", 58.5, y, 35, w, h, w, brass);
   const gate = k.finish();
   gate.position.set(-5, 0, -13);
-  // Flag on the central axis of the assembly court
-  box(58, 0.59, -14, 14, 1.17, 3.4, 0xe69c96);
-  rod([58, 0, -12.3], [58, 24, -12.3], 0.21, 0xc5cbd2);
+  // Stone flag pedestal on the court side of the shrine.
+  for (const [y, w, h] of [
+    [0.24, 5.18, 0.48],
+    [0.58, 4.13, 0.24],
+    [0.98, 3.35, 0.58],
+    [1.43, 2.76, 0.35],
+    [1.86, 2.14, 0.57],
+  ])
+    box(0, y, 0, w, h, w, y < 0.5 ? 0x8a8d92 : marble);
+  rod([0, 2, 0], [0, 21.4, 0], 0.18, 0xc5cbd2);
+  form("ball", 0, 21.47, 0, 0.27, 0.27, 0.27, brass);
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 9; j++)
       box(
-        58.35 + j * 0.64,
-        23.7 - i * 0.55 - j * 0.06,
-        -12.3 + 0.34 * Math.sin(j * 0.7),
-        0.67,
-        0.6,
-        0.11,
+        0.26 + j * 0.48,
+        21 - i * 0.44 - j * 0.04,
+        0.29 * Math.sin(j * 0.7),
+        0.52,
+        0.47,
+        0.085,
         [trim, white, blue, blue, white, trim][i],
         0,
-        -0.35 * Math.cos(j * 0.7),
+        -0.41 * Math.cos(j * 0.7),
       );
   const flag = k.finish();
+  flag.position.set(53.5, 0, 17.9);
   // Store faces the approach to the gate.
   box(24, 2.68, 59, 19, 5.36, 12, plaster);
   box(24, 2.32, 59, 19.15, 3.85, 12.19, glass);
@@ -899,27 +1403,35 @@ function landscape(k: Kit) {
     fill(18, 12, 45, 15, "#c8c9ba");
     fill(50, 42, 61, 32, "#c6c5b9");
     fill(28, 40, 26, 31, "#d4cebd");
-    fill(-33, -16, 36, 32, "#98b970");
-    fill(122, -35, 32, 52, "#cacab9");
+    fill(112, -35, 55, 55, "#91b672");
+    fill(112, -35, 55, 27, "#d8d4cd");
+    fill(111, -14, 14, 26, "#c7c2b8");
+    fill(117, -5, 44, 24, "#96b968");
     walk(
       [
-        [-30, 14],
-        [-30, -11],
-        [-22, -15],
-        [-6, -15],
-        [4, -17],
+        [108, 9],
+        [116, 9],
+        [128, 9],
+        [136, 9],
       ],
-      2.3,
+      3.2,
     );
     walk(
       [
-        [-15, 9],
-        [-15, 14],
-        [1, 14],
-        [3, 10],
-        [3, -16],
+        [160, -10],
+        [160, 1],
+        [159, 9],
+        [148, 9],
       ],
-      2.4,
+      2.8,
+    );
+    walk(
+      [
+        [122, -9],
+        [131, -3],
+        [131, 6],
+      ],
+      2.36,
     );
     // East boundary lane and the road behind the north stands.
     fill(-158, -48, 336, 7, "#a1a9a8");
@@ -964,9 +1476,8 @@ function landscape(k: Kit) {
     walk(
       [
         [118, 9],
-        [139, 9],
-        [157, 9],
-        [157, -15],
+        [118, 13],
+        [118, 16],
       ],
       2.7,
     );
@@ -1012,7 +1523,9 @@ function landscape(k: Kit) {
     c.fill();
     for (const z of [54, 63])
       for (let i = 0; i < 11; i++) fill(71 + i * 3, z, 0.15, 5, "#ffffe9");
-    for (let i = 0; i < 10; i++) fill(125 + i * 2.7, 11, 0.17, 5, "#ffffeb");
+    for (const start of [-31, -7])
+      for (let i = 0; i <= 2; i++)
+        fill(start + i * 2.7, 11, 0.17, 5, "#ffffeb");
     for (let j = 0; j < 8; j++) {
       c.save();
       c.translate(55, 40);
@@ -1166,36 +1679,201 @@ function landscape(k: Kit) {
   return overlay;
 }
 function timberHouse(k: Kit) {
-  const { box, sign, roof } = k;
-  // Timber AI house in the lawn opposite the centre of Building 3.
-  box(140, 0.24, 7, 19, 0.46, 11, 0xdad5c4);
-  box(140, 2.12, 6.6, 16, 3.77, 7.6, 0x905532);
-  for (const z of [2.76, 10.44]) {
-    for (let i = 0; i < 19; i++)
-      box(140, 0.62 + i * 0.18, z, 16, 0.062, 0.05, 0xbc8054);
-    for (let i = -3; i <= 3; i++) {
-      const x = 140 + i * 2.18;
-      box(x, 2.4, z, 1.58, 1.88, 0.14, 0x344f58);
-      box(x, 2.4, z, 0.074, 1.89, 0.21, 0xe2c69c);
-      box(x, 1.41, z, 1.78, 0.14, 0.33, 0x603726);
+  const { box, form, panel, drawing } = k;
+  const { width: w, depth: d } = aiHouse;
+  const black = 0x202328,
+    eave = 4.05,
+    rise = 2.05;
+  const siding = drawing(1536, 384, (c) => {
+    let seed = 123;
+    const random = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296;
+    for (let i = 0; i < 64; i++) {
+      const u = i * 24;
+      c.fillStyle =
+        "hsl(" + (22 + random() * 5) + " 44% " + (42 + random() * 12) + "%)";
+      c.fillRect(u, 0, 24, 384);
+      c.fillStyle = "#512e20";
+      c.fillRect(u, 0, 2, 384);
+      for (let j = 0; j < 12; j++) {
+        const v = u + random() * 22;
+        c.strokeStyle = j % 2 ? "#ffe7ac26" : "#40262438";
+        c.beginPath();
+        c.moveTo(v, 0);
+        c.bezierCurveTo(v + 4, 140, v - 4, 240, v, 384);
+        c.stroke();
+      }
+      if (random() < 0.4) {
+        c.fillStyle = "#57281877";
+        c.beginPath();
+        c.ellipse(u + 12, random() * 384, 3, 9, 0, 0, pi * 2);
+        c.fill();
+      }
     }
-  }
-  for (const x of [132.3, 135, 138, 142, 145, 147.7])
-    box(x, 2.2, 11.6, 0.24, 4, 0.24, 0x663e2c);
-  box(140, 0.45, 11.5, 16, 0.24, 2.7, 0xba8454);
-  box(140, 1.8, 10.56, 2.14, 3.1, 0.2, 0x693e2b);
-  sign("บ้านไม้ AI", "#644227", "#fff3ce", 140, 3.37, 11.86, 4.23, 0.94);
-  for (let j = 0; j < 3; j++)
-    box(140, 0.32 - j * 0.1, 13 + j * 0.38, 3.7, 0.6 - j * 0.2, 0.42, 0xb5a18b);
-  roof(140, 4.32, 7, 18.8, 11.8, 1.62, 0x726865);
-  for (let i = -3; i <= 3; i++)
+  });
+  // Glossy charcoal glazing with reflected foliage, sky and interior blinds.
+  const glazing = drawing(256, 384, (c) => {
+    const g = c.createLinearGradient(0, 0, 44, 384);
+    g.addColorStop(0, "#132029");
+    g.addColorStop(0.23, "#495860");
+    g.addColorStop(0.6, "#162625");
+    g.addColorStop(1, "#405339");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 384);
+    c.fillStyle = "#172123aa";
+    for (let i = 0; i < 16; i++) {
+      c.beginPath();
+      c.arc(
+        17 * i,
+        170 + 18 * Math.cos(i),
+        26 + 12 * Math.sin(i * 3.4),
+        0,
+        pi * 2,
+      );
+      c.fill();
+    }
+    c.fillRect(0, 188, 256, 121);
+    for (let i = 0; i < 9; i++) c.fillRect(0, 10 * i, 256, 3);
+    c.fillStyle = "#c4e4fc18";
+    c.beginPath();
+    c.moveTo(15, 0);
+    c.lineTo(124, 0);
+    c.lineTo(68, 384);
+    c.lineTo(0, 384);
+    c.fill();
+  });
+  box(0, 0.15, 0, w + 3.55, 0.3, d + 3.42, 0xe4e0d7);
+  box(0, 2.17, 0, w, 3.74, d, 0xad6b43);
+  form("gable", 0, eave - 0.04, 0, d, rise, w, 0xb16c44, 0, pi / 2);
+  for (const s of [-1, 1]) {
+    const wall = (s * d) / 2;
+    panel(siding, 0, 2.16, wall + s * 0.015, w, 3.72, 0, s > 0 ? 0 : pi);
+    for (const y of [0.42, 3.95]) box(0, y, wall, w + 0.23, 0.21, 0.21, black);
+    for (const [u, width] of [
+      [-5.84, 1.89],
+      [-2.68, 2.27],
+      [4.21, 2.18],
+    ]) {
+      box(u, 2.14, wall + s * 0.09, width, 3.58, 0.19, black);
+      panel(
+        glazing,
+        u,
+        2.16,
+        wall + s * 0.193,
+        width - 0.23,
+        3.29,
+        0,
+        s > 0 ? 0 : pi,
+      );
+      box(u, 0.55, wall + s * 0.2, width, 0.1, 0.16, black);
+    }
+    for (let j = 0; j < 51; j++)
+      box(
+        -1.34 + j * 0.082,
+        2.19,
+        wall + s * 0.066,
+        0.038,
+        3.45,
+        0.082,
+        0x73402b,
+      );
+    const end = (s * w) / 2;
+    for (let i = -15; i <= 15; i++) {
+      const top = eave + rise * (1 - Math.abs(i * 0.2) / (d / 2));
+      box(end, (top + 0.32) / 2, i * 0.2, 0.033, top - 0.32, 0.018, 0x663825);
+    }
+    for (const y of [0.42, 3.95]) box(end, y, 0, 0.21, 0.21, d + 0.12, black);
+    for (const side of [-1, 1])
+      box(end, 2.17, (side * d) / 2, 0.19, 3.83, 0.19, black);
+    box(end, 2.17, 0.51, 0.24, 3.7, 2.65, black);
     for (const side of [-1, 1]) {
-      const x = 140 + 1.86 * i;
-      box(x, 5.3, 7 + side * 2.86, 1.83, 0.11, 3.42, 0xc7cfd8, 0.27 * side);
-      box(x, 5.37, 7 + side * 2.86, 1.71, 0.095, 3.29, 0x253c56, 0.27 * side);
+      panel(
+        glazing,
+        end + s * 0.13,
+        2.11,
+        0.51 + side * 0.62,
+        1.14,
+        3.23,
+        0,
+        (s * pi) / 2,
+      );
+      box(
+        end + s * 0.19,
+        2.05,
+        0.51 + side * 0.12,
+        0.09,
+        0.62,
+        0.053,
+        0xcbbda3,
+      );
     }
+    const pitch = Math.atan2(rise, d / 2);
+    const len = Math.hypot(rise, d / 2);
+    box(
+      0,
+      eave + rise / 2,
+      wall / 2,
+      w + 0.44,
+      0.18,
+      len + 0.46,
+      black,
+      s * pitch,
+    );
+    for (let i = -47; i <= 47; i++)
+      box(
+        i * 0.16,
+        eave + rise / 2 + 0.095,
+        wall / 2,
+        0.045,
+        0.046,
+        len + 0.46,
+        0x52555b,
+        s * pitch,
+      );
+    for (const side of [-1, 1])
+      box(
+        side * (w / 2 + 0.18),
+        eave + rise / 2 - 0.02,
+        wall / 2,
+        0.16,
+        0.28,
+        len + 0.5,
+        black,
+        s * pitch,
+      );
+  }
+  box(0, eave + rise + 0.11, 0, w + 0.55, 0.13, 0.24, black);
+  const angle = Math.atan2(rise, d / 2);
+  for (let i = -3; i <= 3; i++) {
+    const u = -0.56 + i * 1.46;
+    box(u, 5.69, 1.01, 1.45, 0.12, 2.17, 0xaeb7bf, angle);
+    box(u, 5.76, 1.06, 1.38, 0.076, 2.1, 0x243552, angle);
+    for (let j = -3; j <= 3; j++)
+      box(
+        u,
+        5.81 - j * 0.26 * Math.sin(angle),
+        1.09 + j * 0.26 * Math.cos(angle),
+        1.4,
+        0.013,
+        0.017,
+        0x6d7d94,
+        angle,
+      );
+    box(u, 5.81, 1.09, 0.018, 0.014, 2.11, 0x6d7d94, angle);
+  }
+  // Small folding chair on the edge of the concrete apron.
+  box(-6, 0.76, 4.62, 0.62, 0.08, 0.6, deep);
+  box(-6, 1.13, 4.34, 0.62, 0.56, 0.09, deep, -0.15);
+  for (const x of [-6.23, -5.77])
+    for (const s of [-1, 1])
+      k.rod(
+        [x, 0.29, 4.62 + s * 0.25],
+        [x, 0.8, 4.62 - s * 0.23],
+        0.049,
+        black,
+      );
   const house = k.finish();
-  house.position.set(aiHouse.x - 140, 0, aiHouse.z - 7);
+  house.position.set(aiHouse.x, 0, aiHouse.z);
+  house.userData.place = 16;
   return house;
 }
 function garden(k: Kit) {
@@ -1218,7 +1896,7 @@ function garden(k: Kit) {
   rod([69, 0, 42], [69, 3.5, 42], 0.16, deep);
   box(69, 3, 42, 1.4, 1.2, 0.22, 0x145c9e);
   sign("BUS", "#145c9e", "#ffffff", 69, 3, 42.12, 1.38, 0.7);
-  // Path follows the water towards the garden and Building 3.
+  // Path follows the water towards the garden and Building 2.
   for (let j = 0; j < 19; j++)
     box(134.6, 0.4, 27 + j * 0.35, 10, 0.38, 0.328, 0xb28251);
   for (const z of [27, 33.4]) {
@@ -1275,11 +1953,56 @@ function grounds(k: Kit) {
   fence(68, 35, 70, 37);
   fence(97, 37, 108, 41);
   fence(108, 41, 121, 41);
-  // Fence between Building 3 and the timber house. Leave both paths open.
-  fence(-33, -11, -31.5, -11);
-  fence(-28.5, -11, 1.5, -11);
-  fence(-33, -11, -33, 12);
-  for (const x of [-31.5, -28.5, 1.5]) box(x, 1, -11, 0.42, 2, 0.42, plaster);
+  // School garden between the EP yard and the water. The opening in the
+  // blue railings lines up with the paved approach from the main building.
+  fence(113, -7, 113, 6);
+  fence(113, 12, 113, 20);
+  fence(113, 20, 167, 20, true);
+  fence(167, 20, 167, -36, true);
+  for (let i = 0; i <= 28; i++) {
+    const z = 6 + (i * 6) / 28;
+    box(113, 1.24, z, 0.075, 2.44, 0.07, 0x185177);
+    if (i % 2 === 0) form("ball", 113, 2.5, z, 0.1, 0.17, 0.1, brass);
+  }
+  for (const y of [0.26, 1.05, 2.32]) box(113, y, 9, 0.15, 0.13, 6.1, 0x224f77);
+  for (const z of [6, 12]) box(113, 1.36, z, 0.32, 2.72, 0.32, deep);
+  for (let i = 0; i < 19; i++) {
+    const z = -9 + i * 0.77;
+    const x = 115.9 + 0.5 * Math.sin(z * 0.38);
+    form("cylinder", x, 0.22, z, 0.58, 0.43, 0.58, 0x996448);
+    form("ball", x, 0.64, z, 0.81, 0.64, 0.7, 0x557d36);
+    for (let n = 0; n < 3; n++)
+      form(
+        "ball",
+        x + 0.17 * Math.cos(n * 2),
+        0.91,
+        z + 0.2 * Math.sin(n * 2),
+        0.19,
+        0.21,
+        0.18,
+        [0xe95889, 0xffb439, 0xffede0][i % 3],
+      );
+  }
+  for (let j = 0; j < 8; j++) {
+    const x = 118 + Math.sin(4 * j),
+      z = -10 + 2 * j;
+    rod([x, 0, z], [x, 2.6, z], 0.24, 0x8b8953);
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.4 + j;
+      form(
+        "leaf",
+        x + Math.sin(a) * 0.85,
+        2.9 + Math.cos(i) * 0.49,
+        z + Math.cos(a) * 0.85,
+        0.9,
+        0.29,
+        2.94,
+        i % 2 ? 0x75a131 : 0x459036,
+        -0.4 - 0.33 * Math.sin(i),
+        a,
+      );
+    }
+  }
   // Canopy beside the lane, ending at the guardhouse.
   for (let i = 0; i <= 21; i++) {
     const x = -79 + i * 5,
@@ -1312,9 +2035,8 @@ function grounds(k: Kit) {
   }
   // Covered walkways
   for (const [x, z, w] of [
-    [-14, 14, 38],
     [106, 19, 26],
-    [139, 9, 35],
+    [111, 9, 4],
   ]) {
     for (let i = 0; i < w; i += 5)
       for (const s of [-1, 1])
@@ -1398,9 +2120,11 @@ function grounds(k: Kit) {
     [96, 21],
     [119, 34],
     [126, 37],
-    [146, 24],
-    [-28, -5],
-    [-2, -6],
+    [164, 25],
+    [126, -3],
+    [155, -5],
+    [123, 16],
+    [164, 14],
     [162, 4],
     [159, 30],
     [98, 35],
@@ -1509,7 +2233,7 @@ function grounds(k: Kit) {
   );
   shadows.forEach((m, i) => batch.setMatrixAt(i, m));
   for (const [start, z, n, dx] of [
-    [126.3, 13.7, 9, 2.7],
+    [-29.65, 13.7, 2, 2.7],
     [72.5, 56.4, 10, 3],
     [72.5, 65.5, 10, 3],
   ])

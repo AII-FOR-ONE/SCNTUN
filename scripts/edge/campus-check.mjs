@@ -18,8 +18,11 @@ const campus = await import(
 );
 const { places, rooms, footprint, links } = campus;
 assert.ok(places[3].x < places[1].x && places[1].x < places[2].x);
-assert.equal(places[16].x, places[3].x);
-assert.ok(places[16].z > places[3].z);
+const { two, three } = campus.blocks;
+assert.ok(two.width > two.depth && three.depth > three.width);
+assert.ok(places[5].x < three.x && three.x < places[1].x);
+assert.equal(places[16].x, two.x);
+assert.ok(places[16].z - places[16].depth / 2 > two.z + two.depth / 2);
 for (const link of links) assert.ok(link.x2 > link.x1);
 for (let f = 1; f <= 7; f++) {
   const first = rooms.filter((r) => r.building === 1 && r.floor === f);
@@ -33,11 +36,17 @@ for (let f = 1; f <= 7; f++) {
 }
 for (const r of rooms) {
   const pos = footprint(r);
-  if (r.building === 2) assert.ok(pos.x > 110);
-  if (r.building === 3) assert.ok(pos.x < 6);
+  if (r.building === 1) continue;
+  const block = r.building === 2 ? two : three;
+  assert.ok(Math.abs(pos.x - block.x) + pos.w / 2 <= block.width / 2 + 1e-6, r.title);
+  assert.ok(Math.abs(pos.z - block.z) + pos.d / 2 <= block.depth / 2 + 1e-6, r.title);
 }
 const roomX = (code) => footprint(rooms.find((r) => r.code === code)).x;
 assert.ok(roomX("1411") < roomX("1419"));
+assert.ok(roomX("2701") < roomX("2705"));
+assert.ok(roomX("3205") < roomX("3208"));
+const roomZ = (code) => footprint(rooms.find((r) => r.code === code)).z;
+assert.ok(roomZ("3101") > roomZ("3105"));
 const plans = JSON.parse(fs.readFileSync("app/floors.json"));
 assert.equal(Object.keys(plans).length, 16);
 const codes = [];
@@ -205,7 +214,10 @@ try {
     });
   }
   for (const [term, number, label] of [
-    ["บ้านไม้เอไอ", 16, "บ้านไม้ AI"],
+    ["บ้านไม้เอไอ", 16, "สนามหญ้าหน้าอาคาร 2"],
+    ["ตึกอีพี", 2, "ฝั่งขวา"],
+    ["อาคารอเนกประสงค์", 3, "ฝั่งซ้าย"],
+    ["หอนาฬิกา", 20, "ปีกขวาของอาคาร 1"],
     ["ป้ายรถ", 14, "ป้ายรถเมล์"],
     ["ป้อมยาม", 13, "ป้อมยาม"],
     ["อัศจันทร์", 10, "อัฒจันทร์"],
