@@ -27,8 +27,8 @@ const landmarkAngles: Record<number, [number, number]> = {
   18: [0, 0.65],
   19: [0, 0.65],
 };
-// Camera stations use ground-level coordinates. Keep the lens in place
-// while looking around narrow spaces such as the covered passage.
+// Each eye-level preset starts with the lens at the orbit target. Moving
+// the target then translates the eye while rotation looks around in place.
 type Station = {
   eye: [number, number, number];
   aim: [number, number, number];
@@ -145,18 +145,25 @@ export function createCampus(
   const controls = new OrbitControls(camera, canvas);
   const smoothDrag =
     !software && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  controls.enableDamping = smoothDrag;
+  // Pan in screen axes so a vertical drag still works near the horizon.
+  controls.screenSpacePanning = true;
   controls.dampingFactor = 0.26;
-  controls.panSpeed = 0.86;
+  let pan = true;
+  function updateDamping() {
+    // The map should stop at the finger. Only rotation gets inertia.
+    controls.enableDamping = smoothDrag && !pan && !tween;
+  }
   function setPan(active: boolean) {
+    pan = active;
+    updateDamping();
     controls.touches.ONE = active ? T.TOUCH.PAN : T.TOUCH.ROTATE;
     controls.mouseButtons.LEFT = active ? T.MOUSE.PAN : T.MOUSE.ROTATE;
+    controls.mouseButtons.RIGHT = active ? T.MOUSE.ROTATE : T.MOUSE.PAN;
   }
   controls.maxPolarAngle = pi * 0.483;
   controls.minPolarAngle = 0.004;
   controls.minDistance = 11;
   controls.maxDistance = 940;
-  controls.screenSpacePanning = false;
   controls.zoomSpeed = 0.96;
 
   const scene = new T.Scene();
@@ -214,6 +221,8 @@ export function createCampus(
     tween = 0,
     overlay: T.Group | undefined;
   let view: View = { place: 0, floor: 0 };
+  let moved = false;
+  setPan(true);
   const project = (x: number, y: number, z: number) =>
     new T.Vector3(x, y, z).project(camera);
   function pinLabels() {
@@ -272,6 +281,13 @@ export function createCampus(
     frame = 0;
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     if (controls.enableDamping && !tween) controls.update();
+    // Keep the lens above the ground when dragging up or zooming in.
+    const eyeHeight = station ? controls.target.y : camera.position.y;
+    if (eyeHeight < 0.7) {
+      const lift = 0.7 - eyeHeight;
+      controls.target.y += lift;
+      camera.position.y += lift;
+    }
     pedestrianRoute.visible = !street && [6, 28].includes(view.place);
     sky.visible = !!station;
     sun.intensity = station ? 1.29 : 2.48;
@@ -299,7 +315,7 @@ export function createCampus(
   function stop() {
     cancelAnimationFrame(tween);
     tween = 0;
-    controls.enableDamping = smoothDrag;
+    updateDamping();
   }
   function move(
     center: T.Vector3,
@@ -341,13 +357,14 @@ export function createCampus(
       if (t < 1) tween = requestAnimationFrame(step);
       else {
         tween = 0;
-        controls.enableDamping = smoothDrag;
+        updateDamping();
       }
     }
     step();
   }
   function go(action: Action = "reset", snap = false) {
     if (!width || !height) return;
+    moved = action !== "reset" && action !== "street";
     const { place, floor, room } = view;
     const sph = new T.Spherical().setFromVector3(
       camera.position.clone().sub(controls.target),
@@ -365,11 +382,13 @@ export function createCampus(
       controls.minPolarAngle = station ? 0.36 : 0.004;
       controls.minDistance = station ? 6 : 11;
       controls.maxDistance = station ? 60 : 940;
-      controls.enablePan = !station;
+      // Eye-level views use a virtual orbit radius of 20. Smaller steps
+      // keep narrow corridors easy to explore.
+      controls.panSpeed = station ? 0.2 : 1;
+      controls.keyPanSpeed = station ? 6 : 32;
       controls.rotateSpeed =
         (station ? -0.23 : 0.29) *
         Math.min(1.32, height / Math.min(width, height));
-      if (station) setPan(false);
       if (station) {
         street = false;
         const eye = new T.Vector3(...station.eye);
@@ -502,7 +521,9 @@ export function createCampus(
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    go(street ? "street" : "reset", true);
+    // Preserve the current framing across fullscreen and viewport changes.
+    if (moved) queue();
+    else go(street ? "street" : "reset", true);
   }
   function select(next: View, snap = false) {
     if (next.floor !== view.floor || (next.floor && next.place !== view.place))
@@ -616,8 +637,17 @@ export function createCampus(
     );
     if (b > 0 && b !== view.place) choose(b);
   }
+  function interact() {
+    moved = true;
+    stop();
+  }
+  function handleArrow(event: KeyboardEvent) {
+    if (event.key.startsWith("Arrow")) interact();
+  }
   controls.addEventListener("change", queue);
-  controls.addEventListener("start", stop);
+  controls.addEventListener("start", interact);
+  canvas.addEventListener("keydown", handleArrow);
+  controls.listenToKeyEvents(canvas);
   canvas.addEventListener("pointerdown", start);
   canvas.addEventListener("pointermove", track);
   canvas.addEventListener("pointercancel", cancel);
@@ -636,6 +666,7 @@ export function createCampus(
       cancelAnimationFrame(frame);
       ro.disconnect();
       controls.dispose();
+      canvas.removeEventListener("keydown", handleArrow);
       canvas.removeEventListener("pointerdown", start);
       canvas.removeEventListener("pointermove", track);
       canvas.removeEventListener("pointercancel", cancel);

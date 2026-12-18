@@ -31,6 +31,7 @@ import {
   Minus,
   Plus,
   Tags,
+  Rotate3D,
   RotateCcw,
   RotateCw,
   Search,
@@ -180,7 +181,7 @@ export function ReferenceSchoolMap() {
     [index, setIndex] = useState(0);
   const [perspective, setPerspective] = useState<"map" | "ground" | "above">("map");
   const [tags, showTags] = useState(true);
-  const [pan, setPan] = useState(false);
+  const [pan, setPan] = useState(true);
   const [street, eye] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     labels = useRef<HTMLDivElement>(null),
@@ -229,7 +230,6 @@ export function ReferenceSchoolMap() {
   ];
   function change(next: View, keep = false) {
     setView(next);
-    setPan(false);
     eye(false);
     if (!next.floor) flat(false);
     if (!keep) {
@@ -323,10 +323,9 @@ export function ReferenceSchoolMap() {
     scene.current?.select(view);
     if (street) scene.current?.go("street");
   }, [view, street, paper]);
-  const canPan = !street && perspective !== "ground";
   useEffect(() => {
-    scene.current?.setPan(canPan && pan);
-  }, [canPan, pan, status, view]);
+    scene.current?.setPan(pan);
+  }, [pan, status]);
   useEffect(() => {
     if (!full) return;
     function key(e: KeyboardEvent) {
@@ -491,7 +490,10 @@ export function ReferenceSchoolMap() {
           <canvas
             style={paper ? { display: "none" } : undefined}
             ref={canvas}
-            aria-label={pan && canPan ? "ลากเพื่อเลื่อนแผนที่ จีบเพื่อซูม" : "โมเดลสามมิติของโรงเรียน ลากเพื่อหมุน จีบเพื่อซูม"}
+            tabIndex={status === "ready" ? 0 : -1}
+            aria-label={pan
+              ? "แผนที่โรงเรียน ลากหรือใช้ปุ่มลูกศรเพื่อเลื่อน จีบเพื่อซูม"
+              : "แผนที่โรงเรียน ลากเพื่อหมุน ใช้ปุ่มลูกศรเพื่อเลื่อน จีบเพื่อซูม"}
           />
           <div
             ref={labels}
@@ -573,16 +575,22 @@ export function ReferenceSchoolMap() {
           {!paper && !noGL && (
             <>
               <div className="cm-tools">
-                {canPan && (
-                  <button
-                    title={pan ? "กลับไปลากเพื่อหมุน" : "เลื่อนแผนที่ด้วยนิ้วเดียว"}
-                    aria-label="เลื่อนแผนที่ด้วยนิ้วเดียว"
-                    aria-pressed={pan}
-                    onClick={() => setPan(!pan)}
-                  >
-                    <Hand size={18} />
-                  </button>
-                )}
+                <button
+                  title="ลากเพื่อเลื่อนแผนที่"
+                  aria-label="เลื่อนแผนที่ด้วยนิ้วเดียว"
+                  aria-pressed={pan}
+                  onClick={() => setPan(true)}
+                >
+                  <Hand size={18} />
+                </button>
+                <button
+                  title="ลากเพื่อหมุนแผนที่"
+                  aria-label="หมุนแผนที่ด้วยนิ้วเดียว"
+                  aria-pressed={!pan}
+                  onClick={() => setPan(false)}
+                >
+                  <Rotate3D size={18} />
+                </button>
                 {(
                   [
                     ["in", "ซูมเข้า", Plus],
@@ -661,13 +669,11 @@ export function ReferenceSchoolMap() {
               {floor && !room ? " · ชั้น " + floor : ""}
             </strong>
             <span>
-              {pan && canPan && !paper && !noGL
-                ? "ลากเพื่อเลื่อน · แตะปุ่มรูปมืออีกครั้งเพื่อหมุน"
-                : room
+              {room
                 ? room.where +
                   (room.code === "2502" ? " · ผังระบุเลขนี้ทั้งชั้น 5 และ 6" : "")
                 : places[place].hint
-                  ? places[place].hint + (perspective === "ground" && !noGL ? " · ลากเพื่อมองรอบตัว" : "")
+                  ? places[place].hint
                   : place === 7
                     ? "ตำแหน่งโดยประมาณ อิงจากภาพทางเข้า"
                     : floor
@@ -683,7 +689,9 @@ export function ReferenceSchoolMap() {
                           ? "เลือกอาคารเพื่อดูผังชั้น"
                           : paper
                             ? "เลือกห้องบนผัง"
-                            : "ลากเพื่อหมุน · แตะรูปมือเพื่อเลื่อน · จีบเพื่อซูม"}
+                            : pan
+                              ? "ลากเพื่อเลื่อนทุกทิศทาง · จีบเพื่อซูม"
+                              : "ลากเพื่อหมุน · แตะรูปมือเพื่อเลื่อน"}
             </span>
           </div>
           {!noGL && [6, 13, 28, 29].includes(place) && (

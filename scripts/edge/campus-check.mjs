@@ -208,10 +208,12 @@ try {
     await page.locator(".cm-switch button").first().click();
     await page.locator(".cm-stage[data-mode=ready]").waitFor();
     const pan = page.getByRole("button", { name: "เลื่อนแผนที่ด้วยนิ้วเดียว" });
-    await pan.click();
+    const rotate = page.getByRole("button", { name: "หมุนแผนที่ด้วยนิ้วเดียว" });
     assert.equal(await pan.getAttribute("aria-pressed"), "true");
-    await pan.click();
+    await rotate.click();
     assert.equal(await pan.getAttribute("aria-pressed"), "false");
+    await pan.click();
+    assert.equal(await rotate.getAttribute("aria-pressed"), "false");
     await page.locator(".cm-walk").click();
     await page.locator(".cm-eye").waitFor();
   }
@@ -253,6 +255,28 @@ try {
     await input.press("Enter");
     assert.equal(new URL(page.url()).hash, "#place-" + number);
     assert.ok((await info.innerText()).includes(label));
+    if (gl && number === 26) {
+      // A diagonal drag starting on a label should move the map by the same
+      // distance in both axes, without selecting another landmark.
+      const stage = page.locator(".cm-stage");
+      await stage.scrollIntoViewIfNeeded();
+      const pin = stage.locator('[data-place="26"]');
+      await pin.waitFor();
+      const before = await pin.boundingBox();
+      const session = await page.context().newCDPSession(page);
+      const touch = (type, touchPoints) =>
+        session.send("Input.dispatchTouchEvent", { type, touchPoints });
+      const x = before.x + before.width / 2, y = before.y + before.height / 2;
+      await touch("touchStart", [{ x, y }]);
+      await touch("touchMove", [{ x: x - 38, y: y + 42 }]);
+      await touch("touchEnd", []);
+      await session.detach();
+      await page.waitForFunction(({ x, y }) => {
+        const rect = document.querySelector('[data-place="26"]').getBoundingClientRect();
+        return Math.abs(rect.x - x + 38) < 6 && Math.abs(rect.y - y - 42) < 6;
+      }, before);
+      assert.equal(new URL(page.url()).hash, "#place-26");
+    }
   }
   if (gl) {
     await page.locator(".cm-places button").filter({hasText:"ทางเชื่อม 1–3"}).click();
