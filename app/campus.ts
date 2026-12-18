@@ -6,19 +6,33 @@ export const levels = [0, 7, 7, 2];
 export function floorInfo(b: number, f: number) {
   return floors[`${b}${f}` as keyof typeof floors];
 }
+// 2569 handbook, curriculum tables. Keep the older plan geometry separate
+// from section assignments that are only known to building/floor precision.
+function programme(section: number) {
+  return section <= 3 ? "EP" : section <= 5 ? "Gifted" : "ห้องปกติ";
+}
 export const rooms = Object.entries(floors).flatMap(([key, data]) =>
-  data.rooms.map(([n, name, x, y, w, h], i) => {
+  data.rooms.map(([n, oldName, x, y, w, h], i) => {
     const building = Number(key[0]),
       floor = Number(key[1]),
       code = n ? String(n) : "";
+    const retired = oldName === "ม.2/3" || oldName === "ม.3/3";
+    const name = retired ? "ห้องเรียน" : String(oldName);
+    const section = /^ม[.][1-6]\/(\d+)$/.exec(name);
+    const program = section ? programme(+section[1]) : "";
     return {
+      retired,
+      program,
+      areaOnly: false,
       id: key + "-" + (code || "p" + i),
       building,
       floor,
       code,
       name: String(name),
-      title: (code ? code + " · " : "") + name,
-      where: "อาคาร " + building + " ชั้น " + floor,
+      title:
+        (code ? code + " · " : "") + name + (program ? " · " + program : ""),
+      where:
+        "อาคาร " + building + " ชั้น " + floor + (program ? " · ผังปี 2565" : ""),
       // The original sheet has the two lift captions exchanged. Keep
       // stable room IDs and assign the actual shafts as seen from the gate.
       x:
@@ -34,12 +48,52 @@ export const rooms = Object.entries(floors).flatMap(([key, data]) =>
   }),
 );
 export type Room = (typeof rooms)[number];
+// No room number or pin unless a numbered classroom can be verified.
+const sections: Room[] = [
+  [2, 3, 2, 2],
+  [3, 3, 2, 0],
+  [2, 14, 1, 0],
+  [3, 14, 1, 0],
+].map(([grade, section, building, floor]) => {
+  const name = "ม." + grade + "/" + section;
+  const program = programme(section);
+  return {
+    id: "class-" + grade + "-" + section,
+    areaOnly: true,
+    retired: false,
+    program,
+    name,
+    code: "",
+    title: name + " · " + program,
+    building,
+    floor,
+    where:
+      "อาคาร " +
+      building +
+      (floor ? " ชั้น " + floor : "") +
+      (floor ? " · รอยืนยันเลขห้อง" : " · รอยืนยันชั้นและเลขห้อง"),
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+  };
+});
+export const directory = [...sections, ...rooms];
 export function numbers(s: string) {
   return s.replace(/[๐-๙]/g, (d) => String(d.charCodeAt(0) - 3664));
 }
 export function matchesRoom(r: Room, s: string) {
-  const text = (r.title + " " + r.where).toLowerCase().replace(/\s|\./g, "");
+  const alias =
+    r.program === "EP"
+      ? " English Program อีพี"
+      : r.program === "Gifted"
+        ? " กิฟต์ กิฟท์ วิทยาศาสตร์และคณิตศาสตร์"
+        : "";
+  const text = (r.title + " " + r.where + alias)
+    .toLowerCase()
+    .replace(/\s|\./g, "");
   const terms = numbers(s.toLowerCase())
+    .replace(/ตึก/g, "อาคาร")
     .replace(/ห้อง\s*(?=ม?\.?\s*\d)/g, "")
     .replace(/\s*\/\s*/g, "/")
     .replace(/(ชั้น|อาคาร|ม\.?)\s+(?=\d)/g, "$1")
@@ -110,11 +164,12 @@ export const sportsZones = [
 
 // The origin is the pavement at the near end of the zebra crossing.
 // Local +X runs out through the gate. Local +Z points away from the road.
+export const entranceX = 13;
 export const gateYaw = -0.37;
 export function gatePoint(u: number, v: number): [number, number] {
   const c = Math.cos(gateYaw),
     s = Math.sin(gateYaw);
-  return [22.35 + u * c + v * s, 24.7 - u * s + v * c];
+  return [entranceX + u * c + v * s, 24.7 - u * s + v * c];
 }
 function gatePosition(u: number, v: number) {
   const [x, z] = gatePoint(u, v);
@@ -131,8 +186,8 @@ export const entryWalk = [
   gatePoint(9.48, 0),
   gatePoint(3.67, 0),
   gatePoint(0, 0),
-  [22.35, 15.9],
-  [19.2, 15.9],
+  [entranceX, 16],
+  [entranceX, 11.8],
 ];
 export const places = [
   { title: "ทั้งโรงเรียน", x: 10, z: 43, y: 0, span: 437 },
@@ -161,8 +216,9 @@ export const places = [
   },
   {
     title: "สนามกีฬาในร่ม",
-    aliases: "สนามบาสและวอลเลย์ สนามบาสเกตบอล สนามฟุตซอล สนามวอลเลย์บอล",
-    hint: "จากซ้ายไปขวาเมื่อมองจากถนนข้างอาคาร 3 · บาสเกตบอล · ฟุตซอล · วอลเลย์บอล",
+    aliases:
+      "สนามบาสและวอลเลย์ สนามบาสเกตบอล สนามฟุตซอล สนามวอลเลย์บอล ทางเข้าสนาม เสาดำเหลือง",
+    hint: "เข้าตรงเสาดำเหลืองฝั่งบาส จากซ้ายไปขวา · บาสเกตบอล · ฟุตซอล · วอลเลย์บอล",
     x: -56,
     z: -9,
     y: 1,
@@ -320,11 +376,11 @@ export const places = [
   },
   {
     title: "ทางเดินไปอาคาร 1",
-    ...gatePosition(7.1, -1.8),
+    ...gatePosition(6.2, -3.5),
     y: 1,
     span: 33,
     aliases: "ทางเดินจากป้อม ทางม้าลาย ทางเดินมีหลังคา",
-    hint: "เข้าข้างป้อม ผ่านจุดสแกนหน้าและกระจก ข้ามทางม้าลาย แล้วเดินใต้หลังคาไปอาคาร 1",
+    hint: "เข้าข้างป้อม ผ่านจุดสแกนหน้าและกระจก ข้ามทางม้าลายใต้หลังคา เดินตรงผ่านช่องสีแดงเข้าอาคาร 1",
   },
   {
     title: "จุดสแกนหน้า",

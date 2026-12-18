@@ -4,6 +4,7 @@ import { campusModel, story } from "./campus-model";
 import {
   accessView,
   footprint,
+  entranceX,
   gatePoint,
   gateYaw,
   places,
@@ -23,7 +24,7 @@ const landmarkAngles: Record<number, [number, number]> = {
   5: [pi / 2, 1.13],
   6: [gateYaw, 1.15],
   26: [-0.35, 0.89],
-  28: [gateYaw, 1.5],
+  28: [0.35, 0.92],
   7: [1.16, 0.45],
   10: [1.32, 0.65],
   18: [0, 0.65],
@@ -41,6 +42,8 @@ function gateEye(u: number, h: number, v: number): Station["eye"] {
   return [x, h, z];
 }
 const stations: Partial<Record<number, Station>> = {
+  5: { eye: [-36.6, 1.73, 8.2], aim: [-49, 1.9, 7.6], fov: 78 },
+  28: { eye: [entranceX, 1.74, 24.8], aim: [entranceX, 1.95, 12], fov: 64 },
   13: { eye: gateEye(16, 1.78, 0.47), aim: gateEye(9.3, 1.81, 1.64), fov: 52 },
   14: { eye: [61, 1.71, 44.9], aim: [75, 1.82, 40.7], fov: 54 },
   19: { eye: [3.15, 1.75, 9.13], aim: [3, 2.52, -8], fov: 63 },
@@ -186,7 +189,6 @@ export function createCampus(
     model,
     buildings,
     hallRoof,
-    walkCover,
     pedestrianRoute,
     overlay: roads,
   } = campusModel();
@@ -388,15 +390,20 @@ export function createCampus(
     }
     step();
   }
-  function go(action: Action = "reset", snap = false) {
+  function go(action: Action = "reset", snap = false, overview = false) {
     if (!width || !height) return;
     moved = action !== "reset" && action !== "street";
-    const { place, floor, room } = view;
+    const { place, floor } = view;
+    const room = view.room?.areaOnly ? undefined : view.room;
     const sph = new T.Spherical().setFromVector3(
       camera.position.clone().sub(controls.target),
     );
     if (action === "street" || action === "reset" || action === "top") {
       station = action === "reset" && !floor ? stations[place] : undefined;
+      if (place === 5) {
+        hallRoof.visible = !!station;
+        renderer.shadowMap.needsUpdate = true;
+      }
       onPerspective?.(
         station
           ? "ground"
@@ -455,7 +462,7 @@ export function createCampus(
     const p = places[place],
       ratio = width / height,
       tall = ratio < 1.18 && !place,
-      top = action === "top";
+      top = action === "top" && !overview;
     if (place === accessView) {
       const narrow = ratio < 1.08;
       // A longer lens keeps the side lane visible between the two roofs.
@@ -557,8 +564,6 @@ export function createCampus(
     const currentPlace = view.place;
     view = next;
     roads.visible = next.place === accessView;
-
-    walkCover.visible = next.place !== 28;
     hallRoof.visible = next.place !== 5;
     if (next.place !== currentPlace) renderer.shadowMap.needsUpdate = true;
     buildings.forEach((list, b) =>
@@ -580,7 +585,7 @@ export function createCampus(
       overlay = cutaway(view);
       scene.add(overlay);
     }
-    go("reset", snap);
+    go([5, 28].includes(next.place) ? "top" : "reset", snap, true);
   }
   // A pinch can finish with one finger still over a building. Only the
   // original single pointer may select a room, even after a round-trip drag.

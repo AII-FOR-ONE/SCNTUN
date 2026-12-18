@@ -76,6 +76,10 @@ async function updateWeather(force) {
     } catch {
       // Keep the last observation and its timestamp when offline.
     } finally {
+      if (sky?.pm && Date.now() - skyAt > 15 * 60000) {
+        sky = { ...sky, pm: null };
+        if (showsWeather()) paint();
+      }
       weatherRequest = undefined;
     }
   })();

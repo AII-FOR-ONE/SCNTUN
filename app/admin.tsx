@@ -34,6 +34,7 @@ import docs from "./docs.json";
 import { interests } from "./topics";
 import { themes } from "./seasons";
 import { BulkPins } from "./bulk-pins";
+import {examBatch,examLabel,keepLabel,isExam,grades} from "./exam-sheets";
 import BulkSheets from "./bulk-sheets";
 import { practiceSet } from "./sheet-quiz";
 import { readSheets, sheetDetails } from "./sheet-import";
@@ -47,6 +48,7 @@ const labels: Data = {
   crown: "พระเกี้ยวบนภาพปก",
   terms: "ข้อกำหนดการใช้งาน",
   guide: "คู่มือการใช้งาน",
+  collection: "รอบสอบ · เลือกเก็บไว้สำหรับชีทติวและเอกสารอื่น",
   sheetId: "ชีทที่ใช้กับข้อนี้",
   more: "PDF เพิ่มเติม เรียงตามลำดับการอ่าน",
   order: "ลำดับคน · เลข 1 อยู่บนสุด",
@@ -257,12 +259,116 @@ const exams = [
   "TPAT",
   "A-Level",
 ];
+function ExamReset({ rows }: { rows: Row[] }) {
+  const { sheets, blocked, review } = examBatch(rows);
+  const [approved, setApproved] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, report] = useState("");
+  const lock = useRef(false);
+  async function clear() {
+    if (lock.current || !sheets.length || approved !== review) return;
+    lock.current = true;
+    setBusy(true);
+    report("");
+    try {
+      const result = await api({
+        op: "clearExam",
+        k: "sheet",
+        d: { review, confirm: examLabel },
+      });
+      if (result) {
+        report("ลบสรุปก่อนสอบแล้ว " + result.removed + " รายการ");
+        window.dispatchEvent(new Event("scntun:saved"));
+      }
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      setApproved("");
+    }
+  }
+  return (
+    <section className="panel mb-4">
+      <h2>เปลี่ยนรอบสอบ ม.1–6</h2>
+      <p>
+        ลบจากคลังเฉพาะสรุปก่อนสอบและแบบฝึกหัดในชีท เก็บไฟล์ต้นฉบับ ชีทติว
+        และชีทที่เลือกเก็บข้ามรอบไว้
+      </p>
+      {blocked > 0 && (
+        <p>ข้าม {blocked} ชีทที่ผูกกับข้อสอบแยก หากต้องการลบให้ย้ายข้อสอบก่อน</p>
+      )}
+      <details
+        onToggle={(e) => {
+          if (!e.currentTarget.open) setApproved("");
+        }}
+      >
+        <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+          ตรวจรายการก่อนลบ ({sheets.length} ชีท)
+        </summary>
+        <div style={{ maxHeight: 240, overflow: "auto", margin: "12px 0" }}>
+          {grades.map((g) => {
+            const group = sheets.filter((s) => s.data.grade === g);
+            return (
+              <p key={g}>
+                <b>
+                  {g} · {group.length} ชีท
+                </b>{" "}
+                {group.map((s) => s.data.title).join(" · ")}
+              </p>
+            );
+          })}
+        </div>
+        {!!sheets.length && (
+          <>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() => backup({ sheet: sheets }, false)}
+            >
+              สำรองรายการและลิงก์ PDF
+            </button>
+            <label
+              style={{
+                display: "flex",
+                gap: 8,
+                alignItems: "center",
+                margin: "16px 0",
+              }}
+            >
+              <input
+                style={{ width: "auto" }}
+                type="checkbox"
+                disabled={busy}
+                checked={approved === review}
+                onChange={(e) => setApproved(e.target.checked ? review : "")}
+              />
+              ยืนยันลบ {sheets.length} ชีทตามรายการนี้ ออกจากคลังแล้วกู้คืนอัตโนมัติไม่ได้
+            </label>
+            <button
+              className="btn"
+              style={{
+                background: "#a02831",
+                color: "white",
+                opacity: busy || approved !== review ? 0.5 : 1,
+              }}
+              disabled={busy || approved !== review}
+              onClick={clear}
+            >
+              <Trash2 size={17} />
+              {busy ? "กำลังลบ…" : "ลบสรุปก่อนสอบ ม.1–6"}
+            </button>
+          </>
+        )}
+      </details>
+      <p role="status">{message}</p>
+    </section>
+  );
+}
 function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year: number; selectEditor: (key: string) => void }) {
   const first = rows.find((r) => r.kind === k);
   const defaults =
     k === "site"
       ? { ...copyLabels, ...docs, ...first?.data }
-      : { year: String(year) };
+      : k==="sheet" ? {collection:keepLabel} : { year: String(year) };
   const form = useRef<HTMLFormElement>(null);
   const [linksOpen, toggleLinks] = useState(false);
   const [part, section] = useState(0),
@@ -277,6 +383,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
   const list = rows.filter((r) => r.kind === k),
     keys = fields[k].split(" ");
   const options: Data = {
+    collection: [keepLabel,examLabel],
     theme: Object.keys(themes),
     ...(k === "person" ? { tag: ["สภา", "บริหาร"] } : {}),
   };
@@ -284,7 +391,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
     if (busy) return;
     I(id);
     toggleLinks(false);
-    D(data);
+    D(k==="sheet" ? {...data,collection:isExam(id,data)?examLabel:keepLabel} : data);
     mark(false);
     notify({ key: "", message: "", error: false });
     section(0);
@@ -1379,7 +1486,7 @@ export default function Admin({
             </>
           )}
           {k === "pin" && <BulkPins rows={rows} />}
-          {k === "sheet" && <BulkSheets rows={rows} />}
+          {k === "sheet" && <><ExamReset rows={rows}/><BulkSheets rows={rows} /></>}
           {fields[k] ? (
             <Editor key={k} k={k} rows={rows} year={years[0]} selectEditor={select} />
           ) : k === "analytics" ? (

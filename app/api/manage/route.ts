@@ -1,3 +1,4 @@
+import {examBatch,examLabel,keepLabel,grades} from "../../exam-sheets";
 import { practiceSet } from "../../sheet-quiz";
 import { themes } from "../../seasons";
 import { db, identity, digest } from "../../server";
@@ -9,7 +10,7 @@ import {
   clean,
   boards,
   roles,
-  Data,
+  Data, Row,
 } from "../../model";
 import { revalidatePath } from "next/cache";
 import { randomInt } from "node:crypto";
@@ -82,6 +83,7 @@ function valid(k: string, d: Data) {
         .filter(Boolean),
     ];
     if (k === "sheet") {
+      if (d.collection!=null && ![examLabel,keepLabel].includes(d.collection)) return false;
       const quiz = practiceSet(d.practice);
       if (!quiz || quiz.some((q) => q.file > urls.length)) return false;
     }
@@ -399,6 +401,71 @@ export async function POST(req: Request) {
     }
     const actor = await identity();
     if (!actor || !can(actor.role, k)) return bad(undefined, 403);
+    if (op === "clearExam") {
+      if (
+        k !== "sheet" ||
+        id ||
+        d?.confirm !== examLabel ||
+        typeof d.review !== "string"
+      )
+        return bad();
+      const all: (Row & { updated: string })[] = [];
+      for (let offset = 0; ; offset += 300) {
+        const { data } = await client
+          .from("content")
+          .select("id,kind,updated,data")
+          .in("kind", ["quiz", "sheet"])
+          .order("id")
+          .range(offset, offset + 299)
+          .throwOnError();
+        all.push(...data);
+        if (data.length < 300) break;
+      }
+      const { sheets, review } = examBatch(all);
+      if (!sheets.length || review !== d.review)
+        return bad("รายการชีทเปลี่ยนไป กรุณาโหลดหน้าใหม่แล้วตรวจอีกครั้ง", 409);
+      // Bind each deletion to the reviewed record version. Keep filters
+      // below the gateway URL limit and never accept arbitrary IDs.
+      if (
+        sheets.some(
+          (r) =>
+            !/^[0-9a-f-]{36}$/i.test(r.id) ||
+            !/^\d{4}-[\dT:.+Z-]+$/.test(r.updated),
+        )
+      )
+        return bad();
+      let removed = 0;
+      for (let i = 0; i < sheets.length; i += 48) {
+        const batch = sheets.slice(i, i + 48);
+        const { data } = await client
+          .from("content")
+          .delete()
+          .eq("kind", "sheet")
+          .in("data->>grade", grades)
+          .or(
+            batch
+              .map((r) => "and(id.eq." + r.id + ",updated.eq." + r.updated + ")")
+              .join(","),
+          )
+          .select("id")
+          .throwOnError();
+        removed += data.length;
+        await client
+          .from("activity_logs")
+          .insert({
+            actor: actor.id,
+            action: "clearExam sheet",
+            target: data.map((r) => r.id).join(","),
+          })
+          .throwOnError();
+        if (data.length !== batch.length)
+          return bad(
+            "ลบแล้ว " + removed + " รายการ ข้ามชีทที่เพิ่งแก้ไข กรุณาโหลดหน้าใหม่",
+            409,
+          );
+      }
+      return done({ ok: true, removed });
+    }
     if (k === "profiles") {
       if (op === "staff") {
         const address = String(d.email || "")

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, ArrowUpRight, X } from "lucide-react";
-import { rooms, matchesRoom } from "./campus";
+import { directory, matchesRoom } from "./campus";
 import Link from "next/link";
 import { today, type Row } from "./model";
 import { portfolioQuery, publishedPortfolio } from "./portfolio-search";
@@ -95,7 +95,7 @@ export default function Finder({
           ["พอร์ต " + data.title, data.university, data.faculty].filter(Boolean).join(" · "),
           "พอร์ต",
         ]),
-      ...rooms
+      ...directory
         .filter((r) => matchesRoom(r, term))
         .slice(0, 10)
         .map((r) => [

@@ -4,6 +4,7 @@ import {
   aiHouse,
   links,
   sportsZones,
+  entranceX,
   entryWalk,
   gatePoint,
   gateSites,
@@ -824,7 +825,19 @@ function architecture(k: Kit, b: number, f: number) {
     }
     piece(0, 0.12, 0, w, 0.26, d, plaster);
     piece(0, 0.26, 0, w + 0.1, 0.38, d + 0.2, trim);
-    piece(0, 1.98, 0, w - 0.6, 3.38, d - 4.4, f === 1 ? 0x594a41 : 0xb6a898);
+    const through = side && x === entranceX && f === 1;
+    if (through) {
+      // Leave a walkable strip through the centre of the ground floor.
+      for (const s of [-1, 1])
+        piece(0, 1.98, 3.25 * s, w - 0.6, 3.38, 3.1, 0x594a41);
+      piece(0, 0.47, 0, w, 0.06, 3.4, 0xd9cabc);
+      for (let u = -15; u <= 15; u += 3) {
+        piece(u, 3.45, 0, 0.13, 0.09, 1.7, 0xfff4c7);
+        for (const s of [-1, 1])
+          piece(u, 1.6, 1.68 * s, 0.4, 2.4, 0.05, 0xcc8066);
+      }
+    } else
+      piece(0, 1.98, 0, w - 0.6, 3.38, d - 4.4, f === 1 ? 0x594a41 : 0xb6a898);
     const step = w / bays;
     for (const s of [-1, 1]) {
       const t = (d / 2) * s,
@@ -924,6 +937,14 @@ function architecture(k: Kit, b: number, f: number) {
       }
     }
     for (const s of [-1, 1]) {
+      if (through) {
+        for (const j of [-1, 1]) {
+          piece((w / 2) * s, 2, j * 4.3, 0.35, 3.69, 5.2, plaster);
+          piece((w / 2 + 0.2) * s, 2, j * 2.73, 0.22, 3.69, 2.06, trim);
+        }
+        piece((w / 2 + 0.15) * s, 3.45, 0, 0.42, 0.64, 3.42, trim);
+        continue;
+      }
       piece((w / 2) * s, 2, 0, 0.35, 3.69, d - 0.2, plaster);
       piece((w / 2 + 0.21) * s, 2, 0, 0.13, 3.65, d * 0.54, 0xa84139);
       piece((w / 2 + 0.29) * s, 2, 0, 0.1, 3.65, d * 0.31, plaster);
@@ -1407,8 +1428,9 @@ function indoorSports(k: Kit, hallRoof: T.Group) {
   for (const z of [-35, 17]) net(-70, z, 28, 0);
   const courts = k.finish();
   // Lift the front panels with the roof so the names stay readable.
-  net(-42, -35, 0, 20);
-  net(-42, -5, 0, 22);
+  // Open both bays at the black-and-yellow bollards.
+  net(-42, -35, 0, 37);
+  net(-42, 13.6, 0, 3.4);
   const front = k.finish();
   front.userData.place = 5;
   hallRoof.add(front);
@@ -1654,37 +1676,46 @@ function pedestrianEntrance(k: Kit) {
   for (const u of [2.3, 5.4, 8.3, 11.3, 14.8])
     form("lamp", u, 3.35, 0.04, 1.25, 0.05, 0.1, 0xfff8c8);
   const awning = atEntrance(k, 28);
-  box(20.8, 0.1, 15.6, 6.5, 0.2, 2.28, 0xdacfb9);
+  for (let i = 0; i < 3; i++)
+    box(
+      entranceX,
+      0.08 * (i + 1),
+      17.05 - i * 0.32,
+      3.35,
+      0.16 * (i + 1),
+      0.34,
+      0xdacfb9,
+    );
   // Keep the road free of columns below the high span.
-  for (const x of [21, 23.7])
-    for (const z of [16.33, 24.1]) {
+  for (const x of [entranceX - 1.35, entranceX + 1.35])
+    for (const z of [16.75, 24.1]) {
       box(x, 2.44, z, 0.14, 4.88, 0.14, white);
       for (const s of [-1, 1])
         rod([x, 4.12, z], [x, 4.85, z + s * 0.85], 0.08, white);
     }
   const posts = k.finish();
   posts.add(rail);
-  box(19.23, 3.78, 15.62, 3.63, 0.16, 2.4, 0x8496a1);
+
   for (const s of [-1, 1]) {
     box(
-      22.35 + s * 0.78,
+      entranceX + s * 0.78,
       5.08,
-      20.12,
+      20.93,
       1.65,
       0.13,
-      11.3,
+      9.9,
       0x79929e,
       0,
       0,
       -s * 0.15,
     );
-    box(22.35 + s * 1.35, 4.82, 20.12, 0.12, 0.17, 11.3, white);
+    box(entranceX + s * 1.35, 4.82, 20.93, 0.12, 0.17, 9.9, white);
   }
   for (let i = 0; i < 10; i++) {
-    const z = 14.94 + i * 1.15;
-    box(22.35, 4.76, z, 2.84, 0.077, 0.089, white);
+    const z = 16.11 + i * 1.06;
+    box(entranceX, 4.76, z, 2.84, 0.077, 0.089, white);
     for (const s of [-1, 1])
-      rod([22.35, 5.14, z], [22.35 + s * 1.41, 4.77, z], 0.05, white);
+      rod([entranceX, 5.14, z], [entranceX + s * 1.41, 4.77, z], 0.05, white);
   }
   const walkCover = k.finish();
   walkCover.add(awning);
@@ -2523,8 +2554,8 @@ function landscape(k: Kit) {
       for (let i = 0; i <= 2; i++)
         fill(start + i * 2.7, 11, 0.17, 5, "#ffffeb");
     for (let j = 0; j < 8; j++) {
-      fill(20.74, 16.8 + j * 0.8, 3.22, 0.82, "#a6504b");
-      fill(20.74, 16.8 + j * 0.8, 3.22, 0.42, "#fff7ef");
+      fill(entranceX - 1.61, 17.2 + j * 0.8, 3.22, 0.82, "#a6504b");
+      fill(entranceX - 1.61, 17.2 + j * 0.8, 3.22, 0.42, "#fff7ef");
     }
     for (let j = 0; j < 8; j++) {
       c.save();

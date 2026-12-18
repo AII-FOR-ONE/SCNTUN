@@ -44,6 +44,7 @@ import {
   accessView,
   floorInfo,
   levels,
+  directory,
   matchesRoom,
   numbers,
   places,
@@ -145,7 +146,7 @@ function PlanLevel({
               }}
               onClick={() => choose(r)}
             >
-              {r.name.startsWith("ลิฟต์") && (
+              {(r.retired || r.name.startsWith("ลิฟต์")) && (
                 <span
                   style={{
                     position: "absolute",
@@ -154,15 +155,15 @@ function PlanLevel({
                     placeItems: "center",
                     background: room === r ? "#087768" : "#e2f4f2",
                     color: room === r ? "white" : "#143444",
-                    writingMode: "vertical-rl",
-                    transform: "rotate(180deg)",
+                    writingMode: r.retired ? "horizontal-tb" : "vertical-rl",
+                    transform: r.retired ? "none" : "rotate(180deg)",
                     fontSize: 11,
                     lineHeight: 1,
                     fontWeight: 700,
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {r.name}
+                  {r.retired ? r.code : r.name}
                 </span>
               )}
             </button>
@@ -197,7 +198,7 @@ export function ReferenceSchoolMap() {
     (r) => r.building === place && r.floor === floor,
   );
   const query = numbers(q.trim()),
-    choices = rooms
+    choices = directory
       .filter((r) => matchesRoom(r, query))
       .sort((a, b) => Number(b.code === query) - Number(a.code === query));
   const term = query.toLowerCase().replace(/\s+/g, "");
@@ -282,7 +283,7 @@ export function ReferenceSchoolMap() {
       }
       const key = location.hash.replace(/^#room-/, "");
       const r =
-        rooms.find((a) => a.id === key) ||
+        directory.find((a) => a.id === key) ||
         rooms.find((a) => a.code && a.code === key && key !== "2502");
       if (r) {
         setView({ place: r.building, floor: r.floor, room: r });
@@ -520,10 +521,10 @@ export function ReferenceSchoolMap() {
                 <picture>
                   <source
                     media="(max-width:740px) and (orientation:portrait)"
-                    srcSet={poster + "tall.jpg?v=campus6"}
+                    srcSet={poster + "tall.jpg?v=campus7"}
                   />
                   <img
-                    src={poster + "wide.jpg?v=campus6"}
+                    src={poster + "wide.jpg?v=campus7"}
                     alt={
                       place === accessView
                         ? "แนวถนนผ่านประตูโรงเรียนและลานวนรถ"
@@ -700,7 +701,7 @@ export function ReferenceSchoolMap() {
               <ChevronRight size={15} />
             </button>
           )}
-          {room && !noGL && (
+          {room && floor > 0 && !noGL && (
             <button onClick={togglePlan}>
               {paper ? "ดูใน 3D" : "ดูผังชั้น"}
               <ChevronRight size={15} />
@@ -738,6 +739,9 @@ export function ReferenceSchoolMap() {
       )}
       {!full && (
         <div className="cm-source">
+          <a href="https://anyflip.com/nsybc/kbgk/basic" target="_blank" rel="noreferrer">
+            หลักสูตรตามคู่มือนักเรียน 2569 · EP 1–3 · Gifted 4–5 · ปกติ 6 ขึ้นไป
+          </a>
           <span>
             ผังภาคเรียนที่ 2/2565 · หมายเลขและการใช้ห้องอาจเปลี่ยนไป
             โมเดลแสดงตำแหน่งโดยประมาณ

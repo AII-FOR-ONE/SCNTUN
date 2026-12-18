@@ -217,7 +217,7 @@ export function Weather({
         </span>
         <span>
           <Wind size={16} /> PM2.5 {pm?.source} {pm?.time?.slice(11)}
-          <b>{pm ? pm.value + " µg/m³" : "ยังไม่มีข้อมูล"}</b>
+          <b>{pm ? (pm.value ?? pm.avg) + " µg/m³" + (pm.value == null ? " · 24 ชม." : " · ประมาณ") : "ยังไม่มีข้อมูล"}</b>
         </span>
         <ArrowUpRight />
       </Link>

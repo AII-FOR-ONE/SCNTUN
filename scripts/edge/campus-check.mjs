@@ -35,6 +35,17 @@ assert.ok(scanner.x < booth.x && booth.x < gazebo.x);
 assert.deepEqual(campus.entryWalk[1], [door.x, door.z]);
 assert.ok(campus.entryWalk[0][0] > door.x && door.x > scanner.x);
 assert.equal(campus.entryWalk[3][0], campus.entryWalk[4][0]);
+assert.equal(campus.entryWalk.at(-1)[0], campus.entranceX);
+assert.ok(campus.entryWalk.at(-1)[1] < 16);
+for(let grade=1;grade<=6;grade++) {
+  for(let number=1;number<=(grade<=3?14:15);number++) {
+    const name=grade+"/"+number;
+    const hits=campus.directory.filter(r=>campus.matchesRoom(r,name));
+    assert.equal(hits.length,1,name);
+    assert.equal(hits[0].building,number<=3?2:1,name);
+    assert.equal(hits[0].program,number<=3?"EP":number<=5?"Gifted":"ห้องปกติ");
+  }
+}
 const passage = links.find((link) => link.building === 3);
 assert.ok(places[27].x > passage.x1 && places[27].x < passage.x2);
 assert.ok(places[26].x < places[7].x);
@@ -147,6 +158,9 @@ try {
   }
   await page.goto(base + "/policies");
   await page.locator(".find-trigger").click();
+  await page.getByLabel("คำค้น", { exact: true }).fill("2/3");
+  const ep = page.locator('a[href="/policies/school-map#room-class-2-3"]');
+  assert.match(await ep.innerText(), /EP.*อาคาร 2 ชั้น 2/);
   await page.getByLabel("คำค้น", { exact: true }).fill("ม.4/7");
   await page.locator('a[href="/policies/school-map#room-13-1315"]').click();
   const input = page.locator(".cm-search input");
@@ -155,6 +169,11 @@ try {
     .locator(gl ? ".cm-stage[data-mode=ready]" : ".cm-stage[data-mode=paper]")
     .waitFor();
   assert.match(await info.innerText(), /1315/);
+  await input.fill("ม.๒/๓");
+  await input.press("Enter");
+  assert.match(await info.innerText(), /ม.2\/3 · EP/);
+  assert.match(await info.innerText(), /อาคาร 2 ชั้น 2/);
+  assert.equal(new URL(page.url()).hash, "#room-class-2-3");
   await input.fill("2502");
   assert.equal(await page.getByRole("option").count(), 2);
   await page.getByRole("option").last().click();

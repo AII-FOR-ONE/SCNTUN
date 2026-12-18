@@ -93,3 +93,15 @@ assert.equal(practiceSet(JSON.stringify([{...quiz[0],correct:8}])),null);
 assert.equal(practiceSet("malformed"),null);
 assert.deepEqual(makePractice([]),[]);
 console.log("Thai practice questions and source references OK");
+
+import {localDust, nearbyMonitor} from "../app/weather.ts";
+const gauge = {lat:"13.76",long:"100.69",nameTH:"Test",AQILast:{date:time.slice(0,10),time:time.slice(11),PM25:{value:"28.3"}}};
+const stations = {stations:[{...gauge,lat:14},{...gauge,long:100.68027,AQILast:{...gauge.AQILast,PM25:{value:"-"}}},gauge]};
+assert.equal(nearbyMonitor(stations).avg,28.3);
+assert.equal(nearbyMonitor({stations:[{...gauge,lat:14}]}),null);
+assert.equal(nearbyMonitor({stations:[{...gauge,AQILast:{...gauge.AQILast,date:"2020-12-01"}}]}),null);
+assert.equal(localDust(sample,null,stations).value,47);
+assert.equal(localDust(sample,null,stations).avg,28.3);
+assert.equal(localDust(null,null,stations).value,null);
+assert.equal(localDust({ ...sample, pm25: 240 }, {time,pm2_5:34},null).source,"CAMS");
+assert.equal(localDust({graphHistory24hrs:[null,[31,123]]},null,null),null);

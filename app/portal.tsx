@@ -131,13 +131,24 @@ type Props = {
   pm: Data | null;
 };
 function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
+  const history: { time: string; value: number }[] = pm?.history || [];
+  const peak = Math.max(1, ...history.map((p) => p.value));
   const v = pm?.avg;
   const n = v <= 15 ? 0 : v <= 25 ? 1 : v <= 37.5 ? 2 : v <= 75 ? 3 : 4;
   const level = ["ดีมาก", "ดี", "ปานกลาง", "เริ่มมีผลต่อสุขภาพ", "มีผลต่อสุขภาพ"][n];
   return (
     <section className={"air panel " + (full ? "large" : "")}>
-      <div className="flex items-center gap-2">
-        <Wind /> <b>PM2.5</b>
+      <div className="flex items-center gap-2" style={{ flexWrap: "wrap" }}>
+        <b
+          style={{
+            display: "inline-flex",
+            gap: 8,
+            alignItems: "center",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Wind /> PM2.5
+        </b>
         {v != null && (
           <span
             style={{
@@ -149,25 +160,83 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
                 "#ffaeae",
               ][n],
               color: "#263249",
+              position: "relative",
+              zIndex: 1,
             }}
           >
-            {level} · เฉลี่ย 24 ชม.
+            {level} · 24 ชม. {v} µg/m³
           </span>
         )}
       </div>
       {pm ? (
         <>
-          <strong>{pm.value}</strong> µg/m³ · รายชั่วโมง{" "}
+          <strong>{pm.value ?? v}</strong> µg/m³
+          <p>
+            {pm.value == null
+              ? "ค่าเฉลี่ย 24 ชม. จากสถานี"
+              : pm.source === "CAMS"
+                ? "แบบจำลองภูมิภาครายชั่วโมง · CAMS"
+                : "ค่าประมาณรายชั่วโมงบริเวณโรงเรียน · GISTDA"}
+          </p>
           <small>
             อัปเดต {pm.time.slice(11)} น. {full && dateText(pm.time)}
           </small>
+          {full && history.length > 1 && (
+            <div
+              style={{ display: "flex", gap: 6, marginBlock: 18 }}
+              aria-label="ค่าประมาณรายชั่วโมงจาก GISTDA หน่วยไมโครกรัมต่อลูกบาศก์เมตร"
+            >
+              {history.map((p, i) => (
+                <div
+                  key={p.time}
+                  style={{ flex: 1, textAlign: "center", fontSize: 13 }}
+                >
+                  <b>{p.value}</b>
+                  <div
+                    style={{
+                      height: 48,
+                      display: "flex",
+                      alignItems: "end",
+                      background: "var(--line)",
+                      borderRadius: 5,
+                      marginBlock: 5,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "100%",
+                        height: Math.max(2, (48 * p.value) / peak),
+                        borderRadius: 5,
+                        background:
+                          i === history.length - 1 ? "#08796c" : "#66b6b2",
+                      }}
+                    />
+                  </div>
+                  <small>{p.time.slice(11)}</small>
+                </div>
+              ))}
+            </div>
+          )}
+          {full && pm.monitor && (
+            <p>
+              <a href="https://air4thai.pcd.go.th/">Air4Thai</a> ·{" "}
+              {pm.monitor.name} ห่างประมาณ {pm.monitor.km} กม. ·{" "}
+              {pm.monitor.time.slice(11)} น. เฉลี่ย 24 ชม. {pm.monitor.avg} µg/m³
+            </p>
+          )}
+          {full && pm.value > 37.5 && (v == null || v <= 37.5) && (
+            <p>ค่ารายชั่วโมงสูง ควรลดเวลาทำกิจกรรมกลางแจ้งหากมีอาการระคายเคือง</p>
+          )}
           {full && v != null && (
             <p>
-              เฉลี่ย 24 ชม. {v} µg/m³ ·
+              {pm.monitor
+                ? "ตามค่าเฉลี่ยของสถานี"
+                : "ตามค่าประมาณเฉลี่ย 24 ชม. ของ GISTDA"}{" "}
+              ·
               {
                 [
-                  "ทำกิจกรรมหน้าเสาธงและออกกำลังกายได้ตามปกติ",
-                  "ทำกิจกรรมได้ตามปกติ หากระคายเคืองให้พักในอาคาร",
+                  "ตรวจค่ารายชั่วโมงก่อนทำกิจกรรมกลางแจ้ง",
+                  "หากระคายเคืองให้พักในอาคาร",
                   "ผู้มีโรคทางเดินหายใจควรลดเวลาซ้อมกีฬากลางแจ้งและสวมหน้ากากกรองฝุ่น",
                   "ลดกิจกรรมหน้าเสาธงและพละกลางแจ้ง สวม N95 เมื่อต้องอยู่นอกอาคาร",
                   "งดกิจกรรมกลางแจ้ง อยู่ในห้องอากาศสะอาดและสวม N95 เมื่อจำเป็นต้องออกนอกอาคาร",
@@ -182,7 +251,7 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
       <CloudSun className="cloud" />
       {full && (
         <p>
-          {pm && (
+          {pm && pm.value != null && (
             <>
               ค่าประมาณบริเวณโรงเรียนจาก{" "}
               {pm.source === "GISTDA" ? (
@@ -190,7 +259,8 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
               ) : (
                 <a href="https://open-meteo.com/">Open-Meteo / CAMS (สำรอง)</a>
               )}{" "}
-              · ไม่มีเครื่องวัดในโรงเรียนเชื่อมกับเว็บ{" "}
+              · ยังไม่มีเครื่องวัดในโรงเรียนเชื่อมกับเว็บ{" "}
+              {!pm.monitor && "ยังไม่มีค่าสถานีในรัศมี 10 กม. ที่ยืนยันเวลาได้ · "}
               {v != null && "สีแสดงระดับฝุ่นเฉลี่ย 24 ชม. ตามเกณฑ์ไทย"}
             </>
           )}
@@ -332,7 +402,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                     extra.weather?.temp != null
                       ? extra.weather.temp + "°C"
                       : "",
-                    pm?.value != null ? "PM2.5 " + pm.value + " µg/m³" : "",
+                    pm?.value != null ? "PM2.5 ประมาณ " + pm.value + " µg/m³" : "",
                   ]
                     .filter(Boolean)
                     .join(" · ")}

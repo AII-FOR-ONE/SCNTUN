@@ -1,5 +1,6 @@
 "use client";
 import {createElement as h,useState,useEffect,useRef} from "react";
+import {examLabel,keepLabel} from "./exam-sheets";
 import {readSheets} from "./sheet-import";
 const MAX_PDF=100*1024*1024, MAX_TOTAL=1024*1024*1024, MAX_FILES=300;
 const gradeList=["ม.1","ม.2","ม.3","ม.4","ม.5","ม.6","ทุกชั้น"];
@@ -75,6 +76,7 @@ async function uploadPDF(file){
   return url;
 }
 function BulkSheets({rows}){
+  const [collection,setCollection]=useState(keepLabel);
   const [entries,E]=useState([]),[fallback,G]=useState(""),[busy,B]=useState(""),[message,N]=useState(""),[review,R]=useState(false),[permission,P]=useState(false);
   const lock=useRef(false),stop=useRef(false),folder=useRef(null),seq=useRef(0);
   useEffect(()=>{if(folder.current){folder.current.setAttribute("webkitdirectory","");folder.current.setAttribute("directory","");}},[]);
@@ -115,7 +117,7 @@ function BulkSheets({rows}){
         try{patch(r.id,{status:"uploading",note:"กำลังอัปโหลด"});if(!url){url=await uploadPDF(await checkedPDF(r));patch(r.id,{url});}
           patch(r.id,{status:"saving",note:"กำลังบันทึกรายการ"});
           // An ambiguous save must be checked in the library before any retry.
-          try{await postJSON("/api/manage",{op:"save",k:"sheet",id:"",d:{title:r.title.trim(),subject:r.subject.trim(),grade:r.grade,url,more:"",certified:false,practice:JSON.stringify(r.questions)}});}
+          try{await postJSON("/api/manage",{op:"save",k:"sheet",id:"",d:{title:r.title.trim(),subject:r.subject.trim(),grade:r.grade,collection,url,more:"",certified:false,practice:JSON.stringify(r.questions)}});}
           catch(e){patch(r.id,{status:"uncertain",note:"ยังยืนยันการบันทึกไม่ได้ · ตรวจคลังชีทก่อนนำเข้าซ้ำ"});N("หยุด: "+r.title+" · ตรวจคลังชีทก่อนทำต่อ");break;}
           patch(r.id,{status:"saved",note:"เผยแพร่แล้ว"});saved++;
         }catch(e){patch(r.id,{status:"ready",note:e.message||"อัปโหลดไม่สำเร็จ"});N("หยุดที่ "+r.title+" · แก้ปัญหาแล้วกดเผยแพร่ใหม่");break;}
@@ -131,6 +133,7 @@ function BulkSheets({rows}){
   return h("section",{className:"panel",style:{display:"grid",gap:12,marginBottom:16}},
     h("div",null,h("small",{style:{color:"var(--accent)",fontWeight:700}},"SCNTUN · BULK SHEET IMPORT"),h("h2",null,"นำเข้าชีททั้งโฟลเดอร์"),h("p",null,"1 PDF = 1 ชีท · จัดชั้นและหมวดวิชาจากชื่อโฟลเดอร์และไฟล์ · สร้างควิซแยกกัน")),
     h("p",null,"iPad: แอปไฟล์ → กดโฟลเดอร์ SCNTUNSheet ค้าง → บีบอัด → เลือก ZIP ด้านล่าง หรือเลือก PDF หลายไฟล์ทีละระดับชั้น"),
+    h("label",null,"รอบสอบสำหรับชุดนี้",h("select",{value:collection,disabled:!!busy,onChange:e=>{setCollection(e.target.value);R(false)}},...[keepLabel,examLabel].map(v=>h("option",{key:v,value:v},v)))),
     select("ชั้นสำรองเมื่อไฟล์ไม่มีชื่อชั้น",fallback,G,!!busy,true),
     h("div",{style:{display:"grid",gap:8,gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))"}},
       h("label",{className:"file-picker"},h("strong",null,"เลือกโฟลเดอร์ ม.1–ม.6"),h("input",{ref:folder,type:"file",multiple:true,disabled:!!busy,"aria-label":"นำเข้าทั้งโฟลเดอร์",onChange:e=>{void add(Array.from(e.target.files||[]));e.target.value="";}})),
