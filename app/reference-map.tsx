@@ -614,7 +614,7 @@ export function ReferenceSchoolMap() {
                   </button>
                 ))}
               </div>
-              {!floor && !street && ![5, 28].includes(place) && perspective !== "ground" && (
+              {!floor && !street && place !== 5 && perspective !== "ground" && (
                 <button
                   className="cm-tags"
                   aria-label="ป้ายสถานที่"

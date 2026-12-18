@@ -80,17 +80,57 @@ export const links = [
   },
 ];
 export const accessView = 12;
-// Order across the shared hall when viewed from the lane by building 3.
+// Width along the shared frontage (Z), depth towards the pitch (X).
 export const sportsZones = [
-  { title: "บาสเกตบอล", z: 7, length: 27, width: 19, color: "#325d90" },
-  { title: "ฟุตซอล", z: -10.5, length: 24, width: 15, color: "#197b73" },
-  { title: "วอลเลย์บอล", z: -26.5, length: 20, width: 14, color: "#c26648" },
-];
+  {
+    title: "บาสเกตบอล",
+    z: 5.9,
+    depth: 21,
+    width: 21.8,
+    axis: "z",
+    color: "#356491",
+  },
+  {
+    title: "ฟุตซอล",
+    z: -10.1,
+    depth: 21,
+    width: 10.2,
+    axis: "x",
+    color: "#197b73",
+  },
+  {
+    title: "วอลเลย์บอล",
+    z: -25,
+    depth: 21,
+    width: 19.6,
+    axis: "x",
+    color: "#c96948",
+  },
+] as const;
+
+// The origin is the pavement at the near end of the zebra crossing.
+// Local +X runs out through the gate. Local +Z points away from the road.
+export const gateYaw = -0.37;
+export function gatePoint(u: number, v: number): [number, number] {
+  const c = Math.cos(gateYaw),
+    s = Math.sin(gateYaw);
+  return [22.35 + u * c + v * s, 24.7 - u * s + v * c];
+}
+function gatePosition(u: number, v: number) {
+  const [x, z] = gatePoint(u, v);
+  return { x, z };
+}
+export const gateSites = {
+  booth: gatePosition(7.15, 3.56),
+  scanner: gatePosition(3.67, 1.05),
+  gazebo: gatePosition(15, 4.45),
+  door: gatePosition(9.48, 0),
+};
 export const entryWalk = [
-  [32.25, 32],
-  [32.25, 25],
-  [30.8, 24.55],
-  [22.35, 24.55],
+  gatePoint(14, 0),
+  gatePoint(9.48, 0),
+  gatePoint(3.67, 0),
+  gatePoint(0, 0),
   [22.35, 15.9],
   [19.2, 15.9],
 ];
@@ -130,8 +170,7 @@ export const places = [
   },
   {
     title: "ประตูโรงเรียน",
-    x: 34,
-    z: 27,
+    ...gateSites.door,
     y: 5,
     span: 53,
     aliases: "ทางเข้าโรงเรียน",
@@ -161,8 +200,7 @@ export const places = [
   },
   {
     title: "ป้อมยาม",
-    x: 29,
-    z: 28,
+    ...gateSites.booth,
     y: 4,
     span: 34,
     aliases: "จุดคัดกรอง รปภ",
@@ -220,8 +258,7 @@ export const places = [
   },
   {
     title: "ศาลาไม้",
-    x: 22.15,
-    z: 30.55,
+    ...gateSites.gazebo,
     y: 4,
     span: 24,
     aliases: "ศาลาพักคอย ศาลาริมทาง",
@@ -283,8 +320,7 @@ export const places = [
   },
   {
     title: "ทางเดินไปอาคาร 1",
-    x: 25.5,
-    z: 22.5,
+    ...gatePosition(7.1, -1.8),
     y: 1,
     span: 33,
     aliases: "ทางเดินจากป้อม ทางม้าลาย ทางเดินมีหลังคา",
@@ -292,12 +328,11 @@ export const places = [
   },
   {
     title: "จุดสแกนหน้า",
-    x: 30,
-    z: 25.6,
+    ...gateSites.scanner,
     y: 2,
     span: 25,
-    aliases: "กระจก เครื่องสแกนใบหน้า แสกนหน้า สแกนหน้า",
-    hint: "ถัดจากประตูข้างป้อมยาม ก่อนถึงทางม้าลาย",
+    aliases: "ห้องกระจก เครื่องสแกนใบหน้า แสกนหน้า สแกนหน้า",
+    hint: "หน้าห้องกระจกติดป้อมยาม ก่อนถึงทางม้าลาย",
   },
 ];
 export type View = { place: number; floor: number; room?: Room };

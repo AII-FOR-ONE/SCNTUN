@@ -4,6 +4,8 @@ import { campusModel, story } from "./campus-model";
 import {
   accessView,
   footprint,
+  gatePoint,
+  gateYaw,
   places,
   rooms,
   type View,
@@ -18,10 +20,10 @@ const landmarkAngles: Record<number, [number, number]> = {
   2: [0.12, 0.235],
   3: [0.31, 0.32],
   4: [0.55, 0.65],
-  5: [pi / 2, 1.04],
-  6: [0.08, 1.16],
+  5: [pi / 2, 1.13],
+  6: [gateYaw, 1.15],
   26: [-0.35, 0.89],
-  28: [0, 1.5],
+  28: [gateYaw, 1.5],
   7: [1.16, 0.45],
   10: [1.32, 0.65],
   18: [0, 0.65],
@@ -34,16 +36,28 @@ type Station = {
   aim: [number, number, number];
   fov: number;
 };
+function gateEye(u: number, h: number, v: number): Station["eye"] {
+  const [x, z] = gatePoint(u, v);
+  return [x, h, z];
+}
 const stations: Partial<Record<number, Station>> = {
-  13: { eye: [33, 1.72, 37], aim: [30.98, 1.75, 29], fov: 51 },
+  13: { eye: gateEye(16, 1.78, 0.47), aim: gateEye(9.3, 1.81, 1.64), fov: 52 },
   14: { eye: [61, 1.71, 44.9], aim: [75, 1.82, 40.7], fov: 54 },
   19: { eye: [3.15, 1.75, 9.13], aim: [3, 2.52, -8], fov: 63 },
-  21: { eye: [29, 1.75, 35], aim: [22, 1.6, 30.8], fov: 52 },
+  21: {
+    eye: gateEye(20.4, 1.75, 0.3),
+    aim: gateEye(14.8, 1.59, 4.48),
+    fov: 56,
+  },
   22: { eye: [-78.4, 1.83, 39.7], aim: [-69, 1.66, 41.45], fov: 57 },
   23: { eye: [1.54, 1.72, -21], aim: [19, 1.71, -21], fov: 56 },
   24: { eye: [30.7, 1.76, -4.86], aim: [26.6, 2.16, -11.5], fov: 54 },
   27: { eye: [3, 1.73, -14.2], aim: [3, 1.67, -26], fov: 48 },
-  29: { eye: [32.2, 1.83, 24.52], aim: [27.2, 1.59, 25.6], fov: 62 },
+  29: {
+    eye: gateEye(5.6, 1.8, -0.61),
+    aim: gateEye(2.48, 1.59, 0.96),
+    fov: 63,
+  },
   25: { eye: [39, 1.77, 35.7], aim: [51, 4.7, 23], fov: 60 },
 };
 
@@ -227,21 +241,33 @@ export function createCampus(
     new T.Vector3(x, y, z).project(camera);
   function pinLabels() {
     const occupied: number[][] = [];
+    const walking = view.place === 28;
     for (const el of Array.from(labels.children) as HTMLElement[]) {
       const index = Number(el.dataset.place);
       const selected = index === view.place;
       const pos = places[index];
       const v = project(pos.x, pos.y, pos.z);
-      const x = ((v.x + 1) * width) / 2,
-        y = ((1 - v.y) * height) / 2 + (width < 600 ? 13 : 0);
+      // Stagger the scanner above the path and the two buildings below it.
+      const offset = walking ? (index === 29 ? -14 : 35) : width < 600 ? 13 : 0;
       const w = el.offsetWidth / 2 || 40;
+      const toolEdge = width - (width < 600 ? 49 : 64);
+      let x = ((v.x + 1) * width) / 2;
+      const y = ((1 - v.y) * height) / 2 + offset;
+      if (walking && width < 600) {
+        if (index === 29) x += 7;
+        if (index === 13 && width < 340) x -= 13;
+        // Keep the marker on the gazebo, clear of the right-hand controls.
+        if (index === 21) x -= T.MathUtils.clamp(x + w - toolEdge + 1, 0, 24);
+      }
       const visible =
         !street &&
         !station &&
-        ![5, 28].includes(view.place) &&
-        (view.place === accessView
-          ? [3, 7, 13, 14, 17].includes(index)
-          : !view.place || selected) &&
+        view.place !== 5 &&
+        (walking
+          ? [13, 21, 29].includes(index)
+          : view.place === accessView
+            ? [3, 7, 13, 14, 17].includes(index)
+            : !view.place || selected) &&
         !view.room &&
         !view.floor &&
         (selected ||
@@ -254,8 +280,8 @@ export function createCampus(
         x > w &&
         x < width - w &&
         !(
-          x + w > width - 64 &&
-          y > height * 0.5 - 120 &&
+          x + w > toolEdge &&
+          y > height * 0.5 - 145 &&
           y < height * 0.5 + 170
         ) &&
         y > 45 &&
@@ -508,7 +534,7 @@ export function createCampus(
       (place === 5
         ? Math.max(42, (ratio < 1 ? 76 : 71) / ratio)
         : place === 28
-          ? Math.max(24, 26 / ratio)
+          ? Math.max(23, 32 / ratio)
           : Math.max(fitWidth / ratio, fitHeight)) / 0.554;
     move(target, Math.min(930, dist), yaw, elev, snap);
   }
@@ -655,6 +681,10 @@ export function createCampus(
   canvas.addEventListener("webglcontextlost", fail);
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
+  // Labels have no layout until the loading poster is removed. Recheck
+  // collisions when they become measurable or the Thai font finishes loading.
+  const labelSizes = new ResizeObserver(pinLabels);
+  for (const el of labels.children) labelSizes.observe(el);
   renderer.shadowMap.needsUpdate = true;
   resize();
   return {
@@ -665,6 +695,7 @@ export function createCampus(
       stop();
       cancelAnimationFrame(frame);
       ro.disconnect();
+      labelSizes.disconnect();
       controls.dispose();
       canvas.removeEventListener("keydown", handleArrow);
       canvas.removeEventListener("pointerdown", start);

@@ -1,5 +1,14 @@
 import * as T from "three";
-import { blocks, aiHouse, links, sportsZones, entryWalk } from "./campus";
+import {
+  blocks,
+  aiHouse,
+  links,
+  sportsZones,
+  entryWalk,
+  gatePoint,
+  gateSites,
+  gateYaw,
+} from "./campus";
 
 // Metres are approximate. The X axis follows the long side of the campus.
 // Batch repeated architectural details by floor so cutaways cost no rebuild.
@@ -1156,13 +1165,34 @@ function coveredPassage(k: Kit) {
 
 // The assembly court still has painted lines but no baskets. All sports
 // equipment is inside a single hall. Each bay opens onto the same lane.
-function indoorSports(k: Kit) {
+function indoorSports(k: Kit, hallRoof: T.Group) {
   const { box, rod, panel, drawing } = k;
+  // One slab, a clear strip along the pitch and a shared entrance in front.
+  const cx = -55.72;
+  box(-56, 0.08, -9, 28, 0.16, 52, 0x809897);
+  box(-68.25, 0.17, -9, 3.38, 0.02, 51.66, 0xa7b4b1);
+  for (let j = 0; j < 7; j++)
+    box(-68.25, 0.19, -34.4 + j * 8.4, 3.3, 0.02, 0.08, white);
   for (const [index, zone] of sportsZones.entries()) {
-    const { z, length, width, color } = zone;
+    const { z, depth, width, color, axis } = zone;
+    const across = axis === "z";
+    const length = across ? width : depth;
+    const breadth = across ? depth : width;
+    // The hoops face each other across the frontage, while the goals
+    // face the lane and pitch. Keep the equipment aligned with the paint.
+    const baseline = (length * 484) / 1088;
+    const sideline =
+      index === 2 ? 5.35 : index === 0 ? 7.55 : (breadth * 324) / 768;
     const paint = drawing(1088, 768, (c) => {
       c.fillStyle = color;
       c.fillRect(0, 0, 1088, 768);
+      const inset = (sideline / breadth) * 768;
+      c.fillStyle = ["#295580", "#14685f", "#a94f39"][index];
+      c.fillRect(0, 0, 1088, 384 - inset);
+      c.fillRect(0, 384 + inset, 1088, 384 - inset);
+      c.translate(544, 384);
+      c.scale(1, inset / 324);
+      c.translate(-544, -384);
       c.strokeStyle = "#f9f4dc";
       c.lineWidth = 6;
       c.strokeRect(60, 60, 968, 648);
@@ -1179,15 +1209,22 @@ function indoorSports(k: Kit) {
         }
       } else {
         c.beginPath();
-        c.arc(544, 384, index ? 104 : 71, 0, 2 * pi);
+        // Use metre-based radii even on the narrow central strip.
+        const xScale = 1088 / length,
+          yScale = 324 / sideline;
+        const radius = index === 1 ? 1.7 : 1.4;
+        c.ellipse(544, 384, radius * xScale, radius * yScale, 0, 0, 2 * pi);
         c.stroke();
         for (const s of [-1, 1]) {
           const x = 544 - 484 * s;
           c.beginPath();
-          c.arc(
+          const arcRadius = index === 1 ? 2.65 : 5.35;
+          c.ellipse(
             x,
             384,
-            index ? 181 : 237,
+            arcRadius * xScale,
+            arcRadius * yScale,
+            0,
             s > 0 ? -pi / 2 : pi / 2,
             s > 0 ? pi / 2 : 1.5 * pi,
           );
@@ -1195,7 +1232,15 @@ function indoorSports(k: Kit) {
           if (index === 0) {
             c.strokeRect(x, 296, s * 181, 176);
             c.beginPath();
-            c.arc(x + s * 181, 384, 59, 0, 2 * pi);
+            c.ellipse(
+              x + s * 181,
+              384,
+              1.25 * xScale,
+              1.25 * yScale,
+              0,
+              0,
+              2 * pi,
+            );
             c.stroke();
           } else {
             c.fillStyle = "#fff";
@@ -1206,7 +1251,7 @@ function indoorSports(k: Kit) {
         }
       }
     });
-    panel(paint, -56, 0.19, z, length, width, -pi / 2);
+    panel(paint, cx, 0.19, z, length, breadth, -pi / 2, across ? pi / 2 : 0);
     const label = drawing(512, 98, (c) => {
       c.fillStyle = "#132f46";
       c.fillRect(0, 0, 512, 98);
@@ -1215,34 +1260,65 @@ function indoorSports(k: Kit) {
       c.textAlign = "center";
       c.fillText(zone.title, 256, 74, 484);
     });
-    panel(label, -42.9, 0.23, z, 12.4, 2.85, -pi / 2, pi / 2);
+    panel(
+      label,
+      -43.45,
+      0.23,
+      z,
+      Math.min(12, width - 0.48),
+      2.52,
+      -pi / 2,
+      pi / 2,
+    );
     for (const s of [-1, 1]) {
       if (index === 0) {
-        const x = -56 + 12.65 * s;
-        box(x, 1.85, z, 0.17, 3.56, 0.21, deep);
-        box(x - s * 0.65, 3.33, z, 1.37, 0.14, 0.14, deep);
-        box(x - s * 1.3, 3.38, z, 0.12, 1.16, 1.92, white);
-        const u = x - s * 1.65;
+        const post = z + (baseline + 0.53) * s,
+          board = post - s * 1.02;
+        box(cx, 1.85, post, 0.17, 3.56, 0.21, deep);
+        box(cx, 0.92, post, 0.34, 1.46, 0.38, 0x173c70);
+        box(cx, 3.33, post - s * 0.51, 0.14, 0.14, 1.02, deep);
+        box(cx, 3.52, board, 1.92, 1.16, 0.11, white);
+        for (const side of [-1, 1]) {
+          box(
+            cx + side * 0.32,
+            3.36,
+            board - s * 0.065,
+            0.045,
+            0.46,
+            0.027,
+            trim,
+          );
+          box(
+            cx,
+            3.36 + side * 0.23,
+            board - s * 0.065,
+            0.67,
+            0.045,
+            0.027,
+            trim,
+          );
+        }
+        const rim = board - s * 0.35;
         for (let i = 0; i < 12; i++) {
           const point = (n: number): XYZ => [
-            u + 0.276 * Math.sin((n * pi) / 6),
+            cx + 0.276 * Math.sin((n * pi) / 6),
             3.02,
-            z + 0.276 * Math.cos((n * pi) / 6),
+            rim + 0.276 * Math.cos((n * pi) / 6),
           ];
           rod(point(i), point(i + 1), 0.06, trim);
           rod(
             point(i),
             [
-              u + 0.17 * Math.sin((i * pi) / 6),
+              cx + 0.17 * Math.sin((i * pi) / 6),
               2.64,
-              z + 0.17 * Math.cos((i * pi) / 6),
+              rim + 0.17 * Math.cos((i * pi) / 6),
             ],
             0.019,
             white,
           );
         }
       } else if (index === 1) {
-        const x = -56 + 10.64 * s;
+        const x = cx + baseline * s;
         for (const side of [-1, 1]) {
           rod(
             [x, 0.19, z + side * 1.5],
@@ -1265,21 +1341,77 @@ function indoorSports(k: Kit) {
             0.027,
             white,
           );
-      } else box(-56, 1.45, z + 6.46 * s, 0.124, 2.63, 0.13, 0x144779);
+      } else
+        box(cx, 1.45, z + (sideline + 0.5) * s, 0.15, 2.63, 0.15, 0x144779);
     }
     if (index === 2) {
-      for (let i = 0; i <= 8; i++)
+      const end = sideline + 0.5;
+      for (let i = 0; i <= 8; i++) {
+        const y = 1.46 + i * 0.132;
         rod(
-          [-56, 1.46 + i * 0.132, z - 6.46],
-          [-56, 1.46 + i * 0.132, z + 6.46],
-          i === 8 ? 0.082 : 0.023,
+          [cx, y, z - end],
+          [cx, y, z + end],
+          i === 8 ? 0.095 : 0.026,
           i === 8 ? white : deep,
         );
-      for (let i = -29; i <= 29; i++)
-        box(-56, 1.99, z + i * 0.21, 0.022, 1.06, 0.022, deep);
+      }
+      for (let i = -27; i <= 27; i++)
+        box(cx, 1.99, z + i * 0.21, 0.025, 1.06, 0.025, deep);
     }
   }
+  // Ball-stop netting on the ends and along the front, with the opening
+  // facing the middle bay. Keep the roof cutaway legible from above.
+  const mesh = drawing(128, 128, (c) => {
+    c.strokeStyle = "#264758";
+    c.lineWidth = 2;
+    c.beginPath();
+    for (let i = 0; i <= 128; i += 16) {
+      c.moveTo(i, 0);
+      c.lineTo(i, 128);
+      c.moveTo(0, i);
+      c.lineTo(128, i);
+    }
+    c.stroke();
+  });
+  mesh.map!.wrapS = mesh.map!.wrapT = T.RepeatWrapping;
+  mesh.map!.repeat.set(2.5, 2);
+  mesh.side = T.DoubleSide;
+  mesh.alphaTest = 0.38;
+  function net(x: number, z: number, dx: number, dz: number) {
+    const distance = Math.hypot(dx, dz),
+      steps = Math.ceil(distance / 5);
+    rod([x, 3.68, z], [x + dx, 3.68, z + dz], 0.071, deep);
+    for (let i = 0; i <= steps; i++) {
+      box(
+        x + (dx * i) / steps,
+        1.91,
+        z + (dz * i) / steps,
+        0.095,
+        3.58,
+        0.095,
+        deep,
+      );
+      if (i === steps) continue;
+      panel(
+        mesh,
+        x + (dx * (i + 0.5)) / steps,
+        1.91,
+        z + (dz * (i + 0.5)) / steps,
+        distance / steps,
+        3.52,
+        0,
+        dx === 0 ? pi / 2 : 0,
+      );
+    }
+  }
+  for (const z of [-35, 17]) net(-70, z, 28, 0);
   const courts = k.finish();
+  // Lift the front panels with the roof so the names stay readable.
+  net(-42, -35, 0, 20);
+  net(-42, -5, 0, 22);
+  const front = k.finish();
+  front.userData.place = 5;
+  hallRoof.add(front);
   courts.userData.place = 5;
   return courts;
 }
@@ -1389,11 +1521,71 @@ function swimmingPool(k: Kit) {
   return basin;
 }
 
+// All small gate structures share the direction of the pavement. The street
+// crossing and the approach to building 1 stay on the main school axes.
+function atEntrance(k: Kit, place?: number) {
+  const group = k.finish();
+  const [x, z] = gatePoint(0, 0);
+  group.rotation.y = gateYaw;
+  group.position.set(x, 0, z);
+  if (place) group.userData.place = place;
+  return group;
+}
+
+function checkpoint(k: Kit) {
+  const { box, form, drawing, panel } = k;
+  const metal = 0x6a737a;
+  // Booth window and desk face arrivals from the right of the sketch.
+  box(7.15, 0.1, 3.56, 5.05, 0.2, 4.8, 0xbab9ac);
+  box(7.15, 1.77, 3.56, 4.64, 3.2, 4.4, 0xf7eed6);
+  box(7.15, 3.43, 3.56, 4.66, 0.14, 4.44, 0x953035);
+  box(9.5, 1.97, 3.46, 0.1, 1.64, 2.43, metal);
+  form("lamp", 9.57, 1.98, 3.46, 0.07, 1.47, 2.25, 0xffdf9e);
+  box(9.62, 1.98, 3.46, 0.059, 1.48, 0.061, metal);
+  box(9.68, 1.19, 3.46, 0.45, 0.091, 2.58, white);
+  box(7.18, 1.95, 1.32, 3.52, 1.5, 0.1, glass);
+  for (const u of [5.42, 6.59, 7.77, 8.94])
+    box(u, 1.95, 1.25, 0.066, 1.5, 0.055, deep);
+  const sign = drawing(512, 128, (c) => {
+    c.fillStyle = "#fff2ce";
+    c.fillRect(0, 0, 512, 128);
+    c.fillStyle = "#653b26";
+    c.textAlign = "center";
+    c.font = "bold 78px sans-serif";
+    c.fillText("ป้อมยาม", 256, 95);
+  });
+  panel(sign, 9.66, 2.55, 3.5, 1.58, 0.4, 0, pi / 2);
+  for (const [z, h, w] of [
+    [4.04, 1.04, 0.96],
+    [3.06, 0.66, 0.54],
+  ]) {
+    box(10.15, h, z, 0.6, 0.065, w, 0xb57642);
+    for (const dx of [-0.23, 0.23])
+      for (const dz of [-1, 1])
+        box(10.15 + dx, h / 2, z + dz * (w / 2 - 0.06), 0.042, h, 0.042, deep);
+    if (w < 0.6) box(9.9, 0.95, z, 0.055, 0.58, w, 0xb57642);
+  }
+  // Only the pedestrian lane passes between these posts.
+  for (const v of [-1.13, 1.13]) {
+    box(9.48, 1.68, v, 0.52, 3.32, 0.42, 0x888890);
+    box(9.48, 3.28, v, 0.68, 0.18, 0.65, white);
+    form("ball", 9.48, 3.64, v, 0.4, 0.44, 0.4, white);
+  }
+  return atEntrance(k, 13);
+}
+
 function pedestrianEntrance(k: Kit) {
   const { box, rod, panel, drawing, form } = k;
-  box(27.1, 0.1, 24.61, 12.7, 0.2, 2.44, 0xdacfb9);
-  box(20.8, 0.1, 15.6, 6.5, 0.2, 2.28, 0xdacfb9);
-  box(28, 1.58, 25.86, 2.5, 2.36, 0.11, deep);
+  // Continuous covered pavement past the two adjoining rooms.
+  box(8.85, 0.1, 0, 20.2, 0.2, 2.57, 0xe2d5bd);
+  for (let i = 0; i < 29; i++)
+    box(-1.17 + i * 0.72, 0.205, 0, 0.018, 0.008, 2.53, 0xb7aa95);
+  box(2.42, 1.68, 3.56, 4.84, 3.34, 4.4, plaster);
+  box(2.42, 3.42, 3.56, 4.85, 0.15, 4.44, 0x506c7e);
+  box(2.42, 1.7, 1.29, 4.81, 2.59, 0.14, deep);
+  for (const x of [0.51, 1.51, 2.51, 3.51, 4.41])
+    box(x, 1.72, 1.2, x > 4 ? 0.71 : 0.945, 2.4, 0.045, glass);
+  box(1.71, 1.58, 1.15, 2.56, 2.33, 0.075, white);
   const mirror = drawing(384, 384, (c) => {
     const g = c.createLinearGradient(0, 0, 100, 384);
     g.addColorStop(0, "#7898ae");
@@ -1411,10 +1603,10 @@ function pedestrianEntrance(k: Kit) {
       c.fill();
     }
   });
-  panel(mirror, 28, 1.58, 25.79, 2.39, 2.25, 0, pi);
-  box(30.33, 0.97, 25.54, 0.15, 1.56, 0.15, deep);
-  box(30.33, 1.79, 25.54, 0.71, 0.89, 0.17, deep);
-  form("lamp", 30.33, 2.15, 25.44, 0.08, 0.08, 0.05, 0x48dfbc);
+  panel(mirror, 1.71, 1.58, 1.105, 2.39, 2.25, 0, pi);
+  box(3.67, 0.97, 0.985, 0.15, 1.56, 0.15, deep);
+  box(3.67, 1.79, 0.985, 0.71, 0.89, 0.17, deep);
+  form("lamp", 3.67, 2.15, 0.885, 0.08, 0.08, 0.05, 0x48dfbc);
   const screen = drawing(256, 288, (c) => {
     c.fillStyle = "#076188";
     c.fillRect(0, 0, 256, 288);
@@ -1433,9 +1625,36 @@ function pedestrianEntrance(k: Kit) {
     c.fillStyle = "white";
     c.fillText("สแกนหน้า", 128, 246, 240);
   });
-  panel(screen, 30.33, 1.73, 25.44, 0.63, 0.7, 0, pi);
-  const scanner = k.finish();
-  scanner.userData.place = 29;
+  panel(screen, 3.67, 1.73, 0.885, 0.63, 0.7, 0, pi);
+  const scanner = atEntrance(k, 29);
+  for (const u of [2.2, 5.64, 12.59, 16.18]) {
+    box(u, 1.78, -1.17, 0.12, 3.54, 0.12, 0x428197);
+    rod([u, 2.76, -1.17], [u, 3.38, -0.48], 0.064, white);
+  }
+  // Pink planters stand at the curb, clear of the pedestrian strip.
+  for (const u of [6.34, 7.76, 11.34]) {
+    box(u, 0.38, -1.41, 1.35, 0.62, 0.5, 0x955640);
+    for (let i = -2; i <= 2; i++) {
+      form("ball", u + i * 0.25, 0.89, -1.41, 0.46, 0.54, 0.51, 0x518947);
+      form("leaf", u + i * 0.25, 1.13, -1.35, 0.24, 0.2, 0.28, 0xd3437a);
+    }
+  }
+  const rail = atEntrance(k);
+  const red = 0x952f38;
+  for (const h of [3.24, 3.45, 3.66]) {
+    box(7.04, h, 3.56, 4.95, 0.21, 5.21, red);
+    form("cylinder", 9.48, h, 3.56, 1.66, 0.21, 5.21, red);
+  }
+  box(9.55, 4, 1.98, 0.18, 0.47, 0.61, deep);
+  box(9.65, 4, 1.98, 0.04, 0.38, 0.52, white);
+  box(2.24, 3.47, 3.63, 5.32, 0.19, 5.02, 0x608399);
+  box(8.39, 3.47, -0.06, 17.38, 0.16, 2.79, 0x83959c);
+  for (let i = 0; i < 20; i++)
+    box(0.09 + i * 0.88, 3.59, -0.06, 0.038, 0.07, 2.84, 0xb9c8d0);
+  for (const u of [2.3, 5.4, 8.3, 11.3, 14.8])
+    form("lamp", u, 3.35, 0.04, 1.25, 0.05, 0.1, 0xfff8c8);
+  const awning = atEntrance(k, 28);
+  box(20.8, 0.1, 15.6, 6.5, 0.2, 2.28, 0xdacfb9);
   // Keep the road free of columns below the high span.
   for (const x of [21, 23.7])
     for (const z of [16.33, 24.1]) {
@@ -1443,18 +1662,8 @@ function pedestrianEntrance(k: Kit) {
       for (const s of [-1, 1])
         rod([x, 4.12, z], [x, 4.85, z + s * 0.85], 0.08, white);
     }
-  for (const x of [26, 29.5, 33])
-    box(x, 1.75, 23.49, 0.12, 3.5, 0.12, 0x428197);
   const posts = k.finish();
-  // Lift the overhanging part of the booth with the walkway canopy.
-  const fascia = 0x9a3035;
-  for (const h of [3.22, 3.44, 3.66]) {
-    box(28.45, h, 28, 6.48, 0.211, 5.84, fascia);
-    form("cylinder", 31.68, h, 28, 2.75, 0.21, 5.84, fascia);
-  }
-  box(31.18, 3.99, 29.72, 0.54, 0.44, 0.14, deep);
-  box(31.18, 4, 29.81, 0.47, 0.36, 0.04, white);
-  box(28.62, 3.44, 24.53, 9.74, 0.17, 2.55, 0x8496a1);
+  posts.add(rail);
   box(19.23, 3.78, 15.62, 3.63, 0.16, 2.4, 0x8496a1);
   for (const s of [-1, 1]) {
     box(
@@ -1476,9 +1685,9 @@ function pedestrianEntrance(k: Kit) {
     box(22.35, 4.76, z, 2.84, 0.077, 0.089, white);
     for (const s of [-1, 1])
       rod([22.35, 5.14, z], [22.35 + s * 1.41, 4.77, z], 0.05, white);
-    box(24.14 + i, 3.54, 24.53, 0.04, 0.046, 2.55, 0xb3c0c7);
   }
   const walkCover = k.finish();
+  walkCover.add(awning);
   walkCover.userData.place = 28;
   return { scanner, posts, walkCover };
 }
@@ -1804,65 +2013,6 @@ function bollard(k: Kit, x: number, z: number) {
   ])
     k.form("cylinder", x, y, z, w, 0.103, w, white);
 }
-function checkpoint(k: Kit) {
-  const { box, form, rod, sign } = k;
-  // Kiosk, desk and pedestrian gate.
-  const metal = 0x67717a;
-  box(28.75, 0.1, 25.6, 8.5, 0.2, 7.8, 0xbbbab3);
-  box(28.75, 1.77, 25, 5.05, 3.2, 4.16, 0xf7eed6);
-  box(29.21, 1.98, 27.1, 2.34, 1.59, 0.1, metal);
-  k.pool(29.21, 0.217, 30.5, 4.8, 4);
-  form("lamp", 29.21, 1.98, 27.17, 2.15, 1.42, 0.07, 0xffda8b);
-  box(29.21, 1.98, 27.22, 0.067, 1.49, 0.054, metal);
-  box(29.21, 1.21, 27.25, 2.5, 0.1, 0.44, white);
-  box(31.3, 1.97, 25, 0.12, 1.5, 3, glass);
-  sign("จุดคัดกรอง", "#fff2ce", "#603d2d", 29.26, 2.6, 27.24, 1.7, 0.36);
-  // Keep the booth footprint visible with the eaves lifted.
-  box(28.75, 3.38, 25, 5.05, 0.08, 4.16, 0x9a3035);
-  for (let j = 0; j < 5; j++) {
-    const x = 24.45 + j * 0.41;
-    form("cylinder", x, 0.36, 28.69, 0.51, 0.66, 0.51, 0x9c6444);
-    form("ball", x, 1.04, 28.69, 1.02, 0.97, 0.91, 0x547640);
-    for (let m = 0; m < 5; m++)
-      form(
-        "leaf",
-        x + 0.27 * Math.sin(m * 2),
-        1.34 + 0.11 * Math.cos(m),
-        28.69 + 0.3 * Math.cos(m * 2),
-        0.29,
-        0.32,
-        0.28,
-        0xd24173,
-      );
-  }
-  for (const [x, w, h] of [
-    [28.08, 0.93, 1.03],
-    [29.03, 0.59, 0.67],
-  ]) {
-    box(x, h, 27.83, w, 0.065, 0.56, 0xc28c58);
-    for (const dx of [-1, 1])
-      for (const dz of [-1, 1])
-        box(
-          x + dx * (w / 2 - 0.05),
-          (h + 0.21) / 2,
-          27.83 + dz * 0.22,
-          0.046,
-          h - 0.21,
-          0.046,
-          deep,
-        );
-    if (w < 0.6) box(x, 1.04, 27.57, w, 0.39, 0.07, 0xb78b68);
-  }
-  for (const x of [31.49, 33]) {
-    box(x, 1.64, 27, 0.49, 3.26, 0.58, 0x85858a);
-    box(x, 3.24, 27, 0.68, 0.15, 0.7, white);
-    form("ball", x, 3.58, 27, 0.41, 0.44, 0.41, white);
-  }
-  const kiosk = k.finish();
-  kiosk.position.z = 3;
-  kiosk.userData.place = 13;
-  return kiosk;
-}
 function gateDetails(k: Kit) {
   const { box, rod, form, sign } = k;
   for (let i = 0; i <= 24; i++) {
@@ -2140,9 +2290,9 @@ const drives: Path[] = [
     [65, 76],
     [62, 54],
     [58, 44],
-    [48, 34],
-    [38, 25],
-    [31, 20.6],
+    [48, 33.2],
+    [38, 25.3],
+    [31, 22.25],
     [21, 20],
     [-5, 20],
     [-37, 20],
@@ -2243,7 +2393,7 @@ function landscape(k: Kit) {
     fill(-71, 21, 110, 8, "#cccabd");
     fill(-35, 26, 51, 7, "#cfcebf");
     fill(18, 12, 45, 15, "#c8c9ba");
-    fill(24, 26, 31, 11, "#b6b7b4");
+    fill(24, 26, 31, 16, "#b6b7b4");
     fill(15, 28, 12, 7, "#cccac2");
     fill(9, 42, 27, 23, "#e7dece");
     fill(-79, 37, 15, 10, "#bcbdb8");
@@ -2499,7 +2649,7 @@ function landscape(k: Kit) {
     }
     for (const [x, z] of [
       [65, 76],
-      [38, 25],
+      [38, 25.3],
       [8, 20],
       [-37, 20],
       [62, 54],
@@ -2798,12 +2948,12 @@ function garden(k: Kit) {
   }
 }
 
-function roadside(k: Kit) {
-  const { box, form, rod } = k;
+function gazebo(k: Kit) {
+  const { box, form } = k;
   const timber = 0x704c36;
   // Four-sided tiled roof, open on all sides.
-  const x = 22.15,
-    z = 30.55;
+  const x = 15,
+    z = 4.45;
   box(x, 0.14, z, 6.3, 0.26, 4.96, 0xbcb7aa);
   for (let j = 0; j < 19; j++)
     box(x, 0.34, z - 1.89 + j * 0.21, 4.37, 0.14, 0.202, timber);
@@ -2858,6 +3008,10 @@ function roadside(k: Kit) {
         0.053,
         0x51382e,
       );
+  return atEntrance(k, 21);
+}
+function roadside(k: Kit) {
+  const { box, form, rod } = k;
   // Tiled pad with two rows of tanks perpendicular to the covered parking.
   box(-73.61, 0.1, 43.98, 8.9, 0.2, 4.86, 0x5685b3);
   for (let i = 0; i < 17; i++)
@@ -2987,7 +3141,7 @@ function grounds(k: Kit) {
   fence(-149, -39, -149, 60, true);
   fence(-149, 60, -80, 60, true);
   fence(-80, 60, -79, 48, true);
-  fence(-79, 48, 26, 27.2, true);
+  fence(-79, 48, ...gatePoint(0, 3.7), true);
 
   fence(62, 25, 68, 35);
   fence(68, 35, 70, 37);
@@ -3077,8 +3231,9 @@ function grounds(k: Kit) {
     [43, 55, 12, 19],
     [aiHouse.x, aiHouse.z, 17, 10],
     [83, 39.55, 22, 4],
-    [28.8, 28, 5.1, 4.3],
-    [22.15, 30.55, 5, 4],
+    [gateSites.booth.x, gateSites.booth.z, 5, 4.4],
+    [...gatePoint(2.42, 3.56), 4.8, 4.4],
+    [gateSites.gazebo.x, gateSites.gazebo.z, 5, 4],
     [3, -4, 4, 27],
     [-73.6, 44, 8.6, 4.6],
   ]) {
@@ -3173,8 +3328,8 @@ function grounds(k: Kit) {
   for (const x of [26, 89])
     for (let j = 0; j < 4; j++) tree(x, -11 + j * 7, 6 + rand() * 3, true);
   for (const [x, z] of [
-    [22, 36],
-    [18, 34],
+    [19, 38],
+    [15, 34],
     [68, 25],
     [66, 29],
     [96, 21],
@@ -3342,9 +3497,10 @@ export function campusModel() {
     overlay,
     ...entrance(kit3d),
     checkpoint(kit3d),
+    gazebo(kit3d),
     timberHouse(kit3d),
     hallRoof,
-    indoorSports(kit3d),
+    indoorSports(kit3d, hallRoof),
     pedestrianRoute,
     swimmingPool(kit3d),
     cooperative(kit3d),

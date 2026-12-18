@@ -27,8 +27,14 @@ assert.deepEqual(campus.sportsZones.map((zone) => zone.title), [
 ]);
 assert.ok(basketball.z - basketball.width / 2 >= futsal.z + futsal.width / 2);
 assert.ok(futsal.z - futsal.width / 2 >= volleyball.z + volleyball.width / 2);
-assert.ok(basketball.length * basketball.width > futsal.length * futsal.width);
-assert.ok(basketball.length * basketball.width > volleyball.length * volleyball.width);
+assert.ok(basketball.depth * basketball.width > futsal.depth * futsal.width);
+assert.ok(basketball.depth * basketball.width > volleyball.depth * volleyball.width);
+assert.deepEqual(campus.sportsZones.map((zone) => zone.axis), ["z", "x", "x"]);
+const { booth, scanner, gazebo, door } = campus.gateSites;
+assert.ok(scanner.x < booth.x && booth.x < gazebo.x);
+assert.deepEqual(campus.entryWalk[1], [door.x, door.z]);
+assert.ok(campus.entryWalk[0][0] > door.x && door.x > scanner.x);
+assert.equal(campus.entryWalk[3][0], campus.entryWalk[4][0]);
 const passage = links.find((link) => link.building === 3);
 assert.ok(places[27].x > passage.x1 && places[27].x < passage.x2);
 assert.ok(places[26].x < places[7].x);
