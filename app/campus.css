@@ -218,6 +218,10 @@
 }
 .cm-stage canvas {
   cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .cm-stage canvas:active {
   cursor: grabbing;

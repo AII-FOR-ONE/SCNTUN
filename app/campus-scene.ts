@@ -681,6 +681,15 @@ export function createCampus(
   controls.addEventListener("start", interact);
   canvas.addEventListener("keydown", handleArrow);
   controls.listenToKeyEvents(canvas);
+  // Safari may claim a horizontal swipe before the first move. The scene
+  // handles taps, pan and zoom via pointer events, so cancel native gestures
+  // on the canvas only, leaving the page and map controls scrollable.
+  function reserveMapTouch(event: TouchEvent) {
+    if (event.cancelable && event.touches.length === 1 &&
+        (window.visualViewport?.scale ?? 1) <= 1) event.preventDefault();
+  }
+  canvas.addEventListener("touchstart", reserveMapTouch, { passive: false });
+  canvas.addEventListener("touchmove", reserveMapTouch, { passive: false });
   canvas.addEventListener("pointerdown", start);
   canvas.addEventListener("pointermove", track);
   canvas.addEventListener("pointercancel", cancel);
@@ -705,6 +714,8 @@ export function createCampus(
       labelSizes.disconnect();
       controls.dispose();
       canvas.removeEventListener("keydown", handleArrow);
+      canvas.removeEventListener("touchstart", reserveMapTouch);
+      canvas.removeEventListener("touchmove", reserveMapTouch);
       canvas.removeEventListener("pointerdown", start);
       canvas.removeEventListener("pointermove", track);
       canvas.removeEventListener("pointercancel", cancel);

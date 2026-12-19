@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { buildSync } from "esbuild";
-import { chromium } from "playwright";
+import { chromium, devices } from "playwright";
 import { shell } from "./shell.mjs";
 const base = process.env.TEST_URL || "https://test.invalid";
 const gl = process.argv.includes("--3d");
@@ -118,6 +118,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
+    userAgent: devices["iPhone 13"].userAgent,
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
@@ -240,6 +241,27 @@ try {
       document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   }));
   if (gl) {
+    const guarded = await page.locator(".cm-full").evaluate((map) => {
+      const fire = (selector, x, count = 1) => {
+        const event = Object.assign(
+          new Event("touchstart", { bubbles: true, cancelable: true }),
+          { touches: Array(count).fill({ clientX: x, clientY: 150 }) },
+        );
+        return !map.querySelector(selector).dispatchEvent(event);
+      };
+      return {
+        left: fire("canvas", 15),
+        right: fire("canvas", innerWidth - 22),
+        center: fire("canvas", innerWidth / 2),
+        pinch: fire("canvas", 15, 2),
+        controls: fire(".cm-expand", innerWidth - 25),
+        search: fire(".cm-search input", 15),
+      };
+    });
+    assert.deepEqual(guarded, {
+      left: true, right: true, center: true,
+      pinch: false, controls: false, search: false,
+    });
     const toolbar = await page.locator(".cm-tools").boundingBox();
     const walk = await page.locator(".cm-walk").boundingBox();
     assert.ok(toolbar && walk && toolbar.x >= walk.x + walk.width);
@@ -308,6 +330,7 @@ try {
       await pin.waitFor();
       const before = await pin.boundingBox();
       const session = await page.context().newCDPSession(page);
+      const scroll = await page.evaluate(() => [scrollX, scrollY]);
       const touch = (type, touchPoints) =>
         session.send("Input.dispatchTouchEvent", { type, touchPoints });
       const x = before.x + before.width / 2, y = before.y + before.height / 2;
@@ -319,6 +342,7 @@ try {
         const rect = document.querySelector('[data-place="26"]').getBoundingClientRect();
         return Math.abs(rect.x - x + 38) < 6 && Math.abs(rect.y - y - 42) < 6;
       }, before);
+      assert.deepEqual(await page.evaluate(() => [scrollX, scrollY]), scroll);
       assert.equal(new URL(page.url()).hash, "#place-26");
     }
   }
