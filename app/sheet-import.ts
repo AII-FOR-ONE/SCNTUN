@@ -1,5 +1,13 @@
 import type { PDFDocumentLoadingTask } from "pdfjs-dist";
-import { makePractice, type Practice } from "./sheet-quiz";
+import {
+  makePractice,
+  isContent,
+  minimum,
+  maxPractice,
+  practiceSet,
+  type Passage,
+  type Practice,
+} from "./sheet-quiz";
 
 export function sheetDetails(
   name: string,
@@ -15,23 +23,26 @@ export function sheetDetails(
   const grade = sample.match(
     /(?:ม\.\s*|(?:^|\s)ม\s*|มัธยมศึกษาปีที่\s*|\bgrade\s*)([1-6๑-๖])(?![\d๐-๙])/i,
   )?.[1];
+  const names = [
+    ...subjects,
+    "คณิตศาสตร์",
+    "พระพุทธศาสนา",
+    "สุขศึกษา",
+    "ฟิสิกส์",
+    "เคมี",
+    "ชีววิทยา",
+    "ภาษาอังกฤษ",
+    "ภาษาไทย",
+    "สังคมศึกษา",
+    "ประวัติศาสตร์",
+    "วิทยาศาสตร์",
+    "คอมพิวเตอร์",
+  ]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   const subject =
-    [
-      ...subjects,
-      "คณิตศาสตร์",
-      "ฟิสิกส์",
-      "เคมี",
-      "ชีววิทยา",
-      "ภาษาอังกฤษ",
-      "ภาษาไทย",
-      "สังคมศึกษา",
-      "ประวัติศาสตร์",
-      "วิทยาศาสตร์",
-      "คอมพิวเตอร์",
-    ]
-      .filter(Boolean)
-      .sort((a, b) => b.length - a.length)
-      .find((s) => sample.toLowerCase().includes(s.toLowerCase())) ||
+    names.find((s) => title.toLowerCase().includes(s.toLowerCase())) ||
+    names.find((s) => sample.toLowerCase().includes(s.toLowerCase())) ||
     (/คณิต|\bmath/i.test(sample)
       ? "คณิตศาสตร์"
       : /อังกฤษ|\benglish/i.test(sample)
@@ -45,7 +56,53 @@ export function sheetDetails(
       : "ทุกชั้น",
   };
 }
-export async function readSheets(files: (File | string)[], offset: number) {
+// Spread the input budget across pages, instead of sending the first few
+// paragraphs (often a cover or a table of contents) or the entire file.
+function sample(rows: Passage[]) {
+  const content = Array.from(
+    new Map(
+      rows.filter((r) => isContent(r.line)).map((r) => [r.line, r]),
+    ).values(),
+  );
+  let n = Math.min(content.length, 100);
+  while (n > 0) {
+    const chosen = Array.from(
+      { length: n },
+      (_, i) =>
+        content[Math.round((i * (content.length - 1)) / Math.max(1, n - 1))],
+    );
+    if (chosen.reduce((size, r) => size + r.line.length, 0) <= 6500)
+      return chosen;
+    n = Math.floor(n * 0.85);
+  }
+  return [];
+}
+
+async function draft(rows: Passage[], subject: string) {
+  if (!rows.length) return [];
+  try {
+    const res = await fetch("/api/practice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rows, subject: subject.slice(0, 80) }),
+      signal: AbortSignal.timeout(80000),
+    });
+    if (res.ok) {
+      const questions = practiceSet(
+        JSON.stringify((await res.json()).questions),
+      );
+      if (questions && questions.length >= minimum) return questions;
+    }
+  } catch {
+    /* The local generator only covers explicit facts and equations. */
+  }
+  return makePractice(rows);
+}
+export async function readSheets(
+  files: (File | string)[],
+  offset: number,
+  hint = "",
+) {
   const path = "/pdf.min.mjs";
   const pdf = await import(/* webpackIgnore: true */ path);
   pdf.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
@@ -62,11 +119,7 @@ export async function readSheets(files: (File | string)[], offset: number) {
         isEvalSupported: false,
       });
       const doc = await job!.promise;
-      for (
-        let page = 1;
-        page <= Math.min(doc.numPages, 30) && rows.length < 60;
-        page++
-      ) {
+      for (let page = 1; page <= Math.min(doc.numPages, 60); page++) {
         const leaf = await doc.getPage(page);
         const text = await leaf.getTextContent();
         let line = "";
@@ -75,9 +128,12 @@ export async function readSheets(files: (File | string)[], offset: number) {
             const value = s
               .trim()
               .replace(/\s+/g, " ")
-              .replace(/^(?:[•●▪-]|\d+[.)])\s*/, "");
-            if (value.length >= 10 && value.length <= 230)
-              rows.push({ line: value, file: offset + n + 1, page });
+              .replace(/^(?:[•●▪]|-\s|\d+[.)](?!\d))\s*/, "");
+            if (value.length >= 4) {
+              for (const part of value.match(/.{1,600}(?:\s|$)|.{1,600}/gu) ||
+                [])
+                rows.push({ line: part.trim(), file: offset + n + 1, page });
+            }
           }
           line = "";
         }
@@ -97,21 +153,34 @@ export async function readSheets(files: (File | string)[], offset: number) {
     excerpts.push(rows);
   }
   const all = excerpts.flat();
-  // Give each PDF a turn when several are dropped together.
-  const sets = excerpts.map((rows) => makePractice(rows));
+  const sets: Practice[][] = [];
+  for (const [index, rows] of excerpts.entries()) {
+    const source = files[index];
+    const info = sheetDetails(
+      typeof source === "string" ? "" : source.name,
+      rows
+        .slice(0, 6)
+        .map((r) => r.line)
+        .join(" "),
+      [],
+    );
+    sets.push(
+      await draft(sample(rows), hint.trim() || info.subject + " " + info.grade),
+    );
+  }
   const questions: Practice[] = [];
-  for (let i = 0; i < 4; i++)
-    for (const set of sets) {
+  // Interleave files so a long first document doesn't crowd out the rest.
+  for (let i = 0; i < Math.max(0, ...sets.map((s) => s.length)); i++)
+    for (const set of sets)
       if (
         set[i] &&
-        !questions.some((q) => q.prompt === set[i].prompt) &&
-        questions.length < 4
+        questions.length < maxPractice &&
+        !questions.some((q) => q.prompt === set[i].prompt)
       )
         questions.push(set[i]);
-    }
-  if (!questions.length) questions.push(...makePractice(all));
   return {
     questions,
+    incomplete: sets.length - new Set(questions.map((q) => q.file)).size,
     summary: all
       .slice(0, 6)
       .map((s) => s.line)

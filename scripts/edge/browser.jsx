@@ -18,6 +18,7 @@ window.fetch = async (input, init = {}) => {
     [
       "/api/manage",
       "/api/upload/presign",
+      "/api/practice",
       "/api/page",
       "/api/staff",
       "/api/student",

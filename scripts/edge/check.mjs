@@ -16,7 +16,7 @@ try {
     console.error(e.message.slice(0, 100));
   });
   const base = JSON.parse(fs.readFileSync("app/seed.json"));
-  await page.setContent(`<p>Gravity is a force that attracts two objects.</p>
+  await page.setContent(`<p>สรุปก่อนสอบ : สุขศึกษา ม.6</p><p>Gravity is a force that attracts two objects.</p>
     <p>Velocity is the speed of an object in a direction.</p>
     <p>Acceleration is a change in velocity over time.</p>
     <p>Friction is a force that opposes motion.</p>`);
@@ -130,6 +130,11 @@ try {
     ) {
       rows.push({ kind: "sheet", id: "new-sheet", data: req.postDataJSON().d });
       return route.fulfill({ json: { ok: true } });
+    }
+    if (path === "/api/practice") {
+      const {rows: excerpts} = req.postDataJSON();
+      assert.ok(excerpts.every(r => !r.line.includes("สรุปก่อนสอบ")));
+      return route.fulfill({status: 503, body: ""}); // Exercise the local fallback.
     }
     if (path === "/api/manage")
       return route.fulfill({
@@ -315,7 +320,7 @@ try {
   }, Array.from(files));
   await editor.dispatchEvent("drop", { dataTransfer: dt });
   await editor.locator(".practice-box details").first().waitFor();
-  assert.equal(await editor.locator(".practice-box details").count(), 4);
+  assert.equal(await editor.locator(".practice-box details").count(), 12);
   await editor.locator(".practice-box summary").first().click();
   await editor.locator(".remove-practice").first().click();
   await Promise.all([
@@ -326,7 +331,8 @@ try {
   assert.equal(saved?.subject, "ฟิสิกส์");
   assert.equal(saved?.grade, "ม.4");
   const practice = JSON.parse(saved.practice);
-  assert.equal(practice.length, 3);
+  assert.equal(practice.length, 11);
+  assert.ok(practice.every(q=>q.explain && !q.prompt.includes("_____")));
   // Let the admin refresh complete before changing the mock session's role.
   await page
     .locator(".editor-sheet .records")
@@ -343,7 +349,7 @@ try {
       .click();
     assert.match(await card.locator("b").innerText(), /ถูกต้อง.*หน้า 1/);
   }
-  await page.getByText("คะแนน 3 / 3", { exact: true }).waitFor();
+  await page.getByText("คะแนน 11 / 11", { exact: true }).waitFor();
   console.log("PDF drop, draft, approval, saved practice and score passed");
   role = "super_admin";
   for (const item of ["pin", "plan", "profiles"]) {

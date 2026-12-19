@@ -104,8 +104,8 @@ function BulkSheets({rows}){
     if(lock.current)return;lock.current=true;stop.current=false;B("สร้างควิซ");R(false);N("");
     try{const todo=selected.filter(r=>r.status!=="ready"&&r.status!=="uncertain"&&valid(r));let n=0;
       for(const r of todo){if(stop.current)break;N("อ่าน PDF "+(++n)+"/"+todo.length+" · "+r.title);patch(r.id,{status:"reading",note:""});
-        try{const file=await checkedPDF(r);const scan=r.manual?{questions:[],failed:0}:await readSheets([file],0);if(scan.failed)throw Error("เปิด PDF ไม่ได้");
-          const questions=scan.questions.slice(0,4);patch(r.id,{status:"ready",questions,note:r.manual?"คู่มือ ไม่สร้างควิซ":questions.length?questions.length+" ข้อ · ตรวจคำถามก่อนเผยแพร่":"อ่านได้ไม่พอสร้างควิซ · สามารถลงชีทโดยไม่มีควิซได้"});
+        try{const file=await checkedPDF(r);const scan=r.manual?{questions:[],failed:0}:await readSheets([file],0,r.subject+" "+r.grade);if(scan.failed)throw Error("เปิด PDF ไม่ได้");
+          const questions=scan.questions;patch(r.id,{status:"ready",questions,note:r.manual?"คู่มือ ไม่สร้างควิซ":questions.length?questions.length+" ข้อ · ตรวจคำถามก่อนเผยแพร่":"อ่านได้ไม่พอสร้างควิซ · สามารถลงชีทโดยไม่มีควิซได้"});
         }catch(e){patch(r.id,{status:"error",note:e.message||"อ่านไม่สำเร็จ"});}
       }N(stop.current?"หยุดหลังจบไฟล์ล่าสุดแล้ว":"อ่านเสร็จแล้ว · เปิดดูคำถามและตรวจรายการก่อนเผยแพร่");
     }finally{lock.current=false;B("");}
@@ -153,8 +153,8 @@ function BulkSheets({rows}){
           select("ระดับชั้น",r.grade,v=>edit(r.id,{grade:v}),!!busy||r.status==="saved"||r.status==="uncertain"),
           conflict(r)&&r.status!=="saved"?h("p",{role:"alert"},"ชื่อชีทและหมวดซ้ำกับรายการเดิมหรือไฟล์อื่น · ไม่เผยแพร่ทับอัตโนมัติ"):null,
           r.note?h("small",null,r.note):null,
-          ...r.questions.map((q,i)=>h("div",{key:i,style:{padding:8,borderTop:"1px solid var(--line)"}},h("b",null,"ข้อ "+(i+1)+" · หน้า "+q.page),h("p",null,q.prompt),h("ol",null,...q.options.map((o,j)=>h("li",{key:j},o+(j===q.correct?" ✓ คำตอบ":"")))),button("ลบข้อนี้",()=>edit(r.id,{questions:r.questions.filter((_,j)=>i!==j)}),!!busy||r.status==="saved"||r.status==="uncertain"))))))),
-      h("p",null,"ควิซเติมคำจากข้อความ PDF สูงสุด 4 ข้อต่อชีท พร้อมเลขหน้าอ้างอิง ไม่ใช่ AI สร้างข้อสอบเชิงวิเคราะห์; PDF สแกนอาจไม่มีควิซ"),
+          ...r.questions.map((q,i)=>h("div",{key:i,style:{padding:8,borderTop:"1px solid var(--line)"}},h("b",null,"ข้อ "+(i+1)+" · หน้า "+q.page),h("p",null,q.prompt),h("ol",null,...q.options.map((o,j)=>h("li",{key:j},o+(j===q.correct?" ✓ คำตอบ":"")))),q.explain?h("p",null,"วิธีคิด · "+q.explain):null,button("ลบข้อนี้",()=>edit(r.id,{questions:r.questions.filter((_,j)=>i!==j)}),!!busy||r.status==="saved"||r.status==="uncertain"))))))),
+      h("p",null,"ระบบคัดเนื้อหาจาก 60 หน้าแรกส่งให้ Cloudflare AI ร่างโจทย์ 10–12 ข้อต่อไฟล์ พร้อมเฉลยและเลขหน้า โปรดใช้ไฟล์ที่ไม่มีข้อมูลส่วนตัวและตรวจคำตอบก่อนเผยแพร่"),
       button("อ่าน PDF และสร้างควิซแยกวิชา",prepare,!!busy||!selected.some(r=>valid(r)&&!["ready","uncertain"].includes(r.status))),
       h("label",null,h("input",{type:"checkbox",checked:review,disabled:!!busy,onChange:e=>R(e.target.checked)})," ตรวจชื่อ ชั้น หมวด และคำถามแล้ว (รวมชีทที่ไม่มีควิซ)"),
       h("label",null,h("input",{type:"checkbox",checked:permission,disabled:!!busy,onChange:e=>P(e.target.checked)})," มีสิทธิ์เผยแพร่เอกสารและไม่มีข้อมูลส่วนตัวที่ไม่ควรเปิดเผย"),

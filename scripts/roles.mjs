@@ -75,19 +75,36 @@ assert.deepEqual(dustReading(sample, null), {
 assert.equal(dustReading({ ...sample, pm25: -1 }, { time, pm2_5: 0 }).value, 0);
 assert.equal(dustReading(null, { time: "2000-01-01T00:00", pm2_5: 55 }), null);
 
-import { makePractice, practiceSet } from "../app/sheet-quiz.ts";
+import { makePractice, practiceSet, isContent, collectPractice } from "../app/sheet-quiz.ts";
 const notes = [
   "อะตอม คือ หน่วยที่เล็กที่สุดของธาตุ",
   "พลังงาน คือ ความสามารถในการทำงาน",
   "ความเร็ว คือ อัตราการเปลี่ยนแปลงการกระจัด",
   "แรงคือสิ่งที่ทำให้วัตถุเปลี่ยนความเร็ว",
 ];
-const quiz = makePractice(notes.map((line,i) => ({line,page:i+1,file:1})));
-assert.ok(quiz.length >= 3 && quiz.length <= 4);
-for (const q of quiz) {
-  assert.equal(q.prompt.replaceAll("_____",q.options[q.correct]),notes[q.page-1]);
-  assert.ok(q.options.length >= 2 && q.options.length <= 4);
+const page = {page:2,file:1};
+const cover="สรุปก่อนสอบ : สุขศึกษา ม.6";
+for(const line of [cover, "หน่วยที่ 1 การเปลี่ยนแปลงของโลก", "ชื่อ-สกุล นักเรียน", "สารบัญ", "บทที่ 2 ระบบสมการ"]) assert.equal(isContent(line),false);
+const quiz = makePractice([cover,...notes].map(line => ({line,...page})));
+assert.equal(quiz.length,12);
+assert.equal(new Set(quiz.map(q=>q.prompt)).size,12);
+assert.ok(!JSON.stringify(quiz).includes("สรุปก่อนสอบ"));
+for(const q of quiz) {
+  assert.ok(q.explain && !q.prompt.includes("_____"));
+  assert.equal(q.options.length,4);
+  assert.equal(q.page,2);
 }
+const linear=makePractice([{line:"3x + 4 = 13",...page}]);
+assert.equal(linear.length,12);
+for(const q of linear) {
+  assert.equal(Number(q.options[q.correct])*3+4,Number(q.prompt.match(/= (-?\d+)/)[1]));
+}
+const legacy=[{...page,prompt:"_____ หมายถึง แรงต่อพื้นที่",correct:0,options:["ความดัน","กำลัง"]}];
+assert.deepEqual(practiceSet(JSON.stringify(legacy)),legacy);
+const row=[0,"ข้อใดเป็นหน่วยที่เล็กที่สุดของธาตุ","อะตอม","เซลล์","โมเลกุล","เนื้อเยื่อ",notes[0]];
+const checked=collectPractice([{line:notes[0],...page}], [row,row,[9,...row.slice(1)],[0,"คำถามซ้ำคำตอบ","a","a","b","c","เฉลย"]]);
+assert.equal(checked.length,1);
+assert.equal(checked[0].options[checked[0].correct],"อะตอม");
 assert.deepEqual(practiceSet(JSON.stringify(quiz)),quiz);
 assert.equal(practiceSet(JSON.stringify([{...quiz[0],correct:8}])),null);
 assert.equal(practiceSet("malformed"),null);

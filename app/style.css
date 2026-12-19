@@ -3207,3 +3207,15 @@ select,
 .carve button:hover {
   background: var(--line);
 }
+
+.reader .quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.reader .quiz-choices button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  border-radius: 14px;
+}

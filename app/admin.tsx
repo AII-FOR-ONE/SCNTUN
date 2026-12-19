@@ -36,7 +36,7 @@ import { themes } from "./seasons";
 import { BulkPins } from "./bulk-pins";
 import {examBatch,examLabel,keepLabel,isExam,grades} from "./exam-sheets";
 import BulkSheets from "./bulk-sheets";
-import { practiceSet } from "./sheet-quiz";
+import { practiceSet, maxPractice } from "./sheet-quiz";
 import { readSheets, sheetDetails } from "./sheet-import";
 import { Plan } from "./tools";
 const labels: Data = {
@@ -436,7 +436,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
     B(true);
     notify({ key: "sheet", message: "กำลังอ่านเอกสาร…", error: false });
     try {
-      const { questions } = await readSheets(pdfLinks, 0);
+      const { questions } = await readSheets(pdfLinks, 0, [d.subject,d.grade].join(" "));
       if (!questions.length) throw Error();
       D((prev) => ({ ...prev, practice: JSON.stringify(questions) }));
       notify({
@@ -526,10 +526,11 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
         });
         const append = key === "more";
         const offset = append ? pdfLinks.length : 0;
-        const scan = await readSheets(files, offset).catch(() => ({
+        const scan = await readSheets(files, offset, [d.subject,d.grade].join(" ")).catch(() => ({
           questions: [],
           summary: "",
           failed: files.length,
+          incomplete: files.length,
         }));
         const guessed = sheetDetails(
           files[0].name,
@@ -539,7 +540,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
         const questions = [
           ...(append ? practice : []),
           ...scan.questions,
-        ].slice(0, 5);
+        ].slice(0, maxPractice);
         D((prev) => ({
           ...prev,
           title: prev.title || guessed.title,
@@ -559,10 +560,12 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
             " ไฟล์ · " +
             (scan.questions.length &&
             questions.length > (append ? practice.length : 0)
-              ? "มีควิซ " + questions.length + " ข้อ ตรวจแล้วกดบันทึก"
+              ? "มีควิซ " + questions.length + " ข้อ ตรวจแล้วกดบันทึก" +
+                (scan.incomplete ? " · บางไฟล์สร้างโจทย์ไม่ครบ 10 ข้อ" : "") +
+                (questions.length === maxPractice ? " · ครบ 60 ข้อแล้ว กรุณาแยกชีทสำหรับไฟล์ถัดไป" : "")
               : questions.length
                 ? "เก็บควิซเดิมไว้แล้ว กดสร้างใหม่เพื่ออ่านรวมทุกไฟล์"
-                : "เนื้อหาไม่พอสร้างควิซ บันทึกชีทได้ หรือใช้ PDF ที่เลือกข้อความได้") +
+                : "ยังสร้างไม่ครบ 10 ข้อ ลองสร้างใหม่หรือใช้ PDF ที่เลือกข้อความได้") +
             (scan.failed
               ? " · เปิดอ่านไม่ได้ " + scan.failed + " ไฟล์ โปรดตรวจ PDF ก่อนบันทึก"
               : ""),
@@ -796,7 +799,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                   />
                 </label>
                 <small>
-                  เว็บช่วยกรอกข้อมูลและทำควิซจากข้อความใน 30 หน้าแรกของแต่ละไฟล์
+                  ระบบคัดเนื้อหาจาก 60 หน้าแรกส่งให้ Cloudflare AI ร่างโจทย์ 10–12 ข้อต่อไฟล์ กรุณาใช้ชีทที่ไม่มีข้อมูลส่วนตัว
                   ตรวจให้เรียบร้อยก่อนบันทึก
                 </small>
                 {uploadNote.key === "sheet" && (
@@ -842,6 +845,7 @@ function Editor({ k, rows, year, selectEditor }: { k: string; rows: Row[]; year:
                         </summary>
                         <p>{q.prompt}</p>
                         <p>{q.options.join(" · ")}</p>
+                        {q.explain && <p>วิธีคิด · {q.explain}</p>}
                         <button
                           type="button"
                           className="remove-practice"

@@ -176,9 +176,9 @@ function LegacyBrowse({
     for (const [i,q] of generated.entries()) {
       questions.push({
         kind:"quiz",id:"practice-"+i,data:{
-          title:"เติมคำในช่องว่าง · ข้อ "+(questions.length+1),
+          title:(q.explain ? "แบบฝึกหัด · ข้อ " : "เติมคำในช่องว่าง · ข้อ ")+(questions.length+1),
           body:q.prompt,choices:q.options.join("\n"),answer:q.correct+1,
-          explain:"ไฟล์ "+q.file+" หน้า "+q.page+" · "+q.prompt.replaceAll("_____",q.options[q.correct])
+          explain:"ไฟล์ "+q.file+" หน้า "+q.page+" · "+(q.explain || q.prompt.replaceAll("_____",q.options[q.correct]))
         }
       });
     }
@@ -654,7 +654,7 @@ function Quiz({ list, title }: { list: Row[]; title: string }) {
         <article className="panel" key={id}>
           <h3>{d.title}</h3>
           <p>{d.body}</p>
-          <div className="tabs">
+          <div className="tabs quiz-choices">
             {d.choices.split("\n").map((v: string, i: number) => (
               <button
                 key={i}

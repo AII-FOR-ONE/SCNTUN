@@ -1,3 +1,5 @@
+import { generateQuiz } from "../../app/quiz-generator";
+import { can } from "../../app/model";
 import { GET as board } from "../../app/api/board/route";
 import { discover } from "./discover.mjs";
 import { shell } from "./shell.mjs";
@@ -52,6 +54,11 @@ async function handle(req, env, ctx) {
       req.headers.get("origin") !== new URL(req.url).origin
     )
       return new Response(null, { status: 403 });
+    if (path === "/api/practice") {
+      const actor = await identity();
+      if (!actor || !can(actor.role, "sheet")) return new Response(null, { status: 403 });
+      return generateQuiz(req, (model, input) => env.AI.run(model, input));
+    }
     if (path === "/api/upload/presign") return sign(req);
     if (path === "/api/manage") {
       const copy = new Request(req);
