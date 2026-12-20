@@ -63,3 +63,9 @@ Worker e595d15e-b247-4635-9074-258e344c7bd9, deployment 00e03818-c40d-40b5-bb5d-
 The database now contains one open year, 2570. Five school administrators moved to 2570, and the duplicate council and policy records were removed after checking the new copies and member links. The R2 cleanup removed 1,235 duplicates from earlier numbered site builds with matching relative paths, sizes and single-part ETags. The current static prefix v1797750934830 and v66 remain available. Older numbered builds may be incomplete.
 
 The Thai [handover guide](COUNCIL-GUIDE.pdf) covers editing, preparing a new year, managing application deadlines, and ownership transfer. Each dirty editor stays mounted in its own admin section until saved or discarded. Drafts do not persist beyond the open panel. The Worker uses the existing midnight Bangkok and hourly schedules to remove expired manual camp records by date. Feed updates filter out closed listings both before and after refresh. School calendar events and user-uploaded files are outside this cleanup.
+
+## Directory filters (version 68)
+
+Worker 79a902e0-ee2e-402e-a6c0-32ada086f3f5, deployment 3792378f-e7c9-48f0-bb27-92760c68cef6, serves scntun-site/house-colors-e595d15e-v1/app.js (SHA-256 3b0728787953424d61fdb7b6dd344355a07d3789d26d09a4e9422a81766b9400). Rebuild with `node scripts/house-colors.mjs /path/to/v67/worker.mjs /path/to/v67/app.js`. The previous Worker is v67 and the source backup is backup/pre-house-colors-1549a71.
+
+The two personnel tabs retain search and year selection. The house tab and admin form use the shared list from app/house-colors.ts. The directory defaults to yellow even if no members are listed. No data migration is required.

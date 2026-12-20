@@ -5,6 +5,7 @@ import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
 import { DraftDesk, useEditing, PencilLabel } from "./DraftDesk";
 import PolicyEditor from "./PolicyEditor";
+import { houseColors } from "./house-colors";
 import { academicYearChoices } from "./academic-years";
 import { Plan } from "./tools";
 const labels: Data = {
@@ -73,6 +74,7 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
   const keys = fields[k].split(" ");
   const options: Data = {
     year: academicYearChoices(years, rows).map(String),
+    ...(k === "house" ? { dep: houseColors } : {}),
     theme: ["default", "newyear", "valentine", "songkran", "motherday", "halloween", "loykrathong", "christmas", "mourning"],
     ...(k === "person" ? { tag: ["สภา", "บริหาร"] } : {}),
   };

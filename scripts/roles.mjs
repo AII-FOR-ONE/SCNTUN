@@ -68,3 +68,12 @@ assert.equal(directoryYear(people,[2570,2569],1),"2569");
 assert.equal(directoryYear(people,[2570,2569],0),"2570");
 assert.deepEqual(academicYearChoices([2570],[]),[2570,2571,2572,2573,2574,2575]);
 assert.equal(academicYearChoices([2571,2570],[]).includes(2576),true);
+
+import { houseColors, houseColor } from "../app/house-colors.ts";
+assert.deepEqual(houseColors, ["สีเหลือง", "สีแดง", "สีส้ม", "สีเขียว", "สีม่วง"]);
+for (const color of houseColors) {
+  assert.equal(houseColor(color), color);
+  assert.equal(houseColor(color.slice(2)), color);
+  assert.equal(houseColor("คณะ" + color), color);
+}
+assert.equal(houseColor(""), "");
