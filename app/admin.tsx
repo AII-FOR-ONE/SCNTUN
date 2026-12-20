@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
+import { DraftDesk, useEditing, PencilLabel } from "./DraftDesk";
 import PolicyEditor from "./PolicyEditor";
 import { academicYearChoices } from "./academic-years";
 import { Plan } from "./tools";
@@ -67,6 +68,7 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
   const [id, I] = useState(""),
     [d, D] = useState<Data>({ year: String(year) }),
     [busy, B] = useState(false);
+  const editing = useEditing(k, d, busy);
   const list = rows.filter((r) => r.kind === k);
   const keys = fields[k].split(" ");
   const options: Data = {
@@ -109,7 +111,9 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
           <button
             className="btn my-3"
             onClick={() => {
+              if (!editing.canLeave()) return;
               I("");
+              editing.mark({year:String(year)});
               D({ year: String(year) });
             }}
           >
@@ -124,11 +128,13 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
               (id === r.id ? "active" : "")
             }
             onClick={() => {
+              if (!editing.canLeave()) return;
               I(r.id);
-              D(k === "site" ? { ...copyLabels, ...r.data } : r.data);
+              const next = k === "site" ? { ...copyLabels, ...r.data } : r.data;
+              editing.mark(next); D(next);
             }}
           >
-            {r.data.title} {r.data.year}
+            {r.data.title} {r.data.year} <PencilLabel />
           </button>
         ))}
       </div>
@@ -138,6 +144,7 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
           className="panel"
           onSubmit={(e) => {
             e.preventDefault();
+            B(true);
             change({
               op: "save",
               k,
@@ -145,7 +152,7 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
               d: Object.fromEntries(
                 keys.filter((f) => d[f] !== undefined).map((f) => [f, d[f]]),
               ),
-            }, refresh);
+            }, () => { const next = id ? d : {year:String(year)}; editing.mark(next); D(next); refresh(); }).finally(()=>B(false));
           }}
         >
           <fieldset disabled={busy}>
@@ -268,7 +275,7 @@ function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: nu
               <button
                 type="button"
                 onClick={() =>
-                  confirm("ลบรายการนี้?") && change({ op: "delete", k, id }, () => { I(""); D({ year: String(year) }); refresh(); })
+                  confirm("ลบรายการนี้?") && change({ op: "delete", k, id }, () => { I(""); editing.mark({year:String(year)}); D({ year: String(year) }); refresh(); })
                 }
               >
                 ลบ
@@ -379,15 +386,14 @@ export default function Admin({
           </button>
         ))}
       </div>
-      {k === "pledge" ? (
+      <DraftDesk active={k} choose={K} editable={fields} labels={editors} render={key => key === "pledge" ? (
         <PolicyEditor rows={rows} years={years} submit={async payload => {
           const ok = !!(await api(payload));
           if (ok) refresh();
           return ok;
         }} />
-      ) : fields[k] ? (
-        <Editor key={k} k={k} rows={rows} years={years} refresh={refresh} />
-      ) : k === "analytics" ? (
+      ) : <Editor k={key} rows={rows} years={years} refresh={refresh} />} />
+      {fields[k] || k === "pledge" ? null : k === "analytics" ? (
         <div className="gridcards">
           {Object.keys(fields).map((f) => (
             <article key={f} className="panel">

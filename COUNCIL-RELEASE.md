@@ -55,3 +55,11 @@ Worker c61340c3-d953-4605-89ae-16afc7f3ad4b, deployment 07876ed3-590b-4eb4-9669-
 Supabase was updated separately in a single transaction. Year 2570 is active with independent copies of five council members and three pledges linked to the new member IDs. Year 2569 remains in the archive. School administrators stay in 2569. A Worker rollback keeps the database changes. The public client selects the highest opened year, so changing just the current_year flag cannot restore the older default.
 
 Admin editors offer five future years from the active year. Saving a row does not open that year. The year selector on the public site lists opened years only. Future entries are still readable through the content API.
+
+## Handover (version 67)
+
+Worker e595d15e-b247-4635-9074-258e344c7bd9, deployment 00e03818-c40d-40b5-bb5d-12efbcfcb10d, serves scntun-site/handover-c61340c3-v1/app.js (SHA-256 bfa240eca98ecfa02b40f450060d5647f534f094d7e6c6db909fb826d27a15c7). Source backup is backup/pre-handover-e5c793e. Rebuild with `node scripts/handover.mjs /path/to/v66/worker.mjs /path/to/v66/app.js` and check the generated Worker with `node scripts/check-handover.mjs /path/to/v66/worker.mjs.v67.mjs`. Use v66 for a Worker rollback. This does not undo data changes.
+
+The database now contains one open year, 2570. Five school administrators moved to 2570, and the duplicate council and policy records were removed after checking the new copies and member links. The R2 cleanup removed 1,235 duplicates from earlier numbered site builds with matching relative paths, sizes and single-part ETags. The current static prefix v1797750934830 and v66 remain available. Older numbered builds may be incomplete.
+
+The Thai [handover guide](COUNCIL-GUIDE.pdf) covers editing, preparing a new year, managing application deadlines, and ownership transfer. Each dirty editor stays mounted in its own admin section until saved or discarded. Drafts do not persist beyond the open panel. The Worker uses the existing midnight Bangkok and hourly schedules to remove expired manual camp records by date. Feed updates filter out closed listings both before and after refresh. School calendar events and user-uploaded files are outside this cleanup.

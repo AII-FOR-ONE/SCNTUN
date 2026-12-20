@@ -66,3 +66,5 @@ assert.ok([2569,2571,2575].every(y=>available.includes(y)));
 assert.equal(new Set(available).size,available.length);
 assert.equal(directoryYear(people,[2570,2569],1),"2569");
 assert.equal(directoryYear(people,[2570,2569],0),"2570");
+assert.deepEqual(academicYearChoices([2570],[]),[2570,2571,2572,2573,2574,2575]);
+assert.equal(academicYearChoices([2571,2570],[]).includes(2576),true);

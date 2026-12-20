@@ -1,4 +1,5 @@
 "use client";
+import { useEditing } from "./DraftDesk";
 import { useRef, useState } from "react";
 import type { Data, Row } from "./model";
 import { academicYearChoices } from "./academic-years";
@@ -32,6 +33,7 @@ export default function PolicyEditor({
   const [id, setId] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const editing = useEditing("pledge", draft, busy);
   const top = useRef<HTMLDivElement>(null);
   const available = academicYearChoices(years, rows);
   function focusPanel() {
@@ -48,16 +50,16 @@ export default function PolicyEditor({
       number++;
     setMessage("");
     setId(row?.id || "");
-    setDraft(
-      row
-        ? { ...row.data }
-        : {
-            year: String(years[0]),
-            number: String(number),
-            title: "",
-            body: "",
-          },
-    );
+    const initial = row
+      ? { ...row.data }
+      : {
+          year: String(years[0]),
+          number: String(number),
+          title: "",
+          body: "",
+        };
+    editing.mark(initial);
+    setDraft(initial);
     focusPanel();
   }
   function close(text = "") {
@@ -148,7 +150,10 @@ export default function PolicyEditor({
           <fieldset disabled={busy}>
             <div className="pm-head">
               <h3>{id ? "แก้ไขนโยบาย" : "เพิ่มนโยบาย"}</h3>
-              <button type="button" onClick={() => close()}>
+              <button
+                type="button"
+                onClick={() => editing.canLeave() && close()}
+              >
                 ยกเลิก
               </button>
             </div>

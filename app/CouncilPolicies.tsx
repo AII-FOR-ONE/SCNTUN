@@ -125,13 +125,6 @@ export default function CouncilPolicies({
             className={styles.row}
             style={{ animationDelay: Math.min(idx, 5) * 70 + "ms" }}
           >
-            {people.length > 0 && (
-              <div className={styles.gallery} data-count={people.length}>
-                {people.map((member) => (
-                  <Portrait key={member.id} member={member} />
-                ))}
-              </div>
-            )}
             <div className={styles.title}>
               <div className={styles.index}>
                 นโยบายที่ {String(number).padStart(2, "0")}
@@ -148,10 +141,13 @@ export default function CouncilPolicies({
             {policy.data.body && <PolicyBody body={policy.data.body} />}
             {people.length > 0 && (
               <ul className={styles.names}>
-                {people.map(({ id, data }) => (
-                  <li key={id}>
-                    <strong>{data.title}</strong>
-                    {data.position && <span>{data.position}</span>}
+                {people.map((member) => (
+                  <li key={member.id}>
+                    <Portrait member={member} />
+                    <div>
+                      <strong>{member.data.title}</strong>
+                      {member.data.position && <span>{member.data.position}</span>}
+                    </div>
                   </li>
                 ))}
               </ul>

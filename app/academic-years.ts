@@ -8,9 +8,7 @@ export function academicYearChoices(years: number[], rows: Row[]) {
     .filter((r) => ["person", "house", "pledge"].includes(r.kind))
     .map((r) => Number(r.data.year))
     .filter((year) => Number.isInteger(year) && year >= 1000 && year <= 9999);
-  for (const year of [...years, ...existing, current - 1, current - 2].sort(
-    (a, b) => b - a,
-  ))
+  for (const year of [...years, ...existing].sort((a, b) => b - a))
     options.add(year);
   return [...options];
 }

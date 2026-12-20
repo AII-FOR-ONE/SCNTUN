@@ -1,0 +1,164 @@
+.desk-form {
+  min-width: 0;
+}
+.desk-form[hidden] {
+  display: none !important;
+}
+.record-pencil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.records button:has(.record-pencil) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  min-height: 52px;
+}
+.records button:is(:hover, :focus-visible) .record-pencil,
+.record-pencil:hover {
+  background: var(--accent);
+  color: var(--card);
+}
+.drafts {
+  text-align: left;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  background: var(--card);
+  padding: 14px 16px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.drafts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.drafts button:first-child {
+  text-align: left;
+  color: var(--accent);
+  min-height: 44px;
+}
+.drafts button:first-child:hover {
+  text-decoration: underline;
+}
+.drafts button.btn {
+  padding: 7px 14px;
+  min-height: 42px;
+  font-size: 14px;
+}
+.desk-form .save-bar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.desk-form .edit-form {
+  scroll-margin-top: 110px;
+}
+.desk-form .edit-work:has(.records):not(:has(form)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-form .edit-work:not(:has(form)) .records {
+  max-height: none;
+}
+.edit-work.editor-site > .site-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  grid-column: 1/-1;
+  gap: 10px;
+}
+.site-start .record-pencil {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page main :is(.page-title, .info-hero, .hero-copy, .console-banner),
+  .desk-form:not([hidden]),
+  .drafts,
+  .policy-manager form {
+    animation: sc-rise 0.38s cubic-bezier(0.22, 0.72, 0.24, 1) backwards;
+  }
+  .page
+    main
+    :is(.gridcards, .pf-grid, .hero-buttons, .tabs, .records)
+    > :nth-child(-n + 12) {
+    animation: sc-rise 0.36s cubic-bezier(0.18, 0.74, 0.25, 1) backwards;
+  }
+  .page
+    main
+    :is(.gridcards, .pf-grid, .hero-buttons, .tabs, .records)
+    > :nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .page
+    main
+    :is(.gridcards, .pf-grid, .hero-buttons, .tabs, .records)
+    > :nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .page
+    main
+    :is(.gridcards, .pf-grid, .hero-buttons, .tabs, .records)
+    > :nth-child(n + 4) {
+    animation-delay: 135ms;
+  }
+  .page
+    main
+    :is(
+      .btn,
+      .record-pencil,
+      .tabs button,
+      .portrait-frame,
+      .gridcards article
+    ) {
+    transition:
+      translate 0.22s,
+      scale 0.22s,
+      box-shadow 0.22s,
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .page :is(.btn, .tabs button, .records button):active {
+    scale: 0.97;
+  }
+  .page main .scPolicy-index:after {
+    transform-origin: left;
+    animation: sc-ink 0.58s 0.16s both;
+  }
+  .scPolicy-row:has(.scPolicy-details[open]) .scPolicy-names {
+    animation: sc-rise 0.32s backwards;
+  }
+  @media (hover: hover) {
+    .page main :is(.btn, .gridcards article, .tabs button):hover {
+      translate: 0 -2px;
+    }
+    .page main :is(.portrait-frame, .record-pencil):hover {
+      scale: 1.04;
+    }
+  }
+}
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes sc-ink {
+  from {
+    scale: 0 1;
+  }
+}

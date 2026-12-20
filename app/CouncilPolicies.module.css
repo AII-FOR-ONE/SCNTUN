@@ -24,9 +24,8 @@
 .row {
   --tone: #90caff;
   display: grid;
-  grid-template-columns: clamp(164px, 23vw, 260px) minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  gap: 12px clamp(22px, 3vw, 42px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   padding: clamp(16px, 2.6vw, 32px);
   margin: 0;
   border: 1px solid var(--line);
@@ -47,15 +46,6 @@
 .row:nth-child(4n) {
   --tone: #c0afff;
 }
-.gallery {
-  grid-row: 1/4;
-  align-self: center;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  padding: 0;
-}
 .portrait {
   position: relative;
   aspect-ratio: 1;
@@ -68,29 +58,6 @@
   outline: 2px solid var(--card);
   width: calc(33.33% - 5px);
   transition: transform 0.32s;
-}
-.gallery .portrait {
-  border-radius: 0;
-  background: none;
-  outline: none;
-  aspect-ratio: 1.08;
-}
-.gallery[data-count="1"] .portrait {
-  width: 100%;
-}
-/* The production directory renderer handles its own mask and zoom. */
-.gallery .portrait > div {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.gallery .portrait > img {
-  -webkit-mask-image: linear-gradient(black 62%, #000d 73%, transparent 99%);
-  mask-image: linear-gradient(black 62%, #000d 73%, transparent 99%);
-}
-.gallery:is([data-count="2"], [data-count="3"], [data-count="4"]) .portrait {
-  width: calc(50% - 4px);
 }
 .portrait > img {
   position: absolute;
@@ -107,12 +74,7 @@
 .title,
 .body,
 .names {
-  grid-column: 2;
   min-width: 0;
-}
-.title:first-child,
-.title:first-child + .body {
-  grid-column: 1/-1;
 }
 .index {
   color: var(--accent);
@@ -156,12 +118,39 @@
   font-size: 14px;
 }
 .names li {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
-.names span {
+.names li div {
+  min-width: 0;
+}
+.names li strong,
+.names li span {
+  display: block;
+}
+.names li div > span {
   color: var(--muted);
   font-size: 13px;
+}
+.names .portrait {
+  flex: 0 0 clamp(58px, 5.5vw, 76px);
+  width: auto;
+  background: none;
+  outline: none;
+  border-radius: 0;
+}
+.names .portrait > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.names .portrait > img {
+  -webkit-mask-image: linear-gradient(black 62%, transparent 99%);
+  mask-image: linear-gradient(black 62%, transparent 99%);
 }
 .picker {
   grid-column: 1/-1;
@@ -224,27 +213,8 @@
 }
 @media (max-width: 680px) {
   .row {
-    grid-template-columns: 32% minmax(0, 1fr);
-    grid-template-rows: auto;
-    gap: 14px;
-    padding: 15px;
+    padding: 18px;
     border-radius: 17px;
-  }
-  .gallery {
-    grid-row: 1;
-    gap: 4px;
-  }
-  .gallery[data-count="1"] .portrait {
-    aspect-ratio: 1;
-  }
-  .gallery:not([data-count="1"]) .portrait {
-    width: calc(50% - 3px);
-  }
-  .gallery[data-count="2"] .portrait {
-    width: 68%;
-  }
-  .title {
-    align-self: center;
   }
   .index {
     font-size: 14px;
@@ -255,24 +225,19 @@
   .title h2 {
     font-size: clamp(19px, 5vw, 23px);
   }
-  .body,
   .names {
-    grid-column: 1/-1;
-  }
-  .names {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
-    gap: 12px;
+    flex-direction: column;
+    gap: 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .row {
     animation: policyEnter 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
   }
-  .gallery .portrait {
+  .names .portrait {
     animation: policyReveal 0.5s ease-out backwards;
   }
-  .gallery .portrait:nth-child(even) {
+  .names li:nth-child(even) .portrait {
     animation-delay: 0.09s;
   }
   @media (hover: hover) {
@@ -280,7 +245,7 @@
       transform: translateY(-3px);
       box-shadow: 0 12px 32px #142d5612;
     }
-    .gallery .portrait:hover {
+    .names .portrait:hover {
       transform: scale(1.045);
     }
   }
@@ -346,9 +311,6 @@
 .details:not([open]) summary span:last-child,
 .details[open] summary span:first-child {
   display: none;
-}
-.row:has(.details[open]) .gallery {
-  align-self: start;
 }
 @media (prefers-reduced-motion: no-preference) {
   .details summary::after {
