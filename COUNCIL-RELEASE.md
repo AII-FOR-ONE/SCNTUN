@@ -13,3 +13,11 @@ Worker version 59 (e5c6f48f-c321-4255-98c4-55e697ffa5a0), deployment 0fbe6e57-19
 The production bundle has no matching source in main. Run `node scripts/council-release.mjs --check /path/to/original/worker.mjs /path/to/original/app.js` with the original version's module and asset to reproduce the two patched files locally. This adapter depends on the specific compiled bundle. Use the original Worker bindings and runtime. Do not commit the downloaded bundles or any credentials.
 
 The live editor is at https://scntun.pages.dev/admin#pledge for president and super_admin. New content uses kind pledge with id pledge-{year}-{number}. Selecting a year and number already in use requires editing the existing entry.
+
+## Admin navigation and title update (version 60)
+
+The active release superseding v59 is Worker b010a448-130f-4603-af14-63ef22d0f210, deployment 584f5d39-5b41-40b3-8b58-8aca9685342a. Its R2 object scntun-site/admin-e5c6f48f-v1/app.js has SHA-256 1886766b40a89b5ba0156f59aa3726d8cae70a5f5eb1e7e743e1508cf68853a9. Roll back to v59 to undo only this update. The source before this update is in backup/pre-admin-speed-d005c83.
+
+Reproduce this release with `node scripts/admin-release.mjs --check /path/to/v59/worker.mjs /path/to/v59/app.js`. The adapter leaves the original files untouched. It renders a pending state while loading admin data, checks permissions before querying private records, and runs independent reads concurrently.
+
+The existing site.webTitle field is now at the top of the site editor. Clear it and save to follow the council title and name, or enter a custom browser title. Deployment does not change the saved title or any existing data.
