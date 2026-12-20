@@ -31,6 +31,7 @@ function valid(k: string, d: Data) {
     if (["x", "y"].includes(f)) continue;
     if (value != null && typeof value !== "string") return false;
     const optional =
+      f === "memberIds" ||
       Object.hasOwn(copyLabels, f) ||
       ["logo", "start", "body", "image", "url"].includes(f) ||
       (f === "end" && k === "site");
@@ -197,6 +198,7 @@ export async function POST(req: Request) {
         if (k === "pledge") {
           if (!/^\d{4}$/.test(d.year) || !/^[1-9]\d{0,2}$/.test(d.number))
             return bad();
+          if (d.memberIds && (d.memberIds.length > 8192 || !/^[a-zA-Z0-9_-]+(,[a-zA-Z0-9_-]+)*$/.test(d.memberIds))) return bad();
           key = `pledge-${d.year}-${d.number}`;
           if (id && id !== key) return bad();
         }

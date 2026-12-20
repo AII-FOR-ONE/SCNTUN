@@ -27,3 +27,11 @@ The existing site.webTitle field is now at the top of the site editor. Clear it 
 Worker 3bfdc6fa-a283-4abf-97d7-f97451a96e0b supersedes v60. Deployment 24cc0685-0f6d-45b4-829f-a1bef4da8c0f uses scntun-site/policies-b010a448-v1/app.js (SHA-256 3dd3d045fe695a3e5b9d4e264d2f774f972ffcac96de17e9a9fd64e1b3768601). Only saved pledge rows render. The fallback icon stays hidden behind transparent portraits.
 
 Run `node scripts/council-release.mjs --refresh /path/to/v60/worker.mjs /path/to/v60/app.js` to reproduce. Use the backup/pre-policy-display-d45b51a branch to reproduce earlier releases. Roll back to Worker v60 to undo this change without modifying any data.
+
+## Multiple council members (version 63)
+
+Production Worker 31a737f7-99e1-4bf8-a25f-8e2b760bc87f, deployment e9aa2f87-e624-4a26-9ac4-d38d240a4edf, uses scntun-site/policy-groups-3bfdc6fa-v2/app.js (SHA-256 f8a6fda3993038be53865ca880b0677ac20bf2341bc230ccc472ee35c1acd66c). Version 62 was a preview. Roll back to v61 to restore the previous site. Avoid editing pledges from the older form after a rollback because that form omits memberIds.
+
+Run `node scripts/policy-groups.mjs /path/to/v61/worker.mjs /path/to/v61/app.js` to reproduce v63. For v61 and earlier scripts use their matching source snapshots. The pre-change source is backup/pre-policy-empty-12b8a14.
+
+Pledge data can store memberIds as a comma-separated list in selection order. Only current-year council members resolve. An absent or empty list keeps automatic rotation. No migration is needed. Body text with คำโปรย and คำอธิบาย on separate heading lines is presented as a summary with expandable details. Other body text is shown in full.

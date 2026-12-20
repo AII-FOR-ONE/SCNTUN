@@ -46,10 +46,15 @@ const people = [
 ];
 assert.equal(councilPolicies(people, 2569).length, 0);
 const slots = councilPolicies([...people, pledge(10), pledge(6)], 2569);
-assert.deepEqual(slots.map((s) => s.member.id), ["1", "5"]);
+assert.deepEqual(slots.map((s) => s.people[0].id), ["1", "5"]);
 assert.deepEqual(slots.map(s => s.number), [6, 10]);
-assert.equal(councilPolicies([...people, pledge(4)], 2569)[0].member.id, "4");
+assert.equal(councilPolicies([...people, pledge(4)], 2569)[0].people[0].id, "4");
 assert.equal(slots[0].policy.id, "pledge-2569-6");
-assert.equal(councilPolicies([pledge(2)], 2569)[0].member, undefined);
+assert.equal(councilPolicies([pledge(2)], 2569)[0].people.length, 0);
 assert.deepEqual(councilPolicies([], 2569), []);
 console.log("Council policy order, year and portrait rotation OK");
+const grouped = pledge(1);
+grouped.data.memberIds = "5,2,5,7,6,missing";
+assert.deepEqual(councilPolicies([...people,grouped],2569)[0].people.map(r=>r.id), ["5","2"]);
+grouped.data.memberIds = "missing";
+assert.deepEqual(councilPolicies([...people,grouped],2569)[0].people, []);

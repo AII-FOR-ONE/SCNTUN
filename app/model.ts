@@ -54,7 +54,7 @@ export const fields: Record<string, string> = {
   site:
     "title name school body image logo color theme start end contact url privacy " +
     Object.keys(copyLabels).join(" "),
-  pledge: "year number title body",
+  pledge: "year number title body memberIds",
   policy: "title body image",
   news: "title date tag body image url",
   event: "title date end tag body url",
@@ -99,21 +99,24 @@ export function clean(s: string) {
   );
 }
 
-export function councilPolicies(rows: Row[], year: number) {
-  const current = rows.filter((r) => Number(r.data.year) === year);
-  const members = current
-    .filter((r) => r.kind === "person" && r.data.tag === "สภา")
+export function councilMembers(rows: Row[], year: number) {
+  return rows
+    .filter((r) => Number(r.data.year) === year && r.kind === "person" && r.data.tag === "สภา")
     .sort((a, b) => (+a.data.order || Infinity) - (+b.data.order || Infinity));
-  // A missing policy must not change which member appears on later numbers.
-  return current
-    .filter((r) => r.kind === "pledge")
+}
+
+export function councilPolicies(rows: Row[], year: number) {
+  const members = councilMembers(rows, year);
+  const byId = new Map(members.map((member) => [member.id, member]));
+  return rows
+    .filter((r) => r.kind === "pledge" && Number(r.data.year) === year)
     .sort((a, b) => Number(a.data.number) - Number(b.data.number))
     .map((policy) => {
       const number = Number(policy.data.number);
-      return {
-        number,
-        member: members.length ? members[(number - 1) % members.length] : undefined,
-        policy,
-      };
+      const ids = new Set<string>((policy.data.memberIds || "").split(",").filter(Boolean));
+      const people = ids.size
+        ? [...ids].flatMap((id) => byId.get(id) ?? [])
+        : members.length ? [members[(number - 1) % members.length]] : [];
+      return { number, people, policy };
     });
 }

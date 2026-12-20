@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { councilPolicies, Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
+import { PolicyPicker } from "./CouncilPolicies";
 import { Plan } from "./tools";
 const labels: Data = {
   ...copyLabels,
@@ -108,7 +109,7 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
       <div className="panel">
         <h3>{editors[k]}</h3>
         {k === "pledge" && (
-          <p>กรอกเลขข้อ ชื่อ และรายละเอียด รูปสมาชิกจะวนตามลำดับในทำเนียบปี {year} เมื่อบันทึกแล้วจะแสดงบนหน้า <a href="/council-policies">นโยบาย</a> ทันที</p>
+          <p>กรอกเลขข้อ ชื่อ และรายละเอียด เลือกรูปสมาชิกได้หลายคนจากทำเนียบปี {year} เมื่อบันทึกแล้วจะแสดงบนหน้า <a href="/council-policies">นโยบาย</a> ทันที</p>
         )}
         {!["site", "policy"].includes(k) && (
           <button
@@ -169,6 +170,7 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
               <p>ไฟล์ R2 เป็นสาธารณะทันที ตรวจเอกสารและยืนยันทั้งสองข้อก่อนเลือกไฟล์</p>
             )}
             {keys.map((f) => {
+              if (f === "memberIds") return <PolicyPicker key={f} rows={rows} year={year} value={d.memberIds} onChange={(memberIds) => D({ ...d, memberIds })} />;
               const set = (v: any) => D({ ...d, [f]: v });
               const props = {
                 value: d[f] ?? (f === "number" ? nextNumber : ""),
