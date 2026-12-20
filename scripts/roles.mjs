@@ -58,3 +58,11 @@ grouped.data.memberIds = "5,2,5,7,6,missing";
 assert.deepEqual(councilPolicies([...people,grouped],2569)[0].people.map(r=>r.id), ["5","2"]);
 grouped.data.memberIds = "missing";
 assert.deepEqual(councilPolicies([...people,grouped],2569)[0].people, []);
+
+import { academicYearChoices, directoryYear } from "../app/academic-years.ts";
+const available = academicYearChoices([2570,2569],people);
+assert.equal(available[0],2570);
+assert.ok([2569,2571,2575].every(y=>available.includes(y)));
+assert.equal(new Set(available).size,available.length);
+assert.equal(directoryYear(people,[2570,2569],1),"2569");
+assert.equal(directoryYear(people,[2570,2569],0),"2570");

@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { Data, Row } from "./model";
+import { academicYearChoices } from "./academic-years";
 import { PolicyPicker } from "./CouncilPolicies";
 import "./policy-editor.css";
 
@@ -32,7 +33,7 @@ export default function PolicyEditor({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const top = useRef<HTMLDivElement>(null);
-  const available = [...new Set([...years, ...list.map((r) => +r.data.year)])];
+  const available = academicYearChoices(years, rows);
   function focusPanel() {
     requestAnimationFrame(() => {
       top.current?.focus({ preventScroll: true });
@@ -190,7 +191,12 @@ export default function PolicyEditor({
               <p role="alert">มีนโยบายเลขข้อนี้ในปีที่เลือกแล้ว กรุณาใช้เลขอื่น</p>
             )}
             {+draft.year !== years[0] && (
-              <p>หน้าเว็บแสดงเฉพาะนโยบายปีการศึกษา {years[0]}</p>
+              <p>
+                ปีหลักคือ {years[0]} ·{" "}
+                {+draft.year > years[0]
+                  ? "นโยบายนี้จะปรากฏเมื่อเปิดปีการศึกษาที่เลือก"
+                  : "นโยบายนี้จะแสดงในปีย้อนหลัง"}
+              </p>
             )}
             <p className="pm-hint">
               วันที่จะแสดงใต้ชื่อนโยบาย เมื่อบันทึกแล้วการเปลี่ยนแปลงมีผลทันที

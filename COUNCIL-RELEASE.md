@@ -47,3 +47,11 @@ Run `node scripts/instant-admin.mjs /path/to/v63/worker.mjs /path/to/v63/app.js`
 Worker dd075a2e-406f-4eab-8212-6803d299623a, deployment e7e8122a-f1e0-4c55-b6f7-0eb0aac5eccd, uses scntun-site/policy-edit-c7cd1c67-v1/app.js (SHA-256 a840d87ce8fdd24277abb9454960e4aa4d5757126fbab214269ff3153aa1cbb7). Run `node scripts/policy-edit-release.mjs /path/to/v64/worker.mjs /path/to/v64/app.js` to reproduce. The previous Worker is v64 and the pre-change source is backup/pre-policy-pencil-b414e58. If rolling back, avoid editing dated pledges using the v64 form which omits date.
 
 The admin list at /admin#pledge opens a prefilled editor per row. The optional date is a display date, with immediate publication on save. Existing rows without dates still work. Changing the year or number updates the original row and its unique key in the same statement. Duplicate keys return HTTP 409.
+
+## Future academic years and archives (version 66)
+
+Worker c61340c3-d953-4605-89ae-16afc7f3ad4b, deployment 07876ed3-590b-4eb4-9669-b52ee43741d7, serves scntun-site/academic-years-dd075a2e-v1/app.js (SHA-256 1656c75a3fc0815024d23d78ea755ddaaeac229ce4ca9bfdaa60695092687e05). Reproduce with `node scripts/future-years.mjs /path/to/v65/worker.mjs /path/to/v65/app.js`. Source backup is backup/pre-future-years-4ed61c1. Redeploy v65 for a client rollback.
+
+Supabase was updated separately in a single transaction. Year 2570 is active with independent copies of five council members and three pledges linked to the new member IDs. Year 2569 remains in the archive. School administrators stay in 2569. A Worker rollback keeps the database changes. The public client selects the highest opened year, so changing just the current_year flag cannot restore the older default.
+
+Admin editors offer five future years from the active year. Saving a row does not open that year. The year selector on the public site lists opened years only. Future entries are still readable through the content API.

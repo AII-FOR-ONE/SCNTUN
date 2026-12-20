@@ -115,6 +115,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     setDark(localStorage.mode === "dark");
     if (location.search.includes("auth=failed")) alert("เข้าสู่ระบบไม่สำเร็จ");
   }, []);
+  const [archiveYear, setArchiveYear] = useState<number>();
   const siteRow = rows.find((r) => r.id === "site");
   const site = {
     ...copyLabels,
@@ -352,7 +353,14 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           <h1>{heading}</h1>
           {current && <p>{current.data.body}</p>}
           {route === "council-policies" && !extra.error && (
-            <CouncilPolicies rows={rows} year={years[0]} />
+            <>
+              <label>ปีการศึกษา
+                <select value={archiveYear ?? years[0]} onChange={e=>setArchiveYear(Number(e.target.value))}>
+                  {years.map(year=><option key={year}>{year}</option>)}
+                </select>
+              </label>
+              <CouncilPolicies rows={rows} year={archiveYear ?? years[0]} />
+            </>
           )}
           {route === "policies" && policyGrid}
           {[

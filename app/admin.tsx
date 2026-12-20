@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
 import PolicyEditor from "./PolicyEditor";
+import { academicYearChoices } from "./academic-years";
 import { Plan } from "./tools";
 const labels: Data = {
   ...copyLabels,
@@ -61,13 +62,15 @@ function backup(obj: Data, csv: boolean) {
 async function change(payload: Data, refresh: () => void) {
   if (await api(payload)) refresh();
 }
-function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: number; refresh: () => void }) {
+function Editor({ k, rows, years, refresh }: { k: string; rows: Row[]; years: number[]; refresh: () => void }) {
+  const year = years[0];
   const [id, I] = useState(""),
     [d, D] = useState<Data>({ year: String(year) }),
     [busy, B] = useState(false);
   const list = rows.filter((r) => r.kind === k);
   const keys = fields[k].split(" ");
   const options: Data = {
+    year: academicYearChoices(years, rows).map(String),
     theme: ["default", "newyear", "valentine", "songkran", "motherday", "halloween", "loykrathong", "christmas", "mourning"],
     ...(k === "person" ? { tag: ["สภา", "บริหาร"] } : {}),
   };
@@ -383,7 +386,7 @@ export default function Admin({
           return ok;
         }} />
       ) : fields[k] ? (
-        <Editor key={k} k={k} rows={rows} year={years[0]} refresh={refresh} />
+        <Editor key={k} k={k} rows={rows} years={years} refresh={refresh} />
       ) : k === "analytics" ? (
         <div className="gridcards">
           {Object.keys(fields).map((f) => (

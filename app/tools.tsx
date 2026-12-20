@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { directoryYear } from "./academic-years";
 import { QRCodeSVG } from "qrcode.react";
 import { MapPin, Bookmark } from "lucide-react";
 import { Row, Data, boards, today } from "./model";
@@ -145,6 +146,7 @@ export function Browse({
           list={tabs}
           value={tab}
           set={(v) => {
+            if (route === "directory" && years) Y(directoryYear(rows, years, tabs.indexOf(v)));
             setTab(v);
             A("");
             B("");
