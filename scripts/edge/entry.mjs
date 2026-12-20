@@ -8,7 +8,7 @@ import { scope, db, identity } from "./server";
 import { POST as manage } from "../../app/api/manage/route";
 import { POST as sign } from "../../app/api/upload/presign/route";
 import { routes } from "./routes.mjs";
-import { pageData } from "../../app/page-data";
+import { pageData, readRevision } from "../../app/page-data";
 import { conditions } from "../../app/weather";
 import schema from "../../supabase/schema.sql";
 const headers = {
@@ -114,9 +114,10 @@ async function handle(req, env, ctx) {
       req.headers.get("x-weather") === "separate"
     ) {
       const url = new URL(req.url);
-      url.search = "?v=" + release + "&route=" + encodeURIComponent(route);
+      const version = await readRevision();
+      url.search = "?v=" + release + "&version=" + (version || "") + "&route=" + encodeURIComponent(route);
       return cached(url.toString(), 25, ctx, async () => {
-        const { ready, ...props } = await pageData(route.slice(1), false);
+        const { ready, ...props } = await pageData(route.slice(1), false, version);
         return Response.json(props, { headers });
       });
     }

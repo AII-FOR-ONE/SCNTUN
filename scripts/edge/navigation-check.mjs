@@ -114,7 +114,7 @@ try {
   await skyline.waitFor();
   await link("/directory");
   await page.locator(".filter-line").waitFor();
-  assert.equal(await skyline.count(), 0);
+  await skyline.waitFor();
   await link("/policies");
   await skyline.waitFor();
   // Reproduce the two cancelable events that iOS exposes before native

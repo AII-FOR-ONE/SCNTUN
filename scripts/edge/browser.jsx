@@ -126,6 +126,7 @@ async function load(force = false) {
       years: data.years,
       role: data.role,
       extra: {
+        version: data.extra.version,
         boardCount: data.extra.boardCount || 0,
         error: data.extra.error,
       },
@@ -212,7 +213,7 @@ async function start() {
   document.addEventListener("visibilitychange", refreshSky);
   installPull(() => load(true));
   window.addEventListener("scntun:refresh", () => {
-    if (path() === "/admin") void load(true);
+    void load(true);
   });
   document.addEventListener("click", (event) => {
     const a = event.target.closest?.("a[href]");

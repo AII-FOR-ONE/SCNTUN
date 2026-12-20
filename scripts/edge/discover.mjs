@@ -1,5 +1,5 @@
 import { refreshFeeds, publicFeed } from "../../app/feeds";
-const key = "scntun-site/discovery-v1.json";
+const key = "scntun-site/discovery-v2.json";
 let running;
 async function sync(bucket, previous, hourly) {
   if (running) return running;

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
+import { usePortalUpdates } from "./portal-updates";
 import { installPageGestures } from "./page-gestures";
 import {
   Moon,
@@ -34,7 +35,7 @@ import { Browse, Academic, MapHub, Feedback } from "./tools";
 import { Calendar } from "./calendar";
 import { Weather, Social, Information } from "./information";
 import Admin from "./admin";
-import { useDiscovery } from "./discover";
+import { useDiscovery, useOpenCamps } from "./discover";
 import { Community } from "./community";
 import Finder from "./finder";
 import { Hub, GoogleIcon } from "./hub";
@@ -272,6 +273,7 @@ function Air({ pm, full = false }: { pm: Data | null; full?: boolean }) {
 }
 export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   useEffect(installPageGestures, []);
+  usePortalUpdates(extra.version);
   const staff = roles.includes(role) && role !== "student";
   const [dark, setDark] = useState(false),
     [menu, open] = useState(false);
@@ -288,14 +290,14 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
   const [searching, setSearching] = useState(false);
   const discovery = useDiscovery(searching ? "" : route === "policies/portfolio-camp" ? "inactive" : route);
   const external = discovery?.rows || [];
-  const camps = [
+  const camps = useOpenCamps([
     ...rows.filter((r) => r.kind === "camp"),
     ...external.filter(
       (r) =>
         r.kind === "camp" &&
         !rows.some((x) => x.kind === "camp" && x.data.url === r.data.url),
     ),
-  ];
+  ]);
   const events = [
     ...rows.filter((r) => r.kind === "event"),
     ...external.filter((r) => r.kind === "event"),
@@ -327,7 +329,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     .filter(Boolean);
   const current = policies.find((r) => route === "policies/" + r.id);
   const showSchool =
-    Boolean(current) || ["policies", "calendar", "announcements"].includes(route);
+    Boolean(current) || ["policies", "calendar", "announcements", "directory"].includes(route);
   const heading =
     current?.data.title ||
     (
@@ -659,11 +661,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
                   route={route}
                   years={years}
                   times={discovery?.times}
-                  rows={
-                    route.includes("portfolio")
-                      ? [...rows.filter((r) => r.kind !== "camp"), ...camps]
-                      : rows
-                  }
+                  rows={rows}
                 />
               )}
               {current?.id === "academic" && <Academic rows={rows} />}

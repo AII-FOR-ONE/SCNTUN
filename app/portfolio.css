@@ -741,3 +741,14 @@
     display: none;
   }
 }
+.pf-sources {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.pf-sources summary {
+  padding: 16px 0;
+  font-weight: 600;
+  color: var(--sub);
+  cursor: pointer;
+}
+.pf-summary small { color: var(--sub); }

@@ -27,7 +27,7 @@ import {
   universityName,
 } from "./portfolio-search";
 import { Reader } from "./reader";
-import { useDiscovery } from "./discover";
+import { useDiscovery, useOpenCamps } from "./discover";
 import { interests, hasTopic } from "./topics";
 
 const storage = "scntun-opportunities-v1";
@@ -121,9 +121,9 @@ function listingText(value) {
     .replace(/ +/g, " ")
     .trim();
 }
-function opportunities(rows, external) {
+function opportunities(rows) {
   const seen = new Set();
-  return [...rows, ...external]
+  return rows
     .filter((r) => {
       if (r.kind !== "camp" || !safe(r.data.url) || seen.has(r.data.url))
         return false;
@@ -351,10 +351,11 @@ function ResourceCard({ item, marked, toggle, index }) {
       </div>
       <h3>{item.name}</h3>
       {item.desc && <p>{item.desc}</p>}
+      {item.meta?.source && <small>{item.meta.source}</small>}
       {item.date && (
         <small>
           <Clock3 size={15} aria-hidden="true" />
-          ปิดรับ {dateText(item.date)}
+          ปิดรับ {dateText(item.date)}{item.meta?.time ? " เวลา "+item.meta.time+" น." : ""}
         </small>
       )}
       <div className="pf-resource-actions">
@@ -418,8 +419,7 @@ export default function PortfolioExplorer({ rows }) {
     [q, query] = useState(""),
     [filter, choose] = useState(""),
     [saved, setSaved] = useState([]),
-    [limit, more] = useState(16),
-    [closed, showClosed] = useState(false);
+    [limit, more] = useState(16);
   const [notice, notify] = useState(null);
   useEffect(() => {
     if (!notice) return;
@@ -432,12 +432,13 @@ export default function PortfolioExplorer({ rows }) {
     isEvent || (tab === "saved" && saved.some((id) => id.startsWith("camp-")));
   const feed = useDiscovery(needsFeed ? "policies/portfolio-camp" : "inactive");
   const loading = needsFeed && !feed;
+  const openRows=useOpenCamps([...rows,...(feed?.rows || [])]);
   function reset() {
     notify(null);
     query("");
     choose("");
     more(16);
-    showClosed(false);
+
   }
   function switchTab(id) {
     if (tab === id) return;
@@ -502,7 +503,7 @@ export default function PortfolioExplorer({ rows }) {
         <PortfolioShelf rows={rows} />
       </section>
     );
-  const entries = [...opportunities(rows, feed?.rows || []), ...catalog].filter(
+  const available = [...opportunities(openRows), ...catalog.filter(r=>!isEvent)].filter(
     (r) => (tab === "saved" ? saved.includes(r.id) : activeTab === r.tab),
   );
   const words = q
@@ -510,12 +511,7 @@ export default function PortfolioExplorer({ rows }) {
     .toLowerCase()
     .replace(/งานแข่ง/g, "แข่ง")
     .split(/\s+/);
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Bangkok",
-  }).format(new Date());
-  const available = entries.filter(
-    (r) => !isEvent || closed || !r.date || r.date >= today,
-  );
+  const sourcesFound = isEvent ? catalog.filter(r=>r.type===categories[tab].type && matchesActivity(r,filter,words)) : [];
   const filtered = available.filter(
     (r) =>
       (!isEvent || r.type === categories[tab].type) &&
@@ -621,16 +617,7 @@ export default function PortfolioExplorer({ rows }) {
             <X size={16} /> ล้าง
           </button>
         )}
-        {isEvent && (
-          <label className="pf-check">
-            <input
-              type="checkbox"
-              checked={closed}
-              onChange={(e) => showClosed(e.target.checked)}
-            />
-            รวมรายการที่ปิดรับแล้ว
-          </label>
-        )}
+        {isEvent && !loading && <small>เฉพาะที่ยังเปิดรับสมัคร · เวลาไทย</small>}
       </div>
       <div role="status" className="pf-feedback">
         {notice && (
@@ -680,6 +667,15 @@ export default function PortfolioExplorer({ rows }) {
         <button className="btn pf-more" onClick={() => more(limit + 16)}>
           ดูเพิ่มเติม <ChevronDown size={18} aria-hidden="true" />
         </button>
+      )}
+      {sourcesFound.length>0 && (
+        <details className="pf-sources" key={tab+"-sources-"+!!q.trim()} open={!!q.trim() && !filtered.length}>
+          <summary>เว็บไซต์ค้นหาเพิ่มเติม ({sourcesFound.length})</summary>
+          <div className="pf-grid pf-resources">
+            {sourcesFound.map((r,index)=><ResourceCard key={r.id} item={r} index={index}
+              marked={saved.includes(r.id)} toggle={()=>toggle(r.id)} />)}
+          </div>
+        </details>
       )}
     </section>
   );

@@ -138,7 +138,7 @@ try {
       rows.push({
         kind: "camp",
         id: "check-" + i,
-        data: { title, tag, url: "https://test.invalid/event/" + i },
+        data: { title, tag, date: "2099-01-01", url: "https://test.invalid/event/" + i },
       });
   }
   const url = host + "/policies/portfolio-camp";

@@ -1,6 +1,7 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
 import { useState, useEffect } from "react";
+import { closesAt, isOpen } from "./feeds";
 import type { Row } from "./model";
 type Discovery = { rows: Row[]; times: Record<string, number> };
 let cached: Discovery | undefined,
@@ -24,12 +25,34 @@ function load() {
       loading = undefined;
     }));
 }
+// Keep expiry independent of the network refresh and the device's timezone.
+export function useOpenCamps(rows: Row[]) {
+  const [, tick] = useState(0);
+  const now = Date.now();
+  const open = rows.filter((r) => r.kind === "camp" && isOpen(r.data, now));
+  const next = Math.min(...open.map((r) => closesAt(r.data)));
+  useEffect(() => {
+    if (!Number.isFinite(next)) return;
+    const refresh = () => tick((n) => n + 1);
+    const timeout = setTimeout(
+      refresh,
+      Math.max(0, Math.min(next - Date.now() + 10, 2147483647)),
+    );
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [next, Math.floor(now / 86400000)]);
+  return open;
+}
 export function useDiscovery(route: string) {
   const [data, set] = useState<Discovery | undefined>(cached);
   useEffect(() => {
     if (!["", "calendar", "policies/portfolio-camp"].includes(route)) return;
     let active = true;
     function update() {
+      if (document.hidden) return;
       load()
         .then((d) => {
           if (active) set(d);
@@ -39,10 +62,12 @@ export function useDiscovery(route: string) {
         });
     }
     update();
-    const timer = setInterval(update, 900000);
+    const timer = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
     };
   }, [route]);
   return data;
@@ -61,7 +86,9 @@ export function Sources({ times }: { times?: Discovery["times"] }) {
         {[
           ["CAMPHUB", "https://www.camphub.in.th/"],
           ["Contest Thailand", "https://contest-thailand.com/"],
-          ["สสวท.","https://www.ipst.ac.th/"],["สอวน.","https://www.posn.or.th/"],["NECTEC","https://www.nectec.or.th/"],
+          ["สสวท.", "https://www.ipst.ac.th/"],
+          ["สอวน.", "https://www.posn.or.th/"],
+          ["NECTEC", "https://www.nectec.or.th/"],
         ].map(([source, url]) => (
           <a href={url} key={source} target="_blank" rel="noopener noreferrer">
             {source}{" "}

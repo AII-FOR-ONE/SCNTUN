@@ -12,11 +12,15 @@ async function collect<T>(
     if (page.data.length < 500) return { data };
   }
 }
-export async function pageData(route: string, includeWeather = true) {
+export async function readRevision() {
+  const { data } = await db().from("portal_revision").select("version").eq("id",1).maybeSingle();
+  return data?.version as string | undefined;
+}
+export async function pageData(route: string, includeWeather = true, version?:string) {
   let rows: Row[] = seed,
     years = [2569],
     ready = false;
-  const extra: Data = {};
+  const extra: Data = { version: version || await readRevision() };
   const [user, sky] = await Promise.all([
     identity(),
     includeWeather && (route === "policies" || route === "policies/pm25")
