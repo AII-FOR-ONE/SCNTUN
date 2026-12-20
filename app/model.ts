@@ -104,15 +104,16 @@ export function councilPolicies(rows: Row[], year: number) {
   const members = current
     .filter((r) => r.kind === "person" && r.data.tag === "สภา")
     .sort((a, b) => (+a.data.order || Infinity) - (+b.data.order || Infinity));
-  const policies = new Map(
-    current.filter((r) => r.kind === "pledge").map((r) => [+r.data.number, r]),
-  );
-  // Only the first round gets placeholders. A skipped number keeps its portrait.
-  const numbers = new Set(Array.from(members, (_, i) => i + 1));
-  for (const number of policies.keys()) numbers.add(number);
-  return [...numbers].sort((a, b) => a - b).map((number) => ({
-    number,
-    member: members.length ? members[(number - 1) % members.length] : undefined,
-    policy: policies.get(number),
-  }));
+  // A missing policy must not change which member appears on later numbers.
+  return current
+    .filter((r) => r.kind === "pledge")
+    .sort((a, b) => Number(a.data.number) - Number(b.data.number))
+    .map((policy) => {
+      const number = Number(policy.data.number);
+      return {
+        number,
+        member: members.length ? members[(number - 1) % members.length] : undefined,
+        policy,
+      };
+    });
 }

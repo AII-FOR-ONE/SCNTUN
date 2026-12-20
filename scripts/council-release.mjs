@@ -111,7 +111,25 @@ function patch(source, changes) {
   }
   return source;
 }
-if (process.argv[2] === "--check") {
+// Refresh only the policy view on top of the v60 admin release.
+if (process.argv[2] === "--refresh") {
+  const target = "scntun-site/policies-b010a448-v1/app.js";
+  const changes = [
+    ["motion=admin-e5c6f48f-v1", "motion=policies-b010a448-v1"],
+    ["scntun-site/admin-e5c6f48f-v1/app.js", target],
+  ];
+  const marker = "\nfunction scPolicyView(props) {";
+  const [serverPath, clientPath] = process.argv.slice(3);
+  if (serverPath && clientPath) {
+    const parts = read(clientPath).split(marker);
+    if (parts.length !== 2 || !parts[1].trimEnd().endsWith("document.head.append(scPolicyCSS);"))
+      throw Error("Expected the v60 policy view at the end of the bundle");
+    fs.writeFileSync(serverPath + ".v61.mjs", patch(read(serverPath), changes));
+    fs.writeFileSync(clientPath + ".v61.mjs", parts[0] + addon);
+  } else {
+    console.log(JSON.stringify({release:target, worker:changes, marker, addon, patch:patch.toString()}));
+  }
+} else if (process.argv[2] === "--check") {
   const [serverPath, clientPath] = process.argv.slice(3);
   fs.writeFileSync(serverPath + ".new.mjs", patch(read(serverPath), worker));
   fs.writeFileSync(

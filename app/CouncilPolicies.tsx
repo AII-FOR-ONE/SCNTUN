@@ -10,17 +10,16 @@ export default function CouncilPolicies({
   year: number;
 }) {
   const slots = councilPolicies(rows, year);
+  if (!slots.length) return null;
   return (
     <section className={styles.board} aria-label="นโยบายสภานักเรียน">
       <div className={styles.year}>สภานักเรียน · ปีการศึกษา {year}</div>
-      {!slots.length && <p>รอประกาศนโยบายประจำปีการศึกษา {year}</p>}
       {slots.map(({ number, member, policy }) => {
         const person = member?.data;
-        const entry = policy?.data;
+        const entry = policy.data;
         return (
           <article key={number} className={styles.row}>
             <div className={styles.portrait}>
-              <UserRound aria-hidden="true" size={56} />
               {person?.image && (
                 <img
                   key={person.image}
@@ -32,13 +31,14 @@ export default function CouncilPolicies({
                   }}
                 />
               )}
+              <UserRound aria-hidden="true" size={56} />
             </div>
             <div className={styles.text}>
               <div className={styles.index}>
                 นโยบายที่ {String(number).padStart(2, "0")}
               </div>
-              <h2>{entry?.title || "รอประกาศรายละเอียด"}</h2>
-              {entry?.body && <p>{entry.body}</p>}
+              <h2>{entry.title}</h2>
+              {entry.body && <p>{entry.body}</p>}
               {person && (
                 <div className={styles.byline}>
                   <strong>{person.title}</strong>

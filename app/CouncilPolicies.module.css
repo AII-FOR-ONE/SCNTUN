@@ -63,6 +63,7 @@
   object-fit: cover;
   object-position: 50% 22%;
 }
+.portrait img:not([hidden]) + svg,
 .portrait img[hidden] {
   display: none;
 }

@@ -21,3 +21,9 @@ The active release superseding v59 is Worker b010a448-130f-4603-af14-63ef22d0f21
 Reproduce this release with `node scripts/admin-release.mjs --check /path/to/v59/worker.mjs /path/to/v59/app.js`. The adapter leaves the original files untouched. It renders a pending state while loading admin data, checks permissions before querying private records, and runs independent reads concurrently.
 
 The existing site.webTitle field is now at the top of the site editor. Clear it and save to follow the council title and name, or enter a custom browser title. Deployment does not change the saved title or any existing data.
+
+## Saved policies and portrait fix (version 61)
+
+Worker 3bfdc6fa-a283-4abf-97d7-f97451a96e0b supersedes v60. Deployment 24cc0685-0f6d-45b4-829f-a1bef4da8c0f uses scntun-site/policies-b010a448-v1/app.js (SHA-256 3dd3d045fe695a3e5b9d4e264d2f774f972ffcac96de17e9a9fd64e1b3768601). Only saved pledge rows render. The fallback icon stays hidden behind transparent portraits.
+
+Run `node scripts/council-release.mjs --refresh /path/to/v60/worker.mjs /path/to/v60/app.js` to reproduce. Use the backup/pre-policy-display-d45b51a branch to reproduce earlier releases. Roll back to Worker v60 to undo this change without modifying any data.
