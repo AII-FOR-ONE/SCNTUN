@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      TEST_URL: https://scntun.ferbilaygarlamer.workers.dev
+      TEST_URL: https://scntun.pages.dev
     steps:
       - uses: actions/checkout@v4
         with:

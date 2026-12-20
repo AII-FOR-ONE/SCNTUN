@@ -1,3 +1,4 @@
+import { publicOrigin, loginOrigin, shareTags } from "../../app/share";
 import { generateQuiz } from "../../app/quiz-generator";
 import { can } from "../../app/model";
 import { GET as board } from "../../app/api/board/route";
@@ -127,9 +128,23 @@ async function handle(req, env, ctx) {
       props.extra.sql = schema;
     return Response.json(props, { headers });
   }
+  // Supabase allows the original callback. Return only its PKCE code to
+  // the fixed Pages origin where this browser created the verifier.
+  if (path === "/auth/callback") {
+    const url = new URL(req.url);
+    if (url.origin === loginOrigin && url.searchParams.get("via") === "pages") {
+      const dest = new URL("/auth/callback", publicOrigin);
+      dest.searchParams.set(url.searchParams.has("admin") ? "admin" : "student", "1");
+      const code = url.searchParams.get("code");
+      if (code) dest.searchParams.set("code", code);
+      return new Response(null, {status: 302, headers: {...headers, location: dest.href}});
+    }
+  }
   if (routes.includes(path) || path === "/auth/callback") {
     return new Response(
-      '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สภานักเรียน SCNTUN</title><link rel="stylesheet" href="/app.css?v=' +
+      '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        shareTags(path) +
+        '<link rel="stylesheet" href="/app.css?v=' +
         release +
         '&amp;motion=fade-up-v1"><script type="module" src="/app.js?v=' +
         release +
@@ -144,6 +159,7 @@ async function handle(req, env, ctx) {
       "/app.css",
       "/app.js",
       "/school.png",
+      "/scntun-home.jpg",
       "/campus-wide.jpg",
       "/campus-tall.jpg",
       "/campus-access-wide.jpg",
@@ -159,7 +175,7 @@ async function handle(req, env, ctx) {
   ) {
     // Identical PDF.js, font and school assets can share an R2 release.
     const base =
-      env.STATIC_ASSET_RELEASE && !["/app.css", "/app.js"].includes(path)
+      env.STATIC_ASSET_RELEASE && !["/app.css", "/app.js", "/scntun-home.jpg"].includes(path)
         ? "scntun-site/" + env.STATIC_ASSET_RELEASE + "/"
         : prefix;
     const file = await env.FILES.get(base + path.slice(1));

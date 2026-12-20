@@ -184,7 +184,7 @@ export async function refreshFeeds(
           signal: AbortSignal.timeout(10500),
           headers: {
             "User-Agent":
-              "SCNTUN/1.0 (+https://scntun.ferbilaygarlamer.workers.dev/contact)",
+              "SCNTUN/1.0 (+https://scntun.pages.dev/contact)",
           },
           next: { revalidate: age },
           cf: { cacheTtl: age, cacheEverything: true },

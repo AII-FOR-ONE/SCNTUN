@@ -1,5 +1,7 @@
 # สภานักเรียน SCNTUN
 
+เว็บหลัก [scntun.pages.dev](https://scntun.pages.dev) ใช้ Cloudflare Pages โปรเจกต์ `scntun` และ `scripts/edge/pages.js` เป็น `_worker.js` โดยผูกบริการ `PORTAL` กับ Worker `scntun` เวอร์ชัน production ทุกครั้งที่อัปเดต Worker ลิงก์ทั้งสองจะใช้รุ่นเดียวกัน ให้คงโดเมน Workers เดิมไว้สำหรับลิงก์เก่าและการเข้าสู่ระบบ Google ผ่าน Supabase ภาพแชร์มาจาก `public/scntun-home.jpg` ขนาด 1200 × 630 พิกเซล
+
 Next.js App Router, TypeScript, Tailwind, Supabase Auth และ Cloudflare R2 ใช้ Node.js 24 กับ npm
 
 ## เริ่มใช้งาน

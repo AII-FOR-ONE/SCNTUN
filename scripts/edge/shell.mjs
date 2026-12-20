@@ -15,4 +15,4 @@ body:not(.pulling) #app header {transition:translate .18s ease-out}
 </style>
 <div id="refresh" role="status" aria-busy="true" aria-label="กำลังอัปเดตข้อมูล"></div>
 <div id="app"></div>
-<button id="notice" hidden>โหลดข้อมูลไม่สำเร็จ แตะเพื่อลองอีกครั้ง</button>`;
+<button id="notice" hidden></button>`;

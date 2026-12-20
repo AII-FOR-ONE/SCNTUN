@@ -1,3 +1,4 @@
+import { publicOrigin, loginOrigin } from "./share";
 import { createBrowserClient } from "@supabase/ssr";
 import { Data } from "./model";
 export async function api(payload: Data) {
@@ -36,9 +37,10 @@ export async function login(out = false, staff = false) {
         // Google must offer invited staff their non-school accounts, too.
         queryParams: { prompt: "select_account" },
         redirectTo:
-          location.origin +
+          (location.origin === publicOrigin ? loginOrigin : location.origin) +
           "/auth/callback" +
-          (staff ? "?admin=1" : "?student=1"),
+          (staff ? "?admin=1" : "?student=1") +
+          (location.origin === publicOrigin ? "&via=pages" : ""),
       },
     });
     if (error) throw error;

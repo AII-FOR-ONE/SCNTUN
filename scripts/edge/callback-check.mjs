@@ -1,3 +1,4 @@
+import worker from "./worker.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -7,7 +8,15 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
-  const host = "https://test.invalid";
+  const host = "https://scntun.pages.dev";
+  const callback = "https://scntun.ferbilaygarlamer.workers.dev/auth/callback";
+  const html = await (await worker.fetch(new Request(host + "/directory"), {}, {})).text();
+  assert.ok(html.includes('property="og:image" content="' + host + '/scntun-home.jpg"'));
+  assert.ok(html.includes('property="og:url" content="' + host + '/directory"'));
+  assert.ok(html.includes('property="og:description"'));
+  assert.ok(!html.includes("โหลดข้อมูลไม่สำเร็จ"));
+  const old = await worker.fetch(new Request(callback + "?student=1&code=old"), {}, {});
+  assert.equal(old.status, 200);
   const base = JSON.parse(fs.readFileSync("app/seed.json"));
   let access = "staff",
     domain,
@@ -25,9 +34,16 @@ try {
     if (path === "/auth/v1/authorize") {
       domain = url.searchParams.get("hd");
       redirect = url.searchParams.get("redirect_to");
+      assert.equal(new URL(redirect).origin, new URL(callback).origin);
+      // Playwright routes only the first URL of a redirect chain. Run the
+      // real Worker callback locally before returning the final redirect.
+      const res = await worker.fetch(new Request(redirect + "&code=local-test"), {}, {});
+      assert.equal(res.status, 302);
+      const location = res.headers.get("location");
+      assert.equal(new URL(location).origin, host);
       return route.fulfill({
-        status: 302,
-        headers: { location: redirect + "&code=local-test" },
+        contentType: "text/html",
+        body: `<script>location.replace(${JSON.stringify(location)})</script>`,
       });
     }
     if (path === "/auth/v1/token") {
@@ -104,7 +120,7 @@ try {
   await page.goto(host + "/admin");
   await page.locator(".auth-card .staff-login").click();
   await page.locator(".command").waitFor();
-  assert.equal(redirect, host + "/auth/callback?admin=1");
+  assert.equal(redirect, callback + "?admin=1&via=pages");
   assert.equal(exchanges, 1);
   assert.ok(codeVerifier && returned);
   approved = false;

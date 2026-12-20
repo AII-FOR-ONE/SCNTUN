@@ -40,6 +40,7 @@ window.fetch = async (input, init = {}) => {
 
 const root = createRoot(document.getElementById("app"));
 const notice = document.getElementById("notice");
+if (notice) notice.textContent = "โหลดข้อมูลไม่สำเร็จ แตะเพื่อลองอีกครั้ง";
 const indicator = document.getElementById("refresh");
 const path = () => location.pathname.replace(/\/$/, "") || "/";
 const showsWeather = () => ["/policies", "/policies/pm25"].includes(path());

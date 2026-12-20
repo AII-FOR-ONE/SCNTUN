@@ -35,6 +35,7 @@ for (const f of [
   "campus-access-tall.jpg",
   "ntun-2565.pdf",
   "school.png",
+  "scntun-home.jpg",
   "school-crest.png",
   "phra-kiao.jpg",
   "pdf.min.mjs",
