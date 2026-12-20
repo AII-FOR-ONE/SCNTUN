@@ -193,6 +193,13 @@ export async function POST(req: Request) {
       if (op === "delete" && !["site", "policy"].includes(k))
         await table.delete().eq("kind", k).eq("id", id).throwOnError();
       else if (valid(k, d)) {
+        let key: string | undefined;
+        if (k === "pledge") {
+          if (!/^\d{4}$/.test(d.year) || !/^[1-9]\d{0,2}$/.test(d.number))
+            return bad();
+          key = `pledge-${d.year}-${d.number}`;
+          if (id && id !== key) return bad();
+        }
         if (id)
           await table
             .update({ data: d, updated: new Date().toISOString() })
@@ -201,9 +208,13 @@ export async function POST(req: Request) {
             .select()
             .single()
             .throwOnError();
-        else if (!["site", "policy"].includes(k))
-          await table.insert({ kind: k, data: d }).throwOnError();
-        else return bad();
+        else if (["site", "policy"].includes(k)) return bad();
+        else {
+          const { error } = await table.insert({ id: key, kind: k, data: d });
+          if (k === "pledge" && error?.code === "23505")
+            return bad("มีนโยบายข้อนี้แล้ว กรุณาเลือกแก้ไขรายการเดิม", 409);
+          if (error) throw error;
+        }
       } else return bad();
     } else return bad();
     await client

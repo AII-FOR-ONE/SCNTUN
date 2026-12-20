@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { can, clean, roles, editors } from "../app/model.ts";
+import { councilPolicies, can, clean, roles, editors } from "../app/model.ts";
 const access = {
   student: [],
   super_admin: Object.keys(editors),
@@ -33,3 +33,21 @@ for (const v of [
   assert.equal(clean(v), false, v);
 assert.ok(clean("เจอกล่องดินสอสีน้ำเงินที่ห้อง 210"));
 console.log("8 roles and text filters OK");
+
+const member = (order, year = "2569", tag = "สภา") => ({
+  kind: "person", id: String(order), data: { order: String(order), year, tag },
+});
+const pledge = (number) => ({
+  kind: "pledge", id: "pledge-2569-" + number, data: { year: "2569", number: String(number) },
+});
+const people = [
+  member(3), member(1), member(5), member(2), member(4),
+  member(6, "2568"), member(7, "2569", "บริหาร"),
+];
+assert.equal(councilPolicies(people, 2569).length, 5);
+const slots = councilPolicies([...people, pledge(10), pledge(6)], 2569);
+assert.deepEqual(slots.map((s) => s.member.id), ["1", "2", "3", "4", "5", "1", "5"]);
+assert.equal(slots[5].policy.id, "pledge-2569-6");
+assert.equal(councilPolicies([pledge(2)], 2569)[0].member, undefined);
+assert.deepEqual(councilPolicies([], 2569), []);
+console.log("Council policy order, year and portrait rotation OK");

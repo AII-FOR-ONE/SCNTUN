@@ -12,7 +12,8 @@ export const roles = [
 ];
 export const editors: Record<string, string> = {
   site: "ตั้งค่าเว็บไซต์",
-  policy: "นโยบาย",
+  pledge: "นโยบายสภานักเรียน",
+  policy: "บริการนักเรียน",
   news: "ประกาศ",
   event: "ปฏิทิน",
   person: "บุคลากร",
@@ -35,7 +36,7 @@ export const copyLabels: Record<string, string> = {
   announcementsLabel: "ข่าวสาร",
   calendarLabel: "ปฏิทิน",
   directoryLabel: "ทำเนียบ",
-  policiesLabel: "นโยบาย",
+  policiesLabel: "บริการนักเรียน",
   contactLabel: "ติดต่อเรา",
   feedbackLabel: "กล่องรับฟังความคิดเห็น",
   pdpaLabel: "นโยบายความเป็นส่วนตัว",
@@ -53,6 +54,7 @@ export const fields: Record<string, string> = {
   site:
     "title name school body image logo color theme start end contact url privacy " +
     Object.keys(copyLabels).join(" "),
+  pledge: "year number title body",
   policy: "title body image",
   news: "title date tag body image url",
   event: "title date end tag body url",
@@ -95,4 +97,22 @@ export function clean(s: string) {
   return !/fuck|shit|bitch|asshole|ควย|เหี้ย|เย็ด|สัส|หี|แม่ง|ไอ้สัตว์|ไลน์|ไลน|lineid|line|แอด|เบอร์|โทร|@|https?|www|instagram|facebook|ไอจี|ติดต่อ|discord|\d{7}|ศูนย์[หนึ่งสองสามสี่ห้าหกเจ็ดแปดเก้า]/.test(
     v,
   );
+}
+
+export function councilPolicies(rows: Row[], year: number) {
+  const current = rows.filter((r) => Number(r.data.year) === year);
+  const members = current
+    .filter((r) => r.kind === "person" && r.data.tag === "สภา")
+    .sort((a, b) => (+a.data.order || Infinity) - (+b.data.order || Infinity));
+  const policies = new Map(
+    current.filter((r) => r.kind === "pledge").map((r) => [+r.data.number, r]),
+  );
+  // Only the first round gets placeholders. A skipped number keeps its portrait.
+  const numbers = new Set(Array.from(members, (_, i) => i + 1));
+  for (const number of policies.keys()) numbers.add(number);
+  return [...numbers].sort((a, b) => a - b).map((number) => ({
+    number,
+    member: members.length ? members[(number - 1) % members.length] : undefined,
+    policy: policies.get(number),
+  }));
 }

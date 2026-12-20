@@ -24,13 +24,15 @@ import {
 import { Row, Data, today, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, Community, MapHub, Feedback } from "./tools";
+import CouncilPolicies from "./CouncilPolicies";
 import Admin from "./admin";
 const nav = {
   "": "หน้าแรก",
   announcements: "ข่าวสาร",
   calendar: "ปฏิทิน",
   directory: "ทำเนียบ",
-  policies: "นโยบาย",
+  "council-policies": "นโยบาย",
+  policies: "บริการนักเรียน",
   contact: "ติดต่อเรา",
 };
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
@@ -349,6 +351,9 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           <Link href="/">หน้าแรก</Link> / {heading}
           <h1>{heading}</h1>
           {current && <p>{current.data.body}</p>}
+          {route === "council-policies" && !extra.error && (
+            <CouncilPolicies rows={rows} year={years[0]} />
+          )}
           {route === "policies" && policyGrid}
           {[
             "announcements",

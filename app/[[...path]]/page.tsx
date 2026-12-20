@@ -27,6 +27,7 @@ export default async function Page({
       "announcements",
       "calendar",
       "directory",
+      "council-policies",
       "policies",
       "feedback",
       "contact",
