@@ -137,6 +137,13 @@ export default function CouncilPolicies({
                 นโยบายที่ {String(number).padStart(2, "0")}
               </div>
               <h2>{policy.data.title}</h2>
+              {policy.data.date && (
+                <time className="policy-year-date" dateTime={policy.data.date}>
+                  {new Date(policy.data.date + "T00:00:00+07:00").toLocaleDateString("th-TH", {
+                    timeZone:"Asia/Bangkok", day:"numeric", month:"long", year:"numeric"
+                  })}
+                </time>
+              )}
             </div>
             {policy.data.body && <PolicyBody body={policy.data.body} />}
             {people.length > 0 && (

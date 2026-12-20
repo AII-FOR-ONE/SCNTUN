@@ -41,3 +41,9 @@ Pledge data can store memberIds as a comma-separated list in selection order. On
 Worker c7cd1c67-607e-4ee4-866c-59fc63662890, deployment f243ee4d-801a-404b-abef-958c03941aae, uses scntun-site/portraits-31a737f7-v1/app.js (SHA-256 bf94ddba080f445d35e4643692de55eeec4b7a7a57bdcbc6efc328de1f144a8d). Roll back to v63 to restore the previous client. The pre-change source is backup/pre-instant-admin-4b4a800.
 
 Run `node scripts/instant-admin.mjs /path/to/v63/worker.mjs /path/to/v63/app.js` to reproduce this version. It uses the directory's existing portrait component for the public gallery. In-app navigation uses the last server-confirmed staff role and public content in the current tab to open the panel during the fresh admin request. Direct visits still require a fresh response. Private data and writes remain protected by server-side checks.
+
+## Policy editing (version 65)
+
+Worker dd075a2e-406f-4eab-8212-6803d299623a, deployment e7e8122a-f1e0-4c55-b6f7-0eb0aac5eccd, uses scntun-site/policy-edit-c7cd1c67-v1/app.js (SHA-256 a840d87ce8fdd24277abb9454960e4aa4d5757126fbab214269ff3153aa1cbb7). Run `node scripts/policy-edit-release.mjs /path/to/v64/worker.mjs /path/to/v64/app.js` to reproduce. The previous Worker is v64 and the pre-change source is backup/pre-policy-pencil-b414e58. If rolling back, avoid editing dated pledges using the v64 form which omits date.
+
+The admin list at /admin#pledge opens a prefilled editor per row. The optional date is a display date, with immediate publication on save. Existing rows without dates still work. Changing the year or number updates the original row and its unique key in the same statement. Duplicate keys return HTTP 409.

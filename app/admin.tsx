@@ -1,14 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { councilPolicies, Row, Data, roles, copyLabels, fields, editors, can } from "./model";
+import { Row, Data, roles, copyLabels, fields, editors, can } from "./model";
 import { api, login } from "./client";
-import { PolicyPicker } from "./CouncilPolicies";
+import PolicyEditor from "./PolicyEditor";
 import { Plan } from "./tools";
 const labels: Data = {
   ...copyLabels,
   title: "หัวข้อ / ชื่อ",
-  number: "นโยบายข้อที่",
   name: "ชื่อย่อ",
   school: "โรงเรียน",
   body: "เนื้อหา / คำถาม",
@@ -66,12 +65,7 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
   const [id, I] = useState(""),
     [d, D] = useState<Data>({ year: String(year) }),
     [busy, B] = useState(false);
-  const slots = k === "pledge" ? councilPolicies(rows, year) : [];
-  const list = k === "pledge"
-    ? slots.flatMap((slot) => slot.policy ?? [])
-    : rows.filter((r) => r.kind === k);
-  const gap = k === "pledge" ? list.findIndex((r, i) => +r.data.number !== i + 1) : -1;
-  const nextNumber = String((gap < 0 ? list.length : gap) + 1);
+  const list = rows.filter((r) => r.kind === k);
   const keys = fields[k].split(" ");
   const options: Data = {
     theme: ["default", "newyear", "valentine", "songkran", "motherday", "halloween", "loykrathong", "christmas", "mourning"],
@@ -108,9 +102,6 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
     <div className="gridcards">
       <div className="panel">
         <h3>{editors[k]}</h3>
-        {k === "pledge" && (
-          <p>กรอกเลขข้อ ชื่อ และรายละเอียด เลือกรูปสมาชิกได้หลายคนจากทำเนียบปี {year} เมื่อบันทึกแล้วจะแสดงบนหน้า <a href="/council-policies">นโยบาย</a> ทันที</p>
-        )}
         {!["site", "policy"].includes(k) && (
           <button
             className="btn my-3"
@@ -134,7 +125,7 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
               D(k === "site" ? { ...copyLabels, ...r.data } : r.data);
             }}
           >
-            {k === "pledge" && `ข้อ ${r.data.number} · `}{r.data.title} {r.data.year}
+            {r.data.title} {r.data.year}
           </button>
         ))}
       </div>
@@ -144,17 +135,6 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
           className="panel"
           onSubmit={(e) => {
             e.preventDefault();
-            if (k === "pledge") {
-              B(true);
-              api({ op: "save", k, id, d: { ...d, number: d.number ?? nextNumber } })
-                .then((result) => {
-                  if (!result) return;
-                  I("");
-                  D({ year: String(year) });
-                  refresh();
-                }).finally(() => B(false));
-              return;
-            }
             change({
               op: "save",
               k,
@@ -170,11 +150,9 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
               <p>ไฟล์ R2 เป็นสาธารณะทันที ตรวจเอกสารและยืนยันทั้งสองข้อก่อนเลือกไฟล์</p>
             )}
             {keys.map((f) => {
-              if (f === "memberIds") return <PolicyPicker key={f} rows={rows} year={year} value={d.memberIds} onChange={(memberIds) => D({ ...d, memberIds })} />;
               const set = (v: any) => D({ ...d, [f]: v });
               const props = {
-                value: d[f] ?? (f === "number" ? nextNumber : ""),
-                readOnly: k === "pledge" && (f === "year" || (f === "number" && !!id)),
+                value: d[f] ?? "",
                 required:
                   ![
                     "logo",
@@ -208,8 +186,7 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
               return (
                 <div key={f}>
                   <label>
-                    {k === "pledge" && f === "title" ? "ชื่อนโยบาย" :
-                      k === "pledge" && f === "body" ? "รายละเอียดนโยบาย" : labels[f]}
+                    {labels[f]}
                     {options[f] ? (
                       <select {...props}>
                         <option value="">เลือก</option>
@@ -228,8 +205,6 @@ function Editor({ k, rows, year, refresh }: { k: string; rows: Row[]; year: numb
                     ) : (
                       <input
                         {...props}
-                        pattern={f === "number" ? "[1-9][0-9]{0,2}" : undefined}
-                        inputMode={f === "number" ? "numeric" : undefined}
                         list={f === "subject" ? "subjects" : undefined}
                         type={
                           ["date", "start", "end"].includes(f)
@@ -401,7 +376,13 @@ export default function Admin({
           </button>
         ))}
       </div>
-      {fields[k] ? (
+      {k === "pledge" ? (
+        <PolicyEditor rows={rows} years={years} submit={async payload => {
+          const ok = !!(await api(payload));
+          if (ok) refresh();
+          return ok;
+        }} />
+      ) : fields[k] ? (
         <Editor key={k} k={k} rows={rows} year={years[0]} refresh={refresh} />
       ) : k === "analytics" ? (
         <div className="gridcards">

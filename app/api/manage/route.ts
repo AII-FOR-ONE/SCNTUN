@@ -31,6 +31,7 @@ function valid(k: string, d: Data) {
     if (["x", "y"].includes(f)) continue;
     if (value != null && typeof value !== "string") return false;
     const optional =
+      (k === "pledge" && f === "date") ||
       f === "memberIds" ||
       Object.hasOwn(copyLabels, f) ||
       ["logo", "start", "body", "image", "url"].includes(f) ||
@@ -200,17 +201,18 @@ export async function POST(req: Request) {
             return bad();
           if (d.memberIds && (d.memberIds.length > 8192 || !/^[a-zA-Z0-9_-]+(,[a-zA-Z0-9_-]+)*$/.test(d.memberIds))) return bad();
           key = `pledge-${d.year}-${d.number}`;
-          if (id && id !== key) return bad();
+          if (d.date && new Date(d.date).toISOString().slice(0, 10) !== d.date) return bad();
         }
-        if (id)
-          await table
-            .update({ data: d, updated: new Date().toISOString() })
+        if (id) {
+          const { error } = await table
+            .update({ ...(key ? { id: key } : {}), data: d, updated: new Date().toISOString() })
             .eq("kind", k)
             .eq("id", id)
             .select()
-            .single()
-            .throwOnError();
-        else if (["site", "policy"].includes(k)) return bad();
+            .single();
+          if (key && error?.code === "23505") return bad("เลขข้อนี้ถูกใช้แล้วในปีที่เลือก", 409);
+          if (error) throw error;
+        } else if (["site", "policy"].includes(k)) return bad();
         else {
           const { error } = await table.insert({ id: key, kind: k, data: d });
           if (k === "pledge" && error?.code === "23505")

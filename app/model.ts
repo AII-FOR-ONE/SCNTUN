@@ -54,7 +54,7 @@ export const fields: Record<string, string> = {
   site:
     "title name school body image logo color theme start end contact url privacy " +
     Object.keys(copyLabels).join(" "),
-  pledge: "year number title body memberIds",
+  pledge: "year number date title body memberIds",
   policy: "title body image",
   news: "title date tag body image url",
   event: "title date end tag body url",
