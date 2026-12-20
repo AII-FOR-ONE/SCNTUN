@@ -54,11 +54,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  padding: 8px;
-  border-radius: 17px;
-  background:
-    radial-gradient(ellipse at 50% 120%, var(--tone), transparent 73%),
-    color-mix(in srgb, var(--card), var(--tone) 22%);
+  padding: 0;
 }
 .portrait {
   position: relative;
@@ -73,23 +69,30 @@
   width: calc(33.33% - 5px);
   transition: transform 0.32s;
 }
-.gallery[data-count="1"] {
-  padding: 0;
+.gallery .portrait {
+  border-radius: 0;
+  background: none;
+  outline: none;
+  aspect-ratio: 1.08;
 }
 .gallery[data-count="1"] .portrait {
   width: 100%;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle at 50% 78%,
-    var(--tone) 52%,
-    transparent 52.5%
-  );
-  outline: none;
+}
+/* The production directory renderer handles its own mask and zoom. */
+.gallery .portrait > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gallery .portrait > img {
+  -webkit-mask-image: linear-gradient(black 62%, #000d 73%, transparent 99%);
+  mask-image: linear-gradient(black 62%, #000d 73%, transparent 99%);
 }
 .gallery:is([data-count="2"], [data-count="3"], [data-count="4"]) .portrait {
   width: calc(50% - 4px);
 }
-.portrait img {
+.portrait > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -230,14 +233,12 @@
   .gallery {
     grid-row: 1;
     gap: 4px;
-    padding: 5px;
   }
   .gallery[data-count="1"] .portrait {
-    aspect-ratio: 4/5;
+    aspect-ratio: 1;
   }
   .gallery:not([data-count="1"]) .portrait {
     width: calc(50% - 3px);
-    outline-width: 1px;
   }
   .gallery[data-count="2"] .portrait {
     width: 68%;

@@ -35,3 +35,9 @@ Production Worker 31a737f7-99e1-4bf8-a25f-8e2b760bc87f, deployment e9aa2f87-e624
 Run `node scripts/policy-groups.mjs /path/to/v61/worker.mjs /path/to/v61/app.js` to reproduce v63. For v61 and earlier scripts use their matching source snapshots. The pre-change source is backup/pre-policy-empty-12b8a14.
 
 Pledge data can store memberIds as a comma-separated list in selection order. Only current-year council members resolve. An absent or empty list keeps automatic rotation. No migration is needed. Body text with คำโปรย and คำอธิบาย on separate heading lines is presented as a summary with expandable details. Other body text is shown in full.
+
+## Directory portraits and immediate staff navigation (version 64)
+
+Worker c7cd1c67-607e-4ee4-866c-59fc63662890, deployment f243ee4d-801a-404b-abef-958c03941aae, uses scntun-site/portraits-31a737f7-v1/app.js (SHA-256 bf94ddba080f445d35e4643692de55eeec4b7a7a57bdcbc6efc328de1f144a8d). Roll back to v63 to restore the previous client. The pre-change source is backup/pre-instant-admin-4b4a800.
+
+Run `node scripts/instant-admin.mjs /path/to/v63/worker.mjs /path/to/v63/app.js` to reproduce this version. It uses the directory's existing portrait component for the public gallery. In-app navigation uses the last server-confirmed staff role and public content in the current tab to open the panel during the fresh admin request. Direct visits still require a fresh response. Private data and writes remain protected by server-side checks.
