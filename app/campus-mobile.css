@@ -1,0 +1,79 @@
+/* Contain the page while preserving horizontal gestures inside controls and maps. */
+html {touch-action:auto;overflow-x:clip}
+.page .cm-places,.page .cm-scroll,.page .paper,.page .tabs {
+  touch-action:pan-x pan-y pinch-zoom;
+  overscroll-behavior-x:contain;
+}
+.page :is(.console-grid,.workspace,.edit-work,.edit-form,.edit-form fieldset,.edit-form label,.edit-form fieldset>div,.site-form,.input-pair>*) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
+}
+.page .edit-form fieldset {margin-inline:0;padding-inline:0}
+.page .edit-form label {overflow-wrap:anywhere}
+.page .edit-form :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  box-sizing:border-box;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+.page input:is([type=date],[type=datetime-local],[type=time],[type=month]) {
+  display:block;
+  -webkit-appearance:none;
+  appearance:none;
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  min-height:48px;
+  padding:10px 12px;
+  line-height:1.5;
+  text-align:start;
+}
+.page input::-webkit-date-and-time-value {min-width:0;margin:0;text-align:start}
+.page input::-webkit-datetime-edit {min-width:0;padding:0}
+.page input[type=date]:disabled {opacity:.68;cursor:default}
+.page.dark input[type=date] {color-scheme:dark}
+.page .edit-form input[type=color] {height:48px;padding:6px 8px;cursor:pointer}
+.page input[type=color]::-webkit-color-swatch-wrapper {padding:0}
+.page input[type=color]::-webkit-color-swatch {border:0;border-radius:8px}
+.page .edit-form label:has(>input[type=checkbox]) {display:flex;align-items:center;gap:8px;min-height:44px}
+.page .edit-form input[type=checkbox] {flex:none;margin:0}
+@media(max-width:720px) {
+  .page .edit-form :is(input:not([type=checkbox]),textarea,select) {font-size:16px}
+  .page .edit-work,.page .staff-form {grid-template-columns:minmax(0,1fr)}
+  .page .save-bar {gap:8px;flex-wrap:wrap}
+  .page .cm-directory button {height:auto;white-space:normal;overflow-wrap:anywhere}
+}
+.page .cm-stage[data-mode=paper] .cm-plan.sc-hall {
+  width:min(100%,360px);min-width:0!important;
+  margin:auto;background:#e0eaf0;border-radius:14px;box-shadow:0 0 0 1px #b6c8d6;
+}
+.page .cm-plan.sc-hall button {
+  display:flex;align-items:center;justify-content:center;
+  background:white;color:#12324c;font-weight:650;font-size:14px;
+  white-space:normal;line-height:1.35;text-align:center;
+  padding:3px;border:1px solid #90afbf;border-radius:9px;
+}
+.page .sc-hall button:first-of-type {font-size:18px;padding:12px;background:#f6fbff}
+.page .cm-plan.sc-hall button[aria-pressed=true] {background:#05675e;color:white}
+.page .sc-hall .sc-plan-note {position:absolute;inset:auto 5% 6%;font-size:12px;text-align:center;background:#e0eaf0;color:#194259;border-radius:6px;padding:4px;pointer-events:none;z-index:1}
+.page .page-glass {display:none!important}
+@keyframes sc-route-up {
+  from {opacity:.45;transform:translate3d(0,12px,0)}
+  to {opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html body #app .page[data-motion]>main#main {animation:sc-route-up .28s cubic-bezier(.2,.75,.25,1) backwards!important}
+  .page main#main :is(.page-title,.info-hero,.hero-copy,.console-banner,.skyline-school),
+  .page main#main :is(.gridcards,.pf-grid,.hero-buttons,.tabs,.records)>:nth-child(-n+12) {animation:none!important}
+  html.changing-sky::view-transition-group(root) {animation-duration:.3s}
+  html.changing-sky::view-transition-new(root) {animation:sc-route-up .3s cubic-bezier(.2,.75,.25,1) both!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .page[data-motion]>main#main,html.changing-sky::view-transition-new(root),html.changing-sky::view-transition-old(root) {animation:none!important}
+}
+.sc-hall::before,.sc-hall::after {
+  content:"";position:absolute;pointer-events:none;
+  border-left:3px dashed #67879d;left:23%;top:20%;height:24%;
+}
+.sc-hall::after {left:23%;width:21%;top:32%;height:0;border-left:0;border-top:3px dashed #67879d}

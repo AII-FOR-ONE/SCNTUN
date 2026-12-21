@@ -69,3 +69,11 @@ The Thai [handover guide](COUNCIL-GUIDE.pdf) covers editing, preparing a new yea
 Worker 79a902e0-ee2e-402e-a6c0-32ada086f3f5, deployment 3792378f-e7c9-48f0-bb27-92760c68cef6, serves scntun-site/house-colors-e595d15e-v1/app.js (SHA-256 3b0728787953424d61fdb7b6dd344355a07d3789d26d09a4e9422a81766b9400). Rebuild with `node scripts/house-colors.mjs /path/to/v67/worker.mjs /path/to/v67/app.js`. The previous Worker is v67 and the source backup is backup/pre-house-colors-1549a71.
 
 The two personnel tabs retain search and year selection. The house tab and admin form use the shared list from app/house-colors.ts. The directory defaults to yellow even if no members are listed. No data migration is required.
+
+## Campus and mobile navigation (version 70)
+
+Cloudflare deployment f5d4bfb2-1402-4e0d-8d15-57530015997e uses Worker 48983b4c-f64b-4c2e-b9ef-dad0afeda062. The release assets are in scntun-site/campus-79a902e0-v2/ and app.js has SHA-256 3d8bae99846e81f54869a93a67715fe5de22f47c7d97d622c2d635415e69c5ef. Version 69 was a preview. Roll back to v68 if necessary. The database is unchanged.
+
+Use the original v68 worker.mjs, the v68 app.js from house-colors-e595d15e-v1 and the original app.css, bundle-Y6MTAISY.js and bundle-RDGCMPAG.js from v1797750934830. Place the five files in a temporary directory outside Git. Run node scripts/check-campus-mobile.mjs /path/to/inputs to rebuild in a temporary directory and test the scene and floor plans. The exported campusRelease function in scripts/campus-mobile.mjs takes a filename-to-text object and the text of app/campus-mobile.css. It returns the updated Worker and four assets. Retain the previous Worker runtime, bindings and scheduled triggers.
+
+The third floor at /policies/school-map#floor-3-3 is based on the supplied description. Its dimensions and access points are approximate. The original two plans remain unchanged. Test the admin theme dates on iOS Safari with the indefinite option both checked and unchecked.
