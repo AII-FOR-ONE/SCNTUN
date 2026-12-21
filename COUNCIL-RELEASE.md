@@ -77,3 +77,18 @@ Cloudflare deployment f5d4bfb2-1402-4e0d-8d15-57530015997e uses Worker 48983b4c-
 Use the original v68 worker.mjs, the v68 app.js from house-colors-e595d15e-v1 and the original app.css, bundle-Y6MTAISY.js and bundle-RDGCMPAG.js from v1797750934830. Place the five files in a temporary directory outside Git. Run node scripts/check-campus-mobile.mjs /path/to/inputs to rebuild in a temporary directory and test the scene and floor plans. The exported campusRelease function in scripts/campus-mobile.mjs takes a filename-to-text object and the text of app/campus-mobile.css. It returns the updated Worker and four assets. Retain the previous Worker runtime, bindings and scheduled triggers.
 
 The third floor at /policies/school-map#floor-3-3 is based on the supplied description. Its dimensions and access points are approximate. The original two plans remain unchanged. Test the admin theme dates on iOS Safari with the indefinite option both checked and unchecked.
+
+## Student portal (version 71)
+
+Worker c096b1df-71ab-4c11-9f86-844da6538f9e, deployment bc64aa67-1893-4716-85aa-253a8dcc8908. The R2 prefix is scntun-site/student-48983b4c-v1/ and the app.js SHA-256 is 2b726afce172e814c4960efc8c6dc6860ab66ce1a68b47a8df16879f68acb3fc.
+
+Use Node 24 with the v70 worker.mjs and its four R2 assets in a directory outside Git. Keep the v70 assets for recovery. The input files are worker.mjs, app.js, app.css, bundle-CAMPUS3D70.js and bundle-CAMPUSDATA70.js.
+
+```sh
+node scripts/build-student-portal.mjs /path/to/v70 /path/to/v71
+node scripts/check-student-portal.mjs /path/to/v71
+```
+
+The Worker verifies the Google session with Supabase before serving portal data. Guests receive only home presentation fields. A report uses the verified profile ID. The history endpoint returns only that account's reports, newest first, and omits the account ID and digest. Previously anonymous reports stay unlinked. Version 70 would restore guest access and code lookup, so fix forward for normal maintenance. The Supabase migration removes anonymous read grants on content and years and updates the guide and privacy text. A Worker rollback does not reverse database changes.
+
+The optional IQAIR_API_KEY secret is read only by the Worker. When available, the nearest-city US AQI is displayed separately from local PM2.5 concentrations. Without it, the IQAir district link and the existing attributed concentration sources remain available. The auditorium diagram follows the supplied sketch, with estimated dimensions.
