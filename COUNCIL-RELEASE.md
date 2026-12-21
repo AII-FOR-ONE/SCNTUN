@@ -109,3 +109,35 @@ Guests see the configured school cover and the original Google sign-in flow. The
 The map uses the school information report for 2567, the existing NTUN floor plans and the supplied auditorium sketch. Keep map dimensions, garden and clubhouse geometry approximate. Google Maps place IDs for the clubhouse and convenience store are in scripts/school-identity.mjs.
 
 US AQI source order is IQAir nearest city, a PM2.5 subindex computed from Air4Thai or GISTDA 24-hour averages, then the modeled Open-Meteo PM2.5 subindex. The latter two are labeled estimates where appropriate. An instantaneous concentration alone cannot produce the displayed score. The 2024 EPA breakpoints and source precedence are covered in the release checks.
+
+## หน้าแรกและคุณภาพอากาศ รุ่น 74
+
+Cloudflare Worker `8a71b7a2-29a6-416e-bacc-bbbbb557a148` ใช้งานผ่าน deployment `098da0f5-828f-4dcf-a056-6e72d8916433` โดยอ่าน app.js และ app.css จาก `scntun-site/campus-5db4848a-v1/` ใน R2 ส่วนไฟล์แผนที่ยังใช้ของรุ่น 73 ไม่มีการเปลี่ยนฐานข้อมูล หากต้องย้อนกลับให้เลือก Worker รุ่น 73 แล้วเก็บไฟล์ทั้งสองรุ่นไว้จนแคชหมดอายุ
+
+### จุดเริ่มต้นสำหรับผู้พัฒนาต่อ
+
+| งาน | ไฟล์ | สิ่งที่ต้องระวัง |
+| --- | --- | --- |
+| ปกโรงเรียนและทางลัด | app/campus/home.mjs | หน้าแรกใช้ Cover ร่วมกัน หน้า Welcome ต้องไม่มีลิงก์ไปบริการภายใน |
+| การจัดวางและภาพไล่จาง | app/campus/home.css | ล็อกเฉพาะหน้า guest และเปิดให้เลื่อนภายในเมื่อขยายตัวอักษร |
+| นโยบาย บริการ และการเคลื่อนไหว | app/campus/portal.css | ตรวจทั้งโหมดมืดและการลดการเคลื่อนไหว |
+| US AQI | app/campus/air.mjs | airIndex ทำงานที่ Worker ส่วน createAirPanel ใช้ในหน้าเว็บ |
+| เชื่อมกับโค้ดรุ่นเดิม | scripts/campus/adapter.mjs | ชื่อย่อของบันเดิลเก่าอยู่ที่นี่ หากตำแหน่งที่ใช้เชื่อมเปลี่ยน ให้หยุดและตรวจรุ่นตั้งต้น |
+
+### สร้างและทดสอบ
+
+ใช้ Node 24 และไฟล์รุ่น 73 ที่เก็บแยกจาก Git ตามขั้นตอนก่อนหน้า รวม worker.mjs, app.js, app.css, bundle-HALLDATA72.js และ bundle-HALL3D72.js
+
+```sh
+node scripts/campus/build.mjs /path/to/v73 /path/to/v74
+node --check /path/to/v74/app.js
+node --check /path/to/v74/worker.mjs
+node scripts/campus/check-home.mjs
+node scripts/check-identity.mjs /path/to/v74
+```
+
+ฟังก์ชันที่ส่งเข้า adapter ต้องใช้ค่าจากพารามิเตอร์หรือตัวแปรภายในเท่านั้น เพราะบิลด์จะนำซอร์สฟังก์ชันไปประกอบกับบันเดิลเดิม รุ่นใหม่ต้องใช้ชื่อ revision ใหม่ทุกครั้งเพื่อแยกแคชและเก็บทางย้อนกลับ ห้ามนำไฟล์บันเดิลจริงหรือคีย์ขึ้น Git
+
+ทดสอบด้วยข้อมูลจำลองก่อนเผยแพร่ แล้วเปิด URL ตัวอย่างของ Worker เพื่อตรวจตำแหน่งปุ่ม Google และยืนยันว่าผู้เยี่ยมชมเห็นเพียงหน้าแรก ลองเปิดข่าว ปฏิทิน บริการ และเรื่องของฉันด้วยบัญชีทดสอบที่ได้รับสิทธิ์ ตรวจว่าเมื่อลงชื่อออกแล้วปุ่มย้อนกลับไม่แสดงข้อมูลส่วนตัว
+
+รุ่นนี้ยกเลิกการเรียก IQAir และใช้แหล่งข้อมูลเดิมตามลำดับ Air4Thai ภายใน 10 กม. ค่าเฉลี่ย 24 ชม. จาก GISTDA และดัชนี PM2.5 แบบ US AQI จาก Open-Meteo/CAMS เมื่อข้อมูลขาดหายให้แสดงว่ายังไม่มีข้อมูล ห้ามแสดงค่ารายชั่วโมงเป็นดัชนีโดยตรง
