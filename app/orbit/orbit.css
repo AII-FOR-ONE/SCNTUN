@@ -1,0 +1,124 @@
+/* SCNTUN Observatory. Seasonal hues come from the active site theme. */
+.page {--space:#060513;--starlight:#fcfaff;--lilac:#d7d0fa;--h:262}
+.orbit-sky {position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;--travel:0px;--spin:0deg}
+.orbit-sky.guest {background:radial-gradient(ellipse at 50% 36%,hsl(var(--h) 66% 15%),var(--space) 69%)}
+.orbit-sky canvas {position:absolute;display:block;width:min(125vw,116svh);height:auto;top:34%;left:50%;
+ transform:translate(-50%,calc(-50% + var(--travel))) rotate(var(--spin));mask-image:radial-gradient(ellipse,currentColor 44%,transparent 73%)}
+.orbit-stars {position:absolute;inset:-14% -4%;opacity:.82;
+ background-image:radial-gradient(1.2px 1.2px at 12px 35px,var(--starlight),transparent),radial-gradient(1.6px 1.6px at 44px 86px,var(--lilac),transparent),radial-gradient(.95px .95px at 70px 22px,var(--starlight),transparent);
+ background-size:117px 141px,191px 177px,79px 89px;transform:translateY(calc(.5 * var(--travel)))}
+.orbit-sky .orbit-ship,.orbit-sky .orbit-alien,.orbit-sky .orbit-santa {position:absolute;translate:0 var(--travel)}
+.orbit-sky svg {width:100%;display:block}
+.orbit-ship {top:36%;left:14%;width:clamp(29px,5.5vw,60px);rotate:35deg}
+.orbit-alien {top:48%;right:10%;width:clamp(34px,7vw,66px);rotate:19deg}
+.orbit-santa {top:13%;left:0;width:clamp(60px,9vw,110px);transform:translateX(74vw)}
+.orbit-santa span {position:absolute;bottom:92%;left:45%;color:var(--starlight);font-size:13px;white-space:nowrap;font-weight:600}
+.page.mourning .orbit-sky {filter:grayscale(1)}
+@keyframes orbit-flight {from{transform:translate(-140%,26px) rotate(6deg)}45%{transform:translate(45vw,-6px) rotate(-6deg)}to{transform:translate(110vw,36px) rotate(5deg)}}
+@keyframes orbit-laugh {0%,60%,100%{opacity:0;transform:translateY(6px)}15%,35%{opacity:1;transform:translateY(-4px)}25%,50%{opacity:1;transform:none}}
+@keyframes orbit-drift {to{transform:translate(5px,-16px) rotate(-7deg)}}
+@keyframes orbit-show {from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+@keyframes orbit-open {from{opacity:0;scale:.94}to{opacity:1;scale:1}}
+@media(prefers-reduced-motion:no-preference) {
+  .orbit-alien {animation:orbit-drift 5s ease-in-out infinite alternate}
+  .orbit-ship {animation:orbit-drift 4s -2s ease-in-out infinite alternate-reverse}
+  .orbit-santa {animation:orbit-flight 21s -11s linear infinite}
+  .orbit-santa span {animation:orbit-laugh 4s 1s ease-in-out infinite backwards}
+  .orbit-gate .orbit-sky {animation:orbit-open .85s cubic-bezier(.2,.7,.22,1) backwards}
+  .orbit-intro,.orbit-member .hero-copy>* {animation:orbit-show .48s .06s ease-out backwards}
+  .orbit-login,.orbit-member .hero-buttons {animation:orbit-show .42s .19s ease-out backwards}
+  .review-report,.sc-response {animation:orbit-show .22s ease-out}
+}
+html:has(.orbit-guest),body:has(.orbit-guest) {height:100%;overflow:hidden;overscroll-behavior:none}
+body:has(.orbit-guest) #refresh {display:none}
+.page.home.orbit-guest {position:fixed;inset:0;height:100%;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:none;color:var(--starlight);background:var(--space)}
+.page.home.orbit-guest main#main {height:100%;max-width:none;margin:0;padding:0}
+.orbit-gate {min-height:100%;position:relative;isolation:isolate;overflow:hidden;
+ display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:calc(70px + env(safe-area-inset-top)) 22px calc(clamp(22px,5.2svh,60px) + env(safe-area-inset-bottom))}
+.orbit-gate .orbit-sky {z-index:-1}
+.orbit-mast {position:absolute;top:calc(23px + env(safe-area-inset-top));inset-inline:clamp(22px,5.5vw,100px);display:flex;align-items:center;gap:10px}
+.orbit-mast .seal {padding:0;border:0;border-radius:50%;width:38px;height:38px}
+.orbit-mast b {font-size:17px;letter-spacing:.055em;font-weight:600}
+.orbit-mast .hero-seals {margin:0 0 0 auto;gap:12px}
+.orbit-intro {position:relative;margin-top:auto;padding-top:31svh}
+.page.home .orbit-intro .hero-kicker {font-size:14px;letter-spacing:.11em;line-height:1.5;color:var(--lilac);font-weight:500}
+.page.home .orbit-intro h1 {font-size:clamp(40px,min(13.1vw,7.1svh),88px);letter-spacing:-.055em;line-height:1.01;
+ color:var(--starlight);text-wrap:balance;white-space:pre-line;font-weight:600;margin:13px auto 16px}
+.page.home .orbit-intro p {color:var(--lilac);font-size:clamp(14px,1.3vw,17px);text-wrap:balance;line-height:1.55}
+.orbit-login {width:min(100%,355px);margin-top:clamp(20px,4svh,40px)}
+.orbit-login button {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 19px;min-height:52px;
+ width:100%;border:none;border-radius:10px;background:var(--starlight);color:var(--space);font-size:16px;font-weight:600;line-height:1.5}
+.orbit-login small,.orbit-login p {display:block;font-size:14px;color:var(--lilac);margin:13px auto 0;line-height:1.45}
+.orbit-login button:focus-visible {outline:3px solid var(--lilac);outline-offset:5px}
+@media(min-width:760px) and (min-aspect-ratio:6/5){
+  .orbit-gate {text-align:left;align-items:start;justify-content:center;padding:95px 8% 44px}
+  .orbit-intro {max-width:41vw;padding:0;margin:0}
+  .page.home .orbit-intro h1 {font-size:clamp(52px,min(7vw,12svh),116px)}
+  .orbit-login small {text-align:center}
+  .orbit-sky.guest canvas {left:73%;top:50%;width:min(95vw,168svh)}
+  .orbit-sky.guest {background:radial-gradient(ellipse at 73% 50%,hsl(var(--h) 72% 15%),var(--space) 67%)}
+  .guest .orbit-ship {left:50%;top:56%}
+  .guest .orbit-alien {right:10%;top:75%}
+}
+@media(max-width:759px) and (max-height:680px){
+  .orbit-gate {padding-top:60px;padding-bottom:18px}
+  .orbit-mast {top:14px}
+  .orbit-gate .orbit-intro {padding-top:24svh}
+  .guest.orbit-sky canvas {top:28%;width:min(129vw,90svh)}
+  .guest .orbit-alien {top:35%;right:6%}
+  .guest .orbit-ship {top:27%}
+  .guest .orbit-santa {top:14%;width:46px}
+  .orbit-login {margin-top:15px}
+  .orbit-login small {margin-top:9px}
+}
+@media(orientation:landscape) and (max-height:530px){
+  .orbit-gate {align-items:start;text-align:left;padding:61px 5% 12px;justify-content:center}
+  .orbit-gate .orbit-intro {margin:0;padding:0;max-width:53%}
+  .orbit-mast {top:10px}
+  .orbit-intro .hero-kicker,.guest .orbit-santa {display:none}
+  .page.home .orbit-intro h1 {font-size:clamp(29px,9svh,45px);margin:0 0 6px}
+  .orbit-login {margin-top:10px;width:min(53%,340px)}
+  .orbit-login button {min-height:44px;padding:9px 14px;font-size:14px}
+  .orbit-login small {margin-top:6px;font-size:12px}
+  .orbit-sky.guest canvas {left:76%;top:50%;width:78vw}
+  .guest .orbit-ship {left:56%;top:42%}
+  .guest .orbit-alien {right:6%;top:67%}
+}
+/* Keep the full photograph and controls in the signed-in view. */
+.page.home .hero.orbit-member {min-height:90svh;background:var(--space);padding-top:calc(var(--bar) + 80px)}
+.page.home .orbit-member .campus-photo {opacity:.78}
+.orbit-member .orbit-sky {z-index:-3;mask-image:linear-gradient(transparent,currentColor 5%,currentColor 72%,transparent 96%)}
+.orbit-sky.member canvas {left:78%;top:35%;width:min(80vw,1230px)}
+.orbit-sky.member .orbit-ship {top:50%;left:61%}
+.orbit-sky.member .orbit-santa {top:17%}
+.page.home .hero.orbit-member:before {z-index:-2;background:linear-gradient(90deg,var(--space),transparent 90%),linear-gradient(transparent 43%,color-mix(in srgb,var(--space) 69%,transparent))}
+.page.home .hero.orbit-member .hero-copy {max-width:1120px}
+.page.home .orbit-member .hero-buttons {max-width:590px;display:flex;flex-wrap:wrap;gap:10px}
+.page.home .orbit-member .hero-buttons .pill {margin:0;font-weight:500;min-height:44px;font-size:14px;padding:11px 17px;background:color-mix(in srgb,var(--space) 40%,transparent);color:var(--starlight)}
+.page.home .orbit-member .hero-buttons .pill.primary {background:var(--starlight);color:var(--space);font-weight:600}
+.page.home .hero.orbit-member:after {backdrop-filter:none}
+.page.home #hub {scroll-margin-top:var(--bar)}
+@media(max-width:760px){
+  .page.home .hero.orbit-member {padding:clamp(176px,30svh,295px) 22px 90px}
+  .page.home .hero.orbit-member:before {background:linear-gradient(180deg,color-mix(in srgb,var(--space) 68%,transparent),transparent 15%,color-mix(in srgb,var(--space) 68%,transparent) 38%,var(--space) 95%)}
+  .orbit-sky.member canvas {left:69%;top:155px;width:100vw}
+  .member .orbit-ship {display:none}
+  .member .orbit-alien {top:233px;right:6%}
+  .orbit-sky.member .orbit-santa {top:100px;width:54px}
+  .page.home .hero.orbit-member .hero-copy p {margin:16px 0 23px;font-size:16px;line-height:1.6}
+  .page.home .orbit-member .hero-buttons .pill {padding-inline:13px}
+  .page.home #hub {padding-top:40px}
+}
+.page.home .hero.orbit-member .hero-copy p {text-wrap:balance}
+.page.home:has(.orbit-member) header:not(.scrolled) {background:linear-gradient(color-mix(in srgb,var(--space) 62%,transparent),transparent)}
+.page .orbit-member .hero-buttons .pill:focus-visible {outline:3px solid var(--starlight);outline-offset:4px}
+.page .orbit-sky.paused * {animation-play-state:paused!important}
+@keyframes orbit-lens {
+ from {transform:translate(-50%,calc(-50% + var(--travel))) rotate(var(--spin))}
+ to {transform:translate(-50%,calc(-50% + var(--travel))) rotate(calc(var(--spin) + 2deg)) scale(1.035)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .orbit-sky:not(.inner) canvas {animation:orbit-lens 9s ease-in-out infinite alternate}
+ .orbit-santa>div {animation:orbit-drift 2.3s ease-in-out infinite alternate}
+}

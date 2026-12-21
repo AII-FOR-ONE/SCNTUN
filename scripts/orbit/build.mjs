@@ -1,0 +1,18 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {resolve,join} from "node:path";
+import {buildOrbit} from "./adapter.mjs";
+import {createSpace} from "../../app/orbit/space.mjs";
+import {paintSky} from "../../app/orbit/sky.mjs";
+import {createCover} from "../../app/orbit/cover.mjs";
+import {createReports} from "../../app/orbit/reports.mjs";
+import {createIndex,readings} from "../../app/orbit/conditions.mjs";
+const [input,output]=process.argv.slice(2);
+if(!input||!output||resolve(input)===resolve(output))throw Error("Use separate v74 and output directories");
+const read=p=>readFileSync(p,"utf8");
+const sources=Object.fromEntries(Object.entries({createSpace,paintSky,createCover,createReports,createIndex,readings}).map(([k,v])=>[k,v.toString()]));
+const css=["orbit","portal"].map(k=>read(new URL("../../app/orbit/"+k+".css",import.meta.url))).join("\n");
+const original=Object.fromEntries(["app.css","app.js","worker.mjs"].map(name=>[name,read(join(input,name))]));
+const files=buildOrbit(original,sources,css);
+mkdirSync(output,{recursive:true});
+for(const [name,source] of Object.entries(files))writeFileSync(join(output,name),source);
+for(const name of ["bundle-HALLDATA72.js","bundle-HALL3D72.js"])writeFileSync(join(output,name),read(join(input,name)));

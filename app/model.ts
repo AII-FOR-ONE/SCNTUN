@@ -12,7 +12,8 @@ export const roles = [
 ];
 export const editors: Record<string, string> = {
   site: "ตั้งค่าเว็บไซต์",
-  policy: "นโยบาย",
+  pledge: "นโยบายสภานักเรียน",
+  policy: "บริการนักเรียน",
   news: "ประกาศ",
   event: "ปฏิทิน",
   person: "บุคลากร",
@@ -35,7 +36,7 @@ export const copyLabels: Record<string, string> = {
   announcementsLabel: "ข่าวสาร",
   calendarLabel: "ปฏิทิน",
   directoryLabel: "ทำเนียบ",
-  policiesLabel: "นโยบาย",
+  policiesLabel: "บริการนักเรียน",
   contactLabel: "ติดต่อเรา",
   feedbackLabel: "กล่องรับฟังความคิดเห็น",
   pdpaLabel: "นโยบายความเป็นส่วนตัว",
@@ -53,6 +54,7 @@ export const fields: Record<string, string> = {
   site:
     "title name school body image logo color theme start end contact url privacy " +
     Object.keys(copyLabels).join(" "),
+  pledge: "year number date title body memberIds",
   policy: "title body image",
   news: "title date tag body image url",
   event: "title date end tag body url",
@@ -95,4 +97,26 @@ export function clean(s: string) {
   return !/fuck|shit|bitch|asshole|ควย|เหี้ย|เย็ด|สัส|หี|แม่ง|ไอ้สัตว์|ไลน์|ไลน|lineid|line|แอด|เบอร์|โทร|@|https?|www|instagram|facebook|ไอจี|ติดต่อ|discord|\d{7}|ศูนย์[หนึ่งสองสามสี่ห้าหกเจ็ดแปดเก้า]/.test(
     v,
   );
+}
+
+export function councilMembers(rows: Row[], year: number) {
+  return rows
+    .filter((r) => Number(r.data.year) === year && r.kind === "person" && r.data.tag === "สภา")
+    .sort((a, b) => (+a.data.order || Infinity) - (+b.data.order || Infinity));
+}
+
+export function councilPolicies(rows: Row[], year: number) {
+  const members = councilMembers(rows, year);
+  const byId = new Map(members.map((member) => [member.id, member]));
+  return rows
+    .filter((r) => r.kind === "pledge" && Number(r.data.year) === year)
+    .sort((a, b) => Number(a.data.number) - Number(b.data.number))
+    .map((policy) => {
+      const number = Number(policy.data.number);
+      const ids = new Set<string>((policy.data.memberIds || "").split(",").filter(Boolean));
+      const people = ids.size
+        ? [...ids].flatMap((id) => byId.get(id) ?? [])
+        : members.length ? [members[(number - 1) % members.length]] : [];
+      return { number, people, policy };
+    });
 }

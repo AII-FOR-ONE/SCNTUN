@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import {join,resolve} from 'node:path';
+import {buildPortal} from './student-portal.mjs';
+const [input,dest]=process.argv.slice(2);
+if(!input||!dest||resolve(input)===resolve(dest))throw Error("Use separate v70 input and output directories");
+const read=p=>fs.readFileSync(p,'utf8');
+const files=Object.fromEntries(['worker.mjs','app.js','app.css','bundle-CAMPUSDATA70.js','bundle-CAMPUS3D70.js'].map(p=>[p,read(join(input,p))]));
+const out=buildPortal(files,read(new URL('../app/student-portal.css',import.meta.url)));
+fs.mkdirSync(dest,{recursive:true});
+for(const [file,src] of Object.entries(out))fs.writeFileSync(join(dest,file),src);

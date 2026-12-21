@@ -1,0 +1,322 @@
+.empty {
+  text-align: center;
+  padding: clamp(36px, 8vw, 90px) 16px;
+}
+.empty svg {
+  color: var(--accent);
+  margin: 0 auto 16px;
+}
+.empty h2 {
+  display: block;
+  margin: 0;
+  font-size: clamp(20px, 3vw, 25px);
+  font-weight: 750;
+}
+.empty p {
+  color: var(--muted);
+  margin: 8px auto 0;
+  text-wrap: balance;
+}
+.board {
+  display: grid;
+  gap: clamp(16px, 2vw, 24px);
+}
+.row {
+  --tone: #90caff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: clamp(16px, 2.6vw, 32px);
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 6px 22px #102e5809;
+  overflow-wrap: anywhere;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.row:nth-child(4n + 2) {
+  --tone: #88ddc2;
+}
+.row:nth-child(4n + 3) {
+  --tone: #ffcb88;
+}
+.row:nth-child(4n) {
+  --tone: #c0afff;
+}
+.portrait {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--card), var(--tone, #a5caff));
+  color: var(--accent);
+  outline: 2px solid var(--card);
+  width: calc(33.33% - 5px);
+  transition: transform 0.32s;
+}
+.portrait > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.portrait img:not([hidden]) + svg,
+.portrait img[hidden] {
+  display: none;
+}
+.title,
+.body,
+.names {
+  min-width: 0;
+}
+.index {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.index::after {
+  content: "";
+  width: 40px;
+  height: 3px;
+  background: var(--tone);
+  border-radius: 3px;
+}
+.title h2 {
+  display: block;
+  color: var(--ink);
+  font-weight: 760;
+  font-size: clamp(22px, 2.25vw, 32px);
+  line-height: 1.4;
+  margin: 5px 0 0;
+  text-wrap: balance;
+}
+.row .body {
+  margin: 0;
+  line-height: 1.85;
+  font-size: clamp(16px, 1.3vw, 18px);
+  white-space: pre-line;
+  color: var(--ink);
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 14px 0 0;
+  list-style: none;
+  font-size: 14px;
+}
+.names li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.names li div {
+  min-width: 0;
+}
+.names li strong,
+.names li span {
+  display: block;
+}
+.names li div > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.names .portrait {
+  flex: 0 0 clamp(58px, 5.5vw, 76px);
+  width: auto;
+  background: none;
+  outline: none;
+  border-radius: 0;
+}
+.names .portrait > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.names .portrait > img {
+  -webkit-mask-image: linear-gradient(black 62%, transparent 99%);
+  mask-image: linear-gradient(black 62%, transparent 99%);
+}
+.picker {
+  grid-column: 1/-1;
+  min-width: 0;
+  display: block;
+  padding: 12px 0;
+}
+.picker legend {
+  font-weight: 700;
+}
+.picker p {
+  margin: 5px 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+.choices button {
+  display: grid;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  grid-template-columns: 44px minmax(0, 1fr) 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
+}
+.choices .portrait {
+  width: 100%;
+}
+.choices b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  background: var(--bg);
+  color: var(--accent);
+}
+.choices [aria-pressed="true"] b {
+  background: #135ad9;
+  color: white;
+}
+.picker .reset {
+  color: var(--accent);
+  padding: 12px 0;
+}
+@media (max-width: 680px) {
+  .row {
+    padding: 18px;
+    border-radius: 17px;
+  }
+  .index {
+    font-size: 14px;
+  }
+  .index::after {
+    width: 24px;
+  }
+  .title h2 {
+    font-size: clamp(19px, 5vw, 23px);
+  }
+  .names {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    animation: policyEnter 0.46s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  }
+  .names .portrait {
+    animation: policyReveal 0.5s ease-out backwards;
+  }
+  .names li:nth-child(even) .portrait {
+    animation-delay: 0.09s;
+  }
+  @media (hover: hover) {
+    .row:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px #142d5612;
+    }
+    .names .portrait:hover {
+      transform: scale(1.045);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .portrait,
+  .empty {
+    animation: none !important;
+    transition: none;
+  }
+}
+@keyframes policyEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes policyReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.row .body p {
+  color: inherit;
+  font: inherit;
+  margin: 0;
+}
+.row .details {
+  background: none;
+  margin: 4px 0 0;
+  border: 0;
+  padding: 0;
+}
+.row .details summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  list-style: none;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  margin-top: -4px;
+}
+.details[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+.details:not([open]) summary span:last-child,
+.details[open] summary span:first-child {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .details summary::after {
+    transition: transform 0.22s ease;
+  }
+  .details[open] p {
+    animation: policyEnter 0.32s ease-out;
+  }
+}

@@ -1,5 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
+import { houseColor, houseColors } from "./house-colors";
+import { directoryYear } from "./academic-years";
 import { QRCodeSVG } from "qrcode.react";
 import { MapPin, Bookmark } from "lucide-react";
 import { Row, Data, boards, today } from "./model";
@@ -32,15 +34,17 @@ function Select({
   value,
   set,
   label,
+  ariaLabel = label,
 }: {
   list: string[];
   value: string;
   set: (s: string) => void;
   label: string;
+  ariaLabel?: string;
 }) {
   return (
     <select
-      aria-label={label}
+      aria-label={ariaLabel}
       value={value}
       onChange={(e) => set(e.target.value)}
     >
@@ -119,14 +123,13 @@ export function Browse({
       ? ["subject", "ทุกวิชา", "grade", "ทุกชั้น"]
       : kind === "portfolio"
         ? ["track", "ทุกแผนการเรียน", "faculty", "ทุกคณะ"]
-        : ["house", "person"].includes(kind)
-          ? ["dep", kind === "house" ? "ทุกสี" : "ทุกฝ่าย"]
-          : ["tag", "ทุกหมวด"];
+        : ["tag", "ทุกหมวด"];
+  const color = a || houseColors[0];
   const filtered = all
     .filter(
       ({ id, data: d }) =>
         (!only || saved.includes(id)) &&
-        (!a || d[key] === a) &&
+        (kind === "house" ? houseColor(d.dep) === color : !a || d[key] === a) &&
         (!b || d[key2] === b) &&
         Object.values(d).join(" ").toLowerCase().includes(q.toLowerCase()),
     )
@@ -145,6 +148,7 @@ export function Browse({
           list={tabs}
           value={tab}
           set={(v) => {
+            if (route === "directory" && years) Y(directoryYear(rows, years, tabs.indexOf(v)));
             setTab(v);
             A("");
             B("");
@@ -161,14 +165,18 @@ export function Browse({
           onChange={(e) => query(e.target.value)}
         />
         {years && route === "directory" && (
-          <Select label="" value={year} list={years.map(String)} set={Y} />
+          <Select label="" ariaLabel="ปีการศึกษา" value={year} list={years.map(String)} set={Y} />
         )}
-        <Select
-          label={label}
-          list={[...subjects, ...all.map((r) => r.data[key])]}
-          value={a}
-          set={A}
-        />
+        {kind === "house" ? (
+          <Select label="" ariaLabel="คณะสี" list={houseColors} value={color} set={A} />
+        ) : kind !== "person" && (
+          <Select
+            label={label}
+            list={[...subjects, ...all.map((r) => r.data[key])]}
+            value={a}
+            set={A}
+          />
+        )}
         {key2 && (
           <Select
             label={label2}
@@ -211,7 +219,7 @@ export function Browse({
           )}
         </article>
       )}
-      {!filtered.length && <p>ยังไม่มีรายการที่ตรงกับเงื่อนไข</p>}
+      {!filtered.length && <p>{kind === "house" && !q ? "ยังไม่มีรายชื่อคณะ" + color : "ยังไม่มีรายการที่ตรงกับเงื่อนไข"}</p>}
       <div className="gridcards">
         {filtered.map(({ id, data: d }, idx) => {
           const days = Math.ceil(

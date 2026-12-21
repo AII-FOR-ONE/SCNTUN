@@ -1,0 +1,51 @@
+/* Navigation and content share a quieter crop of the home sky. */
+.page.inner:not([data-motion=admin]) {--shadow:none}
+.page.inner main#main :is(.page-title,.report-head,.cm-intro):has(>.orbit-sky) {
+ position:relative;isolation:isolate;color:var(--starlight);min-height:120px;
+ width:100%;max-width:none;padding:0 0 28px;margin-bottom:26px;overflow:visible
+}
+.page.inner .orbit-sky.inner {z-index:-1;inset:-72px auto 0 50%;width:100vw;transform:translateX(-50%);background:var(--space)}
+.page.inner .orbit-sky.inner canvas {left:81%;top:56%;width:clamp(390px,48vw,720px);opacity:.83}
+.page.inner .orbit-sky.inner::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--space) 10%,transparent 96%)}
+.page.inner :is(.page-title,.report-head,.cm-intro):has(>.orbit-sky) :is(h1,h1 em,small,a,.sc-imprint) {color:var(--starlight);font-weight:600}
+.page.inner .page-title:has(>.orbit-sky) p {color:var(--lilac);max-width:63ch}
+.page.inner :is(.page-title,.report-head,.cm-intro):has(>.orbit-sky) :is(h1,p,small,a) {text-shadow:0 1px 6px var(--space)}
+.page.inner .page-title:has(>.orbit-sky)>svg,.page.inner .cm-intro:has(>.orbit-sky)>svg {display:none}
+.page.inner .cm-intro .orbit-sky.inner {width:100%;left:0;inset-block:-14px 0;transform:none;border-radius:15px}
+.page.inner main#main .cm-intro:has(>.orbit-sky) {padding:10px 16px 16px;margin-top:14px;margin-bottom:13px}
+.page.inner main#main .cm-full .cm-intro:has(>.orbit-sky) {display:none}
+.page.inner .sc-desk .incident-note {padding:0 0 20px;font-size:15px}
+.page.inner .review-report .sc-hint {margin-top:15px}
+.page.inner[data-motion=feedback] .sc-desk {max-width:100%;margin-inline:auto}
+.page.inner[data-motion=feedback] .sc-desk h1 {margin:8px 0 0;min-height:60px}
+.page.inner[data-motion=feedback] .sc-desk>.sc-subnav {padding-top:0}
+.page .sc-desk .review-report {min-width:0;overflow-wrap:anywhere}
+.page .review-report p {white-space:pre-wrap;padding:20px;background:var(--card);margin-block:16px}
+.page .sc-desk .incident-where {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.page .sc-desk .incident-where label {min-width:0}
+.page .sc-desk .report-safety {margin-bottom:28px}
+.page .sc-desk .report-safety h2 {font-size:18px}
+.page .sc-desk .sc-hint {flex-wrap:wrap}
+.page .sc-desk :is(input,textarea,select) {font-size:16px;scroll-margin-top:calc(var(--bar) + 16px)}
+.page .sc-weather {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.page .orbit-air {min-width:0;padding:18px 0}
+.page .orbit-air .air-top {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0}
+.orbit-air .air-top button {font-weight:500;color:var(--accent);min-height:44px;font-size:14px}
+.orbit-air figure {margin:24px 0 10px}
+.orbit-air figcaption {font-size:15px;font-weight:600}
+.orbit-air .air-bars {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:12px 0;align-items:end}
+.orbit-air .air-bars button {display:flex;flex-direction:column;align-items:center;justify-content:end;gap:6px;color:var(--ink);height:132px;padding:0;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+.orbit-air .air-bars :is(b,small) {font-size:12px;font-weight:500}
+.orbit-air .air-bars i {display:block;width:54%;max-width:24px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--accent) 42%,var(--card))}
+.orbit-air .air-bars button:is(:hover,[aria-pressed=true],:focus-visible) i,.orbit-air .air-bars button:last-child i {background:var(--accent)}
+.orbit-air button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+.page .orbit-air strong {font-size:clamp(54px,6.5vw,80px)}
+@media(max-width:760px){
+ .page .sc-weather,.page .sc-desk .incident-where {grid-template-columns:minmax(0,1fr);gap:0}
+ .page.inner .orbit-sky.inner canvas {left:90%;top:54%;width:340px;opacity:.69}
+}
+@media(prefers-reduced-motion:no-preference){
+ .page[data-motion]:not([data-motion=admin])>main#main {animation:orbit-show .24s ease-out backwards!important}
+ .page[data-motion=home]>main#main:has(.orbit-member) {animation:none!important}
+ .orbit-air .air-bars i {transition:height .32s ease-out,background-color .16s}
+}

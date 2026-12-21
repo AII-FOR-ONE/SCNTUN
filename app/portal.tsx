@@ -1,4 +1,5 @@
 "use client";
+import "./handover.css";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -24,13 +25,15 @@ import {
 import { Row, Data, today, copyLabels } from "./model";
 import { login, dateText } from "./client";
 import { Browse, Academic, Community, MapHub, Feedback } from "./tools";
+import CouncilPolicies from "./CouncilPolicies";
 import Admin from "./admin";
 const nav = {
   "": "หน้าแรก",
   announcements: "ข่าวสาร",
   calendar: "ปฏิทิน",
   directory: "ทำเนียบ",
-  policies: "นโยบาย",
+  "council-policies": "นโยบาย",
+  policies: "บริการนักเรียน",
   contact: "ติดต่อเรา",
 };
 const ids = ["academic", "portfolio-camp", "community", "pm25", "school-map"];
@@ -113,6 +116,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     setDark(localStorage.mode === "dark");
     if (location.search.includes("auth=failed")) alert("เข้าสู่ระบบไม่สำเร็จ");
   }, []);
+  const [archiveYear, setArchiveYear] = useState<number>();
   const siteRow = rows.find((r) => r.id === "site");
   const site = {
     ...copyLabels,
@@ -349,6 +353,16 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           <Link href="/">หน้าแรก</Link> / {heading}
           <h1>{heading}</h1>
           {current && <p>{current.data.body}</p>}
+          {route === "council-policies" && !extra.error && (
+            <>
+              <label>ปีการศึกษา
+                <select value={archiveYear ?? years[0]} onChange={e=>setArchiveYear(Number(e.target.value))}>
+                  {years.map(year=><option key={year}>{year}</option>)}
+                </select>
+              </label>
+              <CouncilPolicies rows={rows} year={archiveYear ?? years[0]} />
+            </>
+          )}
           {route === "policies" && policyGrid}
           {[
             "announcements",

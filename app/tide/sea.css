@@ -1,0 +1,188 @@
+/* Base palette, inherited by forms, search, calendar, inbox and staff tools. */
+.page {
+ --deep:#010813;--foam:#f5fcff;--mist:#c4e5f8;--surf:#85ddff;--sea:#075486;
+ --rim:#99d8ff66;--shade:#010813be;--cast:0deg;
+ --cave:url(/dive76.webp);--reef:url(/reef76.webp);
+}
+.page:is(.songkran,.christmas){--cast:-14deg;--surf:#7bf4e8}
+.page:is(.science,.motherday){--cast:14deg;--surf:#b3cfff}
+.page:is(.lunar,.newyear,.halloween,.loykrathong){--cast:24deg;--surf:#ffe3a7}
+.page:is(.valentine,.children){--cast:49deg;--surf:#efcaff}
+.page.mourning {filter:grayscale(1)}
+html:has(.page),body:has(.page) {overflow-x:clip;overscroll-behavior-x:none;background:#010813}
+body .page.dark[data-motion] {
+ --bg:var(--deep);--ink:var(--foam);--sub:#c8ddec;--muted:#a6c2da;
+ --card:#081b31;--soft:#0f2944;--line:#24435e;--navy:#124677;--accent:var(--surf);
+ --shadow:none;color-scheme:dark
+}
+body .page:not(.dark)[data-motion] {--bg:#eff7fc;--soft:#e2f2fb;--accent:var(--sea);--navy:#083c66;--line:#c7dfec;--shadow:none}
+.page[data-motion] :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.page[data-motion] :is(.btn,.panel,textarea,select,input:not([type=checkbox],[type=radio])) {border-radius:12px}
+.page[data-motion] .btn:not(.white,.clear,.danger):hover {background:var(--sea)}
+.page[data-motion] :is(button,a,input,textarea,select):focus-visible,.page .dive :focus-visible {outline:3px solid var(--accent);outline-offset:4px}
+.page .dive :focus-visible {outline-color:var(--foam)}
+.page[data-motion] header {background:var(--bg);box-shadow:none;border-bottom:1px solid var(--line)}
+.page[data-motion] header .nav {background:transparent;box-shadow:none;backdrop-filter:none;border:0}
+.page[data-motion] header .nav .sign {background:var(--soft);color:var(--ink)!important;border:1px solid var(--line);box-shadow:none}
+.page[data-motion] header .nav .sign:hover {color:var(--accent)!important;background:var(--card)}
+.page.home[data-motion] header:not(.scrolled) {background:linear-gradient(var(--shade),transparent);border-color:transparent}
+.page.home[data-motion] header:not(.scrolled) .nav :is(.brand,.find-trigger,.mode,.hamb) {color:var(--foam)}
+.page.home[data-motion] header:not(.scrolled) .nav .sign {color:var(--foam)!important;background:var(--shade);border-color:var(--rim)}
+.page.home[data-motion] header:not(.scrolled) .nav .hamb {background:transparent}
+.page[data-motion] footer {background:linear-gradient(var(--bg) 1%,color-mix(in srgb,var(--bg) 94%,transparent) 84%,transparent 112%),var(--reef) center 87%/cover;padding-bottom:clamp(100px,16vw,230px)}
+.page.dark[data-motion] footer {background:linear-gradient(var(--deep),var(--shade) 86%,transparent 105%),var(--reef) center bottom/cover}
+.page[data-motion] footer :is(a,small,p) {text-shadow:0 1px 5px var(--bg)}
+
+/* One full-height entrance, with scroll only when accessible text needs extra space. */
+html:has(.orbit-guest),body:has(.orbit-guest) {height:100%;overflow:hidden;overscroll-behavior:none}
+body:has(.orbit-guest) #refresh {display:none}
+.page.home.orbit-guest {position:fixed;inset:0;height:100%;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:none;background:var(--deep)}
+.page.home.orbit-guest main#main {height:100%;max-width:none;margin:0;padding:0}
+.page.home .dive {isolation:isolate;position:relative;text-align:center;color:var(--foam);background:var(--deep);overflow:hidden}
+.page.home .gate {min-height:100%;display:flex;flex-direction:column;align-items:center;padding-bottom:calc(5svh + env(safe-area-inset-bottom))}
+.tide-water {pointer-events:none;position:absolute;inset:0;z-index:-1;overflow:hidden;filter:hue-rotate(var(--cast))}
+.swell {position:absolute;inset:0;background:var(--cave) center 45%/cover no-repeat}
+.tide-water::after {content:"";position:absolute;inset:0;background:linear-gradient(var(--shade) 0,transparent 19%,transparent 64%,var(--deep) 101%)}
+.tide-water i {position:absolute;inset:0;opacity:.55;background:radial-gradient(closest-side,var(--foam),transparent) 4% 4%/3px 3px no-repeat,radial-gradient(closest-side,var(--mist),transparent) 18% 74%/5px 5px no-repeat,radial-gradient(closest-side,var(--foam),transparent) 80% 32%/4px 4px no-repeat,radial-gradient(closest-side,var(--mist),transparent) 48% 56%/3px 3px no-repeat}
+.tide-water i+i {rotate:165deg}
+.tide-mast {position:absolute;inset:calc(21px + env(safe-area-inset-top)) clamp(18px,5vw,92px) auto;display:flex;align-items:center;gap:9px}
+.tide-mast .seal {width:36px;height:36px;border-radius:50%;padding:0;border:none}
+.tide-mast b {font-size:16px;letter-spacing:.065em;font-weight:600}
+.page.home .tide-mast .hero-seals {margin:0 0 0 auto;gap:12px}
+.dive-copy {display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;padding:clamp(118px,24svh,275px) 18px 0;min-height:clamp(470px,78svh,900px)}
+.gate .dive-copy {flex:1}
+.page .dive .tide-mark {font-family:Arial,sans-serif;text-shadow:0 1px 22px #002a566e}
+.page .dive .tide-mark p {font:500 15px/1.4 Anuphan,sans-serif;letter-spacing:.22em;margin:0 0 9px}
+.page.home .dive .tide-mark h1 {color:inherit;text-align:left;font:600 clamp(66px,min(21vw,14svh),164px)/.9 Arial,sans-serif;letter-spacing:-.064em;margin:0;padding-right:.06em}
+.page.home .dive .tide-mark h1 span {display:block;margin:-.035em 0 0 .21em;font-size:.236em;letter-spacing:-.045em;line-height:1.1;font-weight:500}
+.tide-caption {text-shadow:0 1px 8px var(--deep);max-width:90%;text-wrap:balance}
+.page .dive .tide-caption p {font:500 clamp(21px,3vw,34px)/1.2 Arial,sans-serif;letter-spacing:-.045em;margin:0 0 6px}
+.tide-caption>div {font-size:15px;line-height:1.45;color:var(--foam)}
+.tide-login {width:min(368px,89%);margin-top:clamp(20px,4svh,46px)}
+.tide-login button {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 20px;min-height:52px;
+ width:100%;border:1px solid var(--foam);border-radius:18px;background:var(--foam);color:var(--deep);font-size:16px;font-weight:600;line-height:1.5;transition:background .2s}
+.tide-login button:hover {background:var(--mist)}
+.tide-login small,.tide-login p {display:block;color:var(--mist);font-size:14px;margin:12px 0 0;line-height:1.5}
+.page .tide-login button:focus-visible {outline:3px solid var(--surf);outline-offset:5px}
+.page .dive.member .tide-water {height:clamp(580px,99svh,1100px)}
+.page .dive.member .tide-water::after {background:linear-gradient(var(--shade),transparent 18%,transparent 56%,var(--deep) 98%)}
+.page .dive.member:after {content:"";position:absolute;inset:auto 0 0;height:520px;background:linear-gradient(var(--deep),transparent 45%,var(--deep)),var(--reef) center 89%/cover;opacity:.54;z-index:-2;filter:hue-rotate(var(--cast))}
+.page .dive-down {display:grid;place-items:center;width:46px;height:46px;margin:20px auto 0;background:#3c9cdc88;border:1px solid var(--rim);box-shadow:0 0 0 6px #92dfff20;border-radius:50%;color:var(--foam)}
+.dive-down svg {transform:rotate(90deg)}
+.tide-paths {margin:clamp(48px,8svh,88px) auto 0;width:min(86%,816px);padding-bottom:92px}
+.shoal,.islets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;isolation:isolate}
+.shoal {border-radius:clamp(20px,4vw,36px);border:1px solid var(--mist);height:clamp(128px,21vw,228px);background:linear-gradient(#06143214,#001227ac 62%,#032549d6),var(--reef) center 2%/cover;box-shadow:0 11px 32px #0006}
+.shoal:before,.islets a:before {content:"";position:absolute;z-index:-1;inset:5px -3px -10px 2px;border-radius:inherit;rotate:-4deg;border:1px solid var(--rim);background:linear-gradient(transparent 80%,#126faa6b);pointer-events:none}
+.page .tide-paths a {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--foam);text-shadow:0 1px 7px var(--deep);border-radius:inherit;font-size:clamp(14px,1.55vw,19px);line-height:1.4;transition:transform .22s}
+.page .tide-paths b {font-weight:500}
+.page .shoal a span {font:400 clamp(30px,5vw,60px)/1 Arial,sans-serif;letter-spacing:-.055em}
+.page .tide-paths a:is(:hover,:focus-visible) {transform:translateY(-4px)}
+.page .voice {margin:clamp(70px,9vw,116px) auto 42px;text-shadow:0 2px 8px var(--deep)}
+.page .voice p {font:500 clamp(32px,4.7vw,56px)/1.1 Arial,sans-serif;letter-spacing:-.055em}
+.page .voice h2 {font-size:clamp(18px,2.5vw,26px);font-weight:400;letter-spacing:0;margin:4px auto}
+.islets {gap:clamp(11px,3vw,35px)}
+.page .islets a {position:relative;isolation:isolate;aspect-ratio:1.06;border-radius:clamp(12px,2vw,22px);border:1px solid var(--mist);background:linear-gradient(#02173530,#010c26af),var(--cave) 64% 57%/cover}
+.page .islets a:nth-child(2) {background-image:linear-gradient(#02173530,#010c26af),var(--reef);background-position:center top}
+.page .islets a:last-child {background-image:linear-gradient(#02173530,#010c26af),var(--reef);background-position:center bottom}
+.islets a:before {inset:-3px;rotate:8deg}
+.islets a span {font-size:12px}
+.page.home #hub {scroll-margin-top:var(--bar);padding-top:56px}
+.page.home #hub .section-title h2 {font-weight:500}
+.page.home.dark #hub .story-art {background:linear-gradient(#00102840,var(--shade)),var(--cave) center 62%/cover}
+.page.home.dark #hub .news-mark {display:none}
+/* Interior mastheads and quieter surfaces for reading. */
+.page.inner main#main :is(.page-title,.report-head,.cm-intro):has(>.tide-water) {
+ position:relative;isolation:isolate;color:var(--foam);min-height:154px;
+ width:100%;max-width:none;padding:12px 0 38px;margin-bottom:26px;overflow:visible
+}
+.page.inner .tide-water.inner {inset:-85px auto 0 50%;width:100vw;transform:translateX(-50%);background:var(--deep)}
+.tide-water.inner .swell {background-position:center 52%;background-size:cover}
+.tide-water.inner::after {background:linear-gradient(90deg,var(--deep),var(--shade) 26%,transparent 90%)}
+.page.inner :is(.page-title,.report-head,.cm-intro):has(>.tide-water) :is(h1,h1 em,small,a,.sc-imprint) {color:var(--foam);font-weight:500;text-shadow:0 1px 6px var(--deep)}
+.page.inner :is(.page-title,.cm-intro):has(>.tide-water) p {color:var(--mist);max-width:63ch;text-shadow:0 1px 6px var(--deep)}
+.page.inner :is(.page-title,.cm-intro):has(>.tide-water)>svg {display:none}
+.page.inner .cm-intro .tide-water.inner {width:100%;left:0;inset-block:-14px 0;transform:none;border-radius:15px}
+.page.inner main#main .cm-intro:has(>.tide-water) {padding:10px 16px 16px;margin-top:14px;margin-bottom:13px;min-height:0}
+.page.inner main#main .cm-full .cm-intro:has(>.tide-water) {display:none}
+.page.dark.inner .policies .policy {border-color:var(--line);background:linear-gradient(105deg,var(--card) 32%,var(--shade)),var(--cave) center 47%/cover;color:var(--ink)}
+.page.dark.inner .policies .policy:nth-child(even) {background-image:linear-gradient(105deg,var(--card) 32%,var(--shade)),var(--reef)}
+.page.dark.inner .policy h3 {color:var(--foam)}
+.page.dark.inner .policy :is(.chip,i) {background:var(--navy);color:var(--mist)!important}
+.page.inner[data-motion=admin] {background:linear-gradient(var(--shade),var(--bg) 380px),var(--cave) center 36%/100% 520px no-repeat,var(--bg)}
+.page.inner:not(.dark)[data-motion=admin] {background:var(--bg)}
+.page.dark .sc-desk .sc-action {background:var(--surf);color:var(--deep)}
+@media(orientation:landscape){
+ .page {--cave:url(/wide76.webp)}
+ .tide-water:not(.inner) .swell {background-position:center 28%}
+ .page.home .dive-copy {padding-top:clamp(99px,24svh,300px)}
+ .page .dive .tide-mark h1 {font-size:min(15vw,17svh)}
+}
+@media(max-width:600px){
+ .page .tide-mark h1 {font-size:min(22vw,14svh)}
+ .tide-caption>div {font-size:14px}
+ .page .tide-paths {width:89%}
+ .page .islets a {min-height:108px;aspect-ratio:auto;gap:4px}
+ .page.inner .tide-water.inner .swell {background-position:center 49%}
+ .page .nav .brand div {white-space:nowrap}
+}
+@media(max-height:650px){
+ .page .gate .dive-copy {min-height:340px;padding-top:19svh}
+ .page .gate .tide-login {margin-top:16px}
+ .page .gate .tide-caption {margin-top:18svh}
+ .page .tide-login small {font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .page.home .gate {padding:56px 4% 10px;align-items:start;justify-content:center}
+ .page .gate .dive-copy {padding:0;min-height:auto;flex:none;width:54%}
+ .page .gate .tide-mark h1 {font-size:14svh}
+ .page .gate .tide-mark p {display:none}
+ .page .gate .tide-caption {margin-top:12px}
+ .page .gate .tide-caption p {font-size:18px}
+ .page .gate .tide-login {width:54%;margin-top:10px}
+ .page .gate .tide-login button {min-height:44px;padding:9px 12px;font-size:14px}
+ .page .gate .tide-login small {margin:6px 0 0}
+ .tide-mast {top:8px}
+}
+@keyframes orbit-show {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ripple {to{transform:scale(1.04) translateY(-.6%)}}
+@keyframes bubbles {from{translate:0 15%;opacity:0}50%{opacity:.85}to{translate:2% -34%;opacity:0}}
+@keyframes descend {to{translate:0 14%}}
+@media(prefers-reduced-motion:no-preference){
+ .page .gate .swell {animation:ripple 12s ease-in-out infinite alternate}
+ .page .tide-water:not(.inner) i {animation:bubbles 9s -4s linear infinite}
+ .page .tide-water:not(.inner) i+i {animation-delay:-8s}
+ .tide-mark,.tide-caption,.tide-login,.review-report {animation:orbit-show .45s ease-out backwards}
+ .tide-caption {animation-delay:.08s}
+ .tide-login {animation-delay:.14s}
+ @supports(animation-timeline:view()){
+   .page .tide-water.member .swell {animation:descend linear both;animation-timeline:view();animation-range:exit}
+ }
+}
+.page.home .dive :is(.tide-mark,.tide-caption,.voice) p {color:var(--foam)}
+.page[data-motion=admin] .command .console-banner {
+ background:linear-gradient(90deg,var(--deep),var(--shade) 48%,transparent),var(--cave) center 45%/cover;
+ color:var(--foam);border:1px solid var(--rim)
+}
+.page .console-banner::before,.page .console-banner::after {display:none}
+.page.dark.inner .policies .policy.panel {padding:20px 18px;border-radius:16px;border:1px solid var(--line)}
+.page.dark.inner .policies {gap:18px}
+.page.dark.inner .policies .policy .between :is(i,.chip) {background:transparent;color:var(--surf)!important}
+.page.inner :is(.page-title,.report-head) .tide-water.inner {rotate:0deg;animation:none}
+.page.inner .page-title:has(.tide-water) p {max-width:min(76%,54ch)}
+@media(max-width:370px){
+ .page.inner header .brand small {display:none}
+ .page.inner header .nav .sign {font-size:12px;padding-inline:7px}
+ .page.inner header .brand div {font-size:13px}
+ .page .tide-paths a {font-size:14px}
+}
+/* Vary the depth by destination. Keep a dark reading column over the image. */
+.page.inner .tide-water.inner::after {background:linear-gradient(90deg,var(--deep),var(--shade) 45%,#00132b73 70%,transparent)}
+.page:is([data-motion=calendar],[data-motion=portfolio-camp],[data-motion=announcements]) .tide-water.inner .swell {background-image:var(--reef);background-position:center 5%}
+.page:is([data-motion=directory],[data-motion=council-policies],[data-motion=community],[data-motion=contact]) .tide-water.inner .swell {background-image:var(--reef);background-position:center 90%}
+.page.dark.inner .policies .policy:nth-child(3n) {background-image:linear-gradient(105deg,var(--card) 28%,var(--shade)),var(--reef);background-position:center 7%}
+.page .dive .tide-mark p {text-shadow:0 1px 6px var(--deep)}
+.page[data-motion] :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
+@media(max-width:640px) {
+ .page.inner .page-title:has(.tide-water) p {max-width:70%;text-wrap:pretty}
+ .page.inner .tide-water.inner .swell {background-position-x:26%;background-size:112% auto}
+}

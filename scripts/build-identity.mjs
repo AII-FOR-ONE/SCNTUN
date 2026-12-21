@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import {join,resolve} from 'node:path';
+import {buildIdentity} from './school-identity.mjs';
+const [input,dest]=process.argv.slice(2);
+if(!input||!dest||resolve(input)===resolve(dest))throw Error("Use separate v71 input and output directories");
+const read=p=>fs.readFileSync(p,'utf8');
+const files=Object.fromEntries(['worker.mjs','app.js','app.css','bundle-HALLPLAN71.js','bundle-HALLMODEL71.js'].map(p=>[p,read(join(input,p))]));
+const out=buildIdentity(files,read(new URL('../app/school-identity.css',import.meta.url)));
+fs.mkdirSync(dest,{recursive:true});
+for(const [file,src] of Object.entries(out))fs.writeFileSync(join(dest,file),src);
