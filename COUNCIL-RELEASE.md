@@ -92,3 +92,20 @@ node scripts/check-student-portal.mjs /path/to/v71
 The Worker verifies the Google session with Supabase before serving portal data. Guests receive only home presentation fields. A report uses the verified profile ID. The history endpoint returns only that account's reports, newest first, and omits the account ID and digest. Previously anonymous reports stay unlinked. Version 70 would restore guest access and code lookup, so fix forward for normal maintenance. The Supabase migration removes anonymous read grants on content and years and updates the guide and privacy text. A Worker rollback does not reverse database changes.
 
 The optional IQAIR_API_KEY secret is read only by the Worker. When available, the nearest-city US AQI is displayed separately from local PM2.5 concentrations. Without it, the IQAir district link and the existing attributed concentration sources remain available. The auditorium diagram follows the supplied sketch, with estimated dimensions.
+
+## School identity and air index (version 73)
+
+Worker 5db4848a-5d86-44dd-aa75-aa2430afd4b3, deployment 7654fc5c-7c65-4f9c-b573-6690d31459d9. R2 uses scntun-site/identity-c096b1df-v2/. Version 72 was a preview. Roll back to version 71 to revert this change while keeping the login gate. No database migration is needed.
+
+Rebuild from the v71 Worker and its R2 files app.js, app.css, bundle-HALLPLAN71.js and bundle-HALLMODEL71.js. The adapter checks the exact edit sites. The release keeps v71 lazy imports reachable for already open tabs.
+
+```sh
+node scripts/build-identity.mjs /path/to/v71 /path/to/v73
+node scripts/check-identity.mjs /path/to/v73
+```
+
+Guests see the configured school cover and the original Google sign-in flow. The iOS edge guard applies only to cancelable single touches. System navigation may still take precedence. Test on a physical iPhone after changing the scroll containers.
+
+The map uses the school information report for 2567, the existing NTUN floor plans and the supplied auditorium sketch. Keep map dimensions, garden and clubhouse geometry approximate. Google Maps place IDs for the clubhouse and convenience store are in scripts/school-identity.mjs.
+
+US AQI source order is IQAir nearest city, a PM2.5 subindex computed from Air4Thai or GISTDA 24-hour averages, then the modeled Open-Meteo PM2.5 subindex. The latter two are labeled estimates where appropriate. An instantaneous concentration alone cannot produce the displayed score. The 2024 EPA breakpoints and source precedence are covered in the release checks.
