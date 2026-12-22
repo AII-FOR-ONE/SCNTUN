@@ -1,0 +1,155 @@
+/* One set of surfaces for each lighting condition. The host supplies --ink,
+   --line, --soft, --accent and --card to all controls and dialogs. */
+.page {--night:#000;--day:#fff;--silver:#eef7fa;--horizon:#062239;--shoal:#0a5c75;--sun:url(/sun77.webp);--depth:url(/depth77.webp)}
+body .page:is([data-motion],.orbit-guest).dark {
+ --bg:var(--night);--ink:#fafafa;--sub:#dedede;--muted:#b4b7ba;
+ --card:#101112;--soft:#1b1d20;--line:#323538;--navy:#243038;--accent:#abe6f7;--shadow:none;
+ --scene:var(--depth);--edge:#0009;--top:#000d;--action:var(--silver);--on-action:var(--night);color-scheme:dark
+}
+body .page:is([data-motion],.orbit-guest):not(.dark) {
+ --bg:var(--day);--ink:var(--horizon);--sub:#294856;--muted:#486575;
+ --card:#fff;--soft:#edf7fa;--line:#d3e5ea;--navy:#063751;--accent:var(--shoal);--shadow:none;
+ --scene:var(--sun);--edge:#fff9;--top:#fffd;--action:var(--horizon);--on-action:var(--day);color-scheme:light
+}
+body .page:is(.christmas,.songkran).dark {--accent:#9af0df}
+body .page:is(.newyear,.lunar,.loykrathong).dark {--accent:#ffe0a2}
+body .page:is(.children,.valentine).dark {--accent:#ffccde}
+body .page:is(.christmas,.songkran):not(.dark) {--accent:#006657}
+body .page:is(.newyear,.lunar,.loykrathong):not(.dark) {--accent:#77420e}
+body .page:is(.children,.valentine):not(.dark) {--accent:#82264f}
+html:has(.page),body:has(.page) {overflow-x:clip;overscroll-behavior-x:none;background:#fff}
+html:has(.page.dark),body:has(.page.dark) {background:#000!important}
+.page[data-motion] :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.page[data-motion] :is(.btn,.panel,textarea,select,input:not([type=checkbox],[type=radio])) {border-radius:12px}
+.page[data-motion] .btn:not(.white,.clear,.danger):hover {background:var(--shoal)}
+.page :is(button,a,input,textarea,select):focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.page[data-motion] :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
+.page[data-motion] header {background:var(--bg);box-shadow:none;border-bottom:1px solid var(--line)}
+.page[data-motion] header .nav {background:transparent;box-shadow:none;backdrop-filter:none;border:0}
+.page[data-motion] header .nav .sign {background:var(--soft);color:var(--ink)!important;border:1px solid var(--line);box-shadow:none}
+.page[data-motion] header .nav .sign:hover {color:var(--accent)!important;background:var(--card)}
+.page.home[data-motion] header:not(.scrolled) {background:linear-gradient(var(--top),transparent);border-color:transparent}
+.page.home[data-motion] header:not(.scrolled) .nav :is(.brand,.find-trigger,.mode,.hamb) {color:var(--ink)}
+.page.home[data-motion] header:not(.scrolled) .nav .sign {color:var(--ink)!important;background:var(--edge);border-color:var(--line)}
+.page.home[data-motion] header:not(.scrolled) .nav .hamb {background:transparent}
+@media(min-width:1050px){
+ .page.home[data-motion] header:not(.scrolled) .nav nav a {color:var(--ink);text-shadow:0 1px 6px var(--bg)}
+ .page.home[data-motion] header:not(.scrolled) .nav nav a.active {background:var(--edge)}
+}
+.page[data-motion] footer {position:relative;isolation:isolate;background:var(--bg);padding-bottom:clamp(110px,11vw,180px)}
+.page[data-motion] footer .wrap {position:static}
+.page[data-motion] footer .aquatic.bottom {top:auto;height:clamp(110px,11vw,180px);mask-image:linear-gradient(transparent,#000 35%);opacity:.72}
+.aquatic {pointer-events:none;position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--bg);isolation:isolate}
+.aquatic canvas,.aquatic .sea-light,.aquatic::after {position:absolute;display:block;inset:0;width:100%;height:100%}
+.sea-light {background:var(--scene) center top/cover no-repeat}
+.aquatic::after {content:"";background:linear-gradient(var(--top),transparent 21%,transparent 60%,var(--bg) 97%)}
+.aquatic:is(.member,.guest) canvas {mask-image:linear-gradient(transparent 6%,#000 39%,#000 64%,transparent 84%)}
+.page.dark .aquatic:is(.member,.guest) canvas {filter:saturate(.4)}
+@media(orientation:landscape){.sea-light{background-size:100% 152%}}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes sea-light {to{transform:scale(1.046);opacity:.79}}
+ .aquatic:is(.member,.guest) .sea-light {animation:sea-light 9s ease-in-out infinite alternate}
+ .tide-mark,.tide-caption,.tide-login,.sea-links {animation:orbit-show .36s ease-out backwards}
+ .tide-caption,.sea-links {animation-delay:.07s}
+ .tide-login {animation-delay:.12s}
+ .review-report {animation:orbit-show .22s ease-out}
+}
+@keyframes orbit-show {from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+html:has(.orbit-guest),body:has(.orbit-guest) {height:100%;overflow:hidden;overscroll-behavior:none}
+body:has(.orbit-guest) #refresh {display:none}
+.page.home.orbit-guest {position:fixed;inset:0;height:100%;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:none;background:var(--bg)}
+.page.home.orbit-guest main#main {height:100%;max-width:none;margin:0;padding:0}
+.page.home .dive {display:flex;align-items:center;flex-direction:column;isolation:isolate;position:relative;text-align:center;color:var(--ink);background:var(--bg);overflow:hidden}
+.page.home .gate {min-height:100%;padding:clamp(90px,18svh,208px) 18px calc(5svh + env(safe-area-inset-bottom))}
+.tide-mast {position:absolute;inset:calc(17px + env(safe-area-inset-top)) clamp(16px,5vw,88px) auto;display:flex;align-items:center;gap:9px}
+.tide-mast .seal {width:36px;height:36px;border-radius:50%;padding:0;border:none}
+.tide-mast b {font-size:16px;letter-spacing:.065em;font-weight:600}
+.page.home .tide-mast .hero-seals {margin:0 3px 0 auto;gap:10px}
+.page.home .tide-mast .mode {width:44px;height:44px;color:var(--ink);background:var(--edge);border-radius:50%;display:grid;place-items:center}
+.page.home .dive.member {height:clamp(410px,62svh,680px);padding:clamp(90px,12svh,136px) 16px 12px}
+.page .dive .tide-mark {text-shadow:0 1px 16px var(--edge)}
+.page.home .dive .tide-mark h1 {color:inherit;font:600 clamp(63px,min(21vw,12svh),138px)/.92 Arial,sans-serif;letter-spacing:-.063em;margin:0;padding-right:.06em}
+.page.home .dive.member .tide-mark h1 {font-size:clamp(48px,min(16vw,8.6svh),96px)}
+.page.home .dive .tide-mark p {color:inherit;font:500 clamp(16px,2.3vw,23px)/1.2 Arial,sans-serif;letter-spacing:-.04em;margin:3px 0 0}
+.tide-caption {margin-top:auto;text-shadow:0 1px 8px var(--bg);max-width:100%;text-wrap:balance}
+.page .dive .tide-caption p {font:500 clamp(21px,3vw,34px)/1.2 Arial,sans-serif;letter-spacing:-.045em;margin:0 0 7px;color:var(--ink)}
+.tide-caption>div {font-size:15px;line-height:1.5;color:var(--sub)}
+.tide-login {width:min(368px,100%);margin-top:clamp(18px,4svh,46px)}
+.tide-login button {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;min-height:52px;
+ width:100%;border:none;border-radius:14px;background:var(--action);color:var(--on-action);font-size:16px;font-weight:600;line-height:1.5;transition:transform .18s}
+.tide-login button:active {transform:scale(.98)}
+.tide-login small,.tide-login p {display:block;color:var(--sub);font-size:14px;margin:12px 0 0;line-height:1.5}
+.sea-links {width:min(92%,900px);margin:clamp(25px,4svh,46px) auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,5vw,76px)}
+.page.home .sea-links h2 {font-size:15px;color:var(--accent);font-weight:600;letter-spacing:0;line-height:1.5;margin:0 0 6px}
+.page.home .sea-links a {display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:50px;padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:500;font-size:clamp(15px,1.6vw,19px);line-height:1.4}
+.sea-links a svg {flex-shrink:0;color:var(--muted);transition:translate .18s}
+.sea-links a:is(:hover,:focus-visible) svg {translate:3px 0;color:var(--accent)}
+.page.home #hub {scroll-margin-top:var(--bar);padding-top:clamp(58px,7vw,94px)}
+.page.home #hub .section-title h2 {font-weight:500}
+.page.home #hub .story-art {background:linear-gradient(transparent,#000d),var(--depth) center 30%/cover}
+.page.home #hub .news-mark {display:none}
+@media(max-width:600px){
+ .tide-caption>div {font-size:14px}
+ .page .nav .brand div {white-space:nowrap}
+}
+@media(max-width:370px){
+ .page.inner header .brand small {display:none}
+ .page.inner header .nav .sign {font-size:12px;padding-inline:7px}
+ .page.inner header .brand div {font-size:13px}
+ .page .tide-login small {font-size:12px}
+ .page.home .sea-links a {font-size:14px}
+}
+@media(max-height:680px){
+ .page.home .gate {padding-top:14svh;padding-bottom:3svh}
+ .page.home .gate .tide-caption {margin-top:auto;padding-top:25svh}
+ .page.home .gate .aquatic canvas {height:90%}
+ .page.home .gate .tide-mark h1 {font-size:10svh}
+ .page .gate .tide-login {margin-top:15px}
+ .page .tide-login small {font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .page.home .gate {padding:60px 4% 10px;align-items:start;justify-content:center}
+ .page.home .gate :is(.tide-mark,.tide-caption,.tide-login) {width:52%}
+ .page.home .gate .tide-caption {margin-top:12px;padding:0}
+ .page .gate .tide-caption p {font-size:18px}
+ .page .gate .tide-login {margin-top:10px}
+ .page .gate .tide-login button {min-height:44px;padding:9px 12px;font-size:14px}
+ .page .gate .tide-login small {margin:6px 0 0}
+ .tide-mast {top:8px}
+ .gate .aquatic canvas {width:50%;left:50%}
+ .gate .aquatic:after {background:linear-gradient(90deg,var(--bg),transparent 85%)}
+}
+/* Destination headers contain the moving scene. No overlays on controls. */
+.page.inner main#main :is(.page-title,.report-head,.cm-intro):has(>.aquatic) {
+ position:relative;isolation:isolate;color:var(--ink);min-height:154px;
+ width:100%;max-width:none;padding:12px 0 38px;margin-bottom:26px;overflow:visible
+}
+.page.inner .aquatic.inner {inset:-52px auto 0 50%;width:100vw;transform:translateX(-50%);background:var(--bg)}
+.aquatic:is(.inner,.staff)::after {background:linear-gradient(90deg,var(--bg),var(--top) 39%,transparent 84%)}
+.aquatic:is(.inner,.staff) canvas {left:36%;width:64%}
+.page.inner :is(.page-title,.report-head,.cm-intro):has(>.aquatic) :is(h1,h1 em,small,a,.sc-imprint) {color:var(--ink);font-weight:500;text-shadow:0 1px 5px var(--bg)}
+.page.inner :is(.page-title,.cm-intro):has(>.aquatic) p {color:var(--sub);max-width:min(68%,58ch);text-shadow:0 1px 6px var(--bg)}
+.page.inner :is(.page-title,.cm-intro):has(>.aquatic)>svg {display:none}
+.page.inner .cm-intro .aquatic.inner {width:100%;left:0;inset-block:-14px 0;transform:none;border-radius:15px}
+.page.inner main#main .cm-intro:has(>.aquatic) {padding:10px 16px 16px;margin-top:14px;margin-bottom:13px;min-height:100px}
+.page.inner main#main .cm-full .cm-intro:has(>.aquatic) {display:none}
+.page[data-motion=admin] .command .console-banner {position:relative;isolation:isolate;overflow:hidden;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.page .command .console-banner .aquatic {display:block;padding:0}
+.page .command .console-banner :is(small,h1) {color:var(--ink)}
+.page .command .console-banner span {color:var(--ink);background:var(--top)}
+.page .command .console-banner:before {display:none}
+.page .sc-desk button.sc-action {color:var(--on-action);background:var(--action)}
+.page .policies .policy.panel {padding:22px 8px}
+.page .policies .policy .chip {color:var(--accent)}
+@media(max-width:600px){
+ .page.inner .page-title:has(.aquatic) p {max-width:62%;text-wrap:pretty}
+ .page.inner .page-title:has(.aquatic) h1 {max-width:76%;width:76%;text-wrap:balance}
+ .page .aquatic:is(.inner,.staff) canvas {width:56%;left:44%}
+ .aquatic:is(.inner,.staff)::after {background:linear-gradient(90deg,var(--bg),var(--top) 50%,transparent 85%)}
+}
+@media(max-width:600px){
+ .page .command .console-banner {padding-block:16px 65px}
+ .page .command .console-banner .aquatic canvas {top:34%;height:66%;width:90%;left:10%}
+ .page .command .console-banner .aquatic::after {background:linear-gradient(var(--bg),var(--top) 30%,transparent 80%)}
+ .page .command .console-banner>div:not(.aquatic) {padding:0}
+}
