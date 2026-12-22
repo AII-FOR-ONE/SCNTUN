@@ -148,7 +148,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
     (
       {
         ...menuText,
-        feedback: site.feedbackLabel,
+        feedback: "แจ้งปัญหา",
         admin: "ระบบผู้ดูแล",
         pdpa: site.pdpaLabel,
       } as Data
@@ -170,6 +170,11 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
           </Link>
         );
       })}
+      <Link className="panel tint" href="/feedback">
+        <MessageSquareHeart size={36} />
+        <h3>แจ้งปัญหา</h3>
+        <p>ส่งเรื่อง เสนอไอเดีย และติดตามคำตอบจากสภานักเรียน</p>
+      </Link>
     </div>
   );
   const sign = (
@@ -212,7 +217,7 @@ export default function Portal({ rows, role, route, extra, years, pm }: Props) {
             {Object.entries(menuText).map(([k, v]) => (
               <Link
                 key={k}
-                className={route.split("/")[0] === k ? "active" : ""}
+                className={(route === "feedback" ? "policies" : route.split("/")[0]) === k ? "active" : ""}
                 href={"/" + k}
               >
                 {v}

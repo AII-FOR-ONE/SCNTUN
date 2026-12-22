@@ -1,5 +1,5 @@
-export function createReports(React,Arrow,Chevron,Sky){
-  return function Reports({theme}){
+export function createReports(React,Arrow,Chevron,School,Icon){
+  return function Reports({name}){
     const h=React.createElement, [mine,view]=React.useState(location.hash==="#mine");
     const empty={category:"",subject:"",detail:"",place:"",when:""};
     const [form,set]=React.useState(empty);
@@ -23,6 +23,7 @@ export function createReports(React,Arrow,Chevron,Sky){
       !idea && form.place.trim() && "สถานที่ · "+form.place.trim(),
       !idea && form.when.trim() && "ช่วงเวลา · "+form.when.trim(),form.detail.trim()].filter(Boolean).join("\n");
     const change=(to,success=null)=>{
+      if(!to)preview(false);
       history.replaceState(history.state,"",to?"#mine":location.pathname);
       step(0);show(null);fail("");confirm(success);view(to);
       requestAnimationFrame(()=>heading.current?.focus());
@@ -69,37 +70,45 @@ export function createReports(React,Arrow,Chevron,Sky){
     }
     const go=n=>{step(n);confirm(null);heading.current?.focus()};
     return h("section",{className:"sc-desk"},
-      h("div",{className:"report-head"},h(Sky,{theme,mode:"inner"}),
-      h("div",{className:"sc-imprint"},"สภานักเรียน น.ต.อ.น."),
-      h("h1",{ref:heading,tabIndex:-1},mine?"เรื่องของฉัน":review?"ตรวจสอบเรื่อง":"ส่งเรื่องถึงสภา")),
+      h("div",{className:"page-title school-title report-head"},
+        h(School),
+        h("a",{href:"/policies",className:"eyebrow"},"บริการนักเรียน / "+name),
+        h("h1",{ref:heading,tabIndex:-1},mine?"เรื่องของฉัน":review?"ตรวจสอบเรื่อง":"แจ้งปัญหา"),
+        h("p",null,mine?"ติดตามสถานะและอ่านคำตอบจากสภานักเรียน":review?"ตรวจข้อมูลให้ครบก่อนส่งถึงสภานักเรียน":"แจ้งปัญหาที่พบในโรงเรียน หรือเสนอไอเดียให้สภานักเรียน")),
       h("div",{role:"group","aria-label":"เมนูรับฟังนักเรียน",className:"sc-subnav"},
-        ...["แจ้งเรื่องใหม่","เรื่องของฉัน"].map((text,i)=>h("button",{key:text,type:"button",disabled:busy,"aria-pressed":mine===!!i,onClick:()=>{if(!!i!==mine)change(!!i)}},text))),
+        ...["แจ้งเรื่องใหม่","เรื่องของฉัน"].map((text,i)=>h("button",{key:text,type:"button",disabled:busy,"aria-pressed":mine===!!i,onClick:()=>{if(!!i!==mine)change(!!i)}},h(Icon,{name:i?"inbox":"write"}),text))),
       error&&h("p",{role:"alert"},error),
       mine?h("div",{className:"sc-inbox"},
         receipt&&h("p",{role:"status"},"ส่งเรื่องเรียบร้อยแล้ว · สภาจะตอบกลับในหน้านี้"),
         h("div",{className:"sc-hint"},h("span",null,"เฉพาะเรื่องที่ส่งด้วยบัญชีนี้"),h("button",{disabled:!list&&!error,onClick:()=>retry(nonce+1)},"โหลดใหม่")),
         !list&&!error&&h("p",{role:"status"},"กำลังโหลดเรื่องของคุณ…"),
-        list&&!recent.length&&h("p",null,"ยังไม่มีเรื่องในหน้านี้"),
+        list&&!recent.length&&h("div",{className:"report-empty"},h(Icon,{name:"inbox"}),h("h2",null,page?"ไม่มีเรื่องเพิ่มเติม":"ยังไม่มีเรื่องที่ส่ง"),h("button",{type:"button",onClick:()=>change(false)},"แจ้งเรื่องใหม่")),
         ...recent.map(entry),
         (page>0||list?.more)&&h("div",{className:"sc-hint"},h("button",{disabled:page===0,onClick:()=>go(page-1)},"ใหม่กว่า"),h("span",null,"หน้า ",page+1),h("button",{disabled:!list?.more,onClick:()=>go(page+1)},"เก่ากว่า"))):
       h("form",{onSubmit:submit},
         review?h("section",{className:"review-report"},h("h2",null,"ตรวจสอบก่อนส่ง"),
           h("p",null,message),h("small",null,"เรื่องนี้ผูกกับบัญชีของคุณ ประธานสภา ครูที่ปรึกษา และผู้ดูแลสูงสุดอ่านได้"),h("div",{className:"sc-hint"},
-          h("button",{type:"button",disabled:busy,onClick:()=>preview(false)},"กลับไปแก้ไข"),
+          h("button",{type:"button",disabled:busy,onClick:()=>{preview(false);fail("");requestAnimationFrame(()=>heading.current?.focus())}},"กลับไปแก้ไข"),
           h("button",{type:"submit",disabled:busy,className:"sc-action"},busy?"กำลังส่ง…":"ยืนยันส่งเรื่อง",h(Arrow,{size:18})))) :
-        h("div",null,
+        h("div",{className:"report-fields"},
           h("label",null,"ประเภทเรื่อง",h("select",props("category"),h("option",{value:"",disabled:true},"เลือกประเภทเรื่อง"),...Object.keys(types).map(x=>h("option",{key:x},x)))),
           (personal||form.category==="ความปลอดภัย")&&h("p",{className:"incident-note"},"หากยังมีอันตราย ให้แจ้งครูที่ไว้ใจได้ทันที เน้นสิ่งที่เกิดขึ้น งดชื่อและข้อมูลส่วนตัวที่ไม่จำเป็น"),
           h("label",null,"หัวข้อ",h("input",{...props("subject"),maxLength:110,placeholder:types[form.category]||"สรุปเรื่องที่ต้องการแจ้ง"})),
           !idea&&h("div",{className:"incident-where"},
-            h("label",null,"สถานที่ (ถ้าทราบ)",h("input",{...props("place"),required:false,maxLength:100,placeholder:"อาคาร ชั้น หรือจุดที่พบ"})),
-            h("label",null,"วันและเวลา (ถ้าทราบ)",h("input",{...props("when"),required:false,maxLength:65,placeholder:"เช่น เมื่อวาน ช่วงพักเที่ยง"}))),
-          h("label",null,idea?"อยากเปลี่ยนอะไร และใครจะได้ประโยชน์":"รายละเอียด",h("textarea",{...props("detail"),rows:6,minLength:5,maxLength:2500,placeholder:idea?"เล่าวิธีทำและสิ่งที่อยากให้สภาช่วย":personal?"อธิบายเหตุการณ์และความช่วยเหลือที่ต้องการ โดยไม่ต้องระบุชื่อ":"เกิดอะไรขึ้น ส่งผลอย่างไร และอยากให้ช่วยอะไร"})),
+            h("label",null,"สถานที่ ",h("span",null,"(ถ้าทราบ)"),h("input",{...props("place"),required:false,maxLength:100,placeholder:"อาคาร ชั้น หรือจุดที่พบ"})),
+            h("label",null,"วันและเวลา ",h("span",null,"(ถ้าทราบ)"),h("input",{...props("when"),required:false,maxLength:65,placeholder:"เช่น เมื่อวาน ช่วงพักเที่ยง"}))),
+          h("label",null,idea?"อยากเปลี่ยนอะไร และใครจะได้ประโยชน์":"รายละเอียด",h("textarea",{...props("detail"),rows:5,minLength:5,maxLength:2500,placeholder:idea?"เล่าวิธีทำและสิ่งที่อยากให้สภาช่วย":personal?"อธิบายเหตุการณ์และความช่วยเหลือที่ต้องการ โดยไม่ต้องระบุชื่อ":"เกิดอะไรขึ้น ส่งผลอย่างไร และอยากให้ช่วยอะไร"})),
           h("div",{className:"sc-hint"},h("small",null,form.detail.length.toLocaleString("th-TH")+" / 2,500"),h("button",{type:"submit",disabled:busy,className:"sc-action"},"ตรวจสอบเรื่อง",h(Arrow,{size:18,"aria-hidden":true})))),
-        h("aside",null,
-          !idea&&h("div",{className:"report-safety"},h("h2",null,"หากมีอันตรายทันที"),h("p",null,"ไปยังจุดปลอดภัยและแจ้งครูที่ไว้ใจได้ทันที กล่องนี้ไม่ได้มีผู้เฝ้าตลอดเวลา")),
-          h("h2",null,"หลังส่งเรื่อง"),h("p",null,"เปิด “เรื่องของฉัน” เพื่อดูสถานะและคำตอบได้ทุกครั้งที่เข้าสู่ระบบ"),
-          h("p",null,"ระบบผูกเรื่องกับบัญชีผู้ส่ง ประธานสภา ครูที่ปรึกษา และผู้ดูแลสูงสุดอ่านเนื้อหาได้ โปรดเว้นชื่อ เบอร์โทร และข้อมูลส่วนตัวที่ไม่จำเป็น"))));
+        h("aside",{"aria-label":"ข้อมูลก่อนส่งเรื่อง"},
+          !idea&&h("div",{className:"report-safety"},
+            h("h2",null,h(Icon,{name:"alert"}),"หากมีอันตรายทันที"),
+            h("p",null,"ไปยังจุดปลอดภัยและแจ้งครูที่ไว้ใจได้ทันที สภาไม่ได้เฝ้าดูกล่องรับเรื่องตลอดเวลา")),
+          h("div",null,
+            h("h2",null,h(Icon,{name:"lock"}),"ใครอ่านเรื่องนี้ได้บ้าง"),
+            h("p",null,"เรื่องจะผูกกับบัญชีของคุณ ประธานสภา ครูที่ปรึกษา และผู้ดูแลสูงสุดอ่านได้"),
+            h("p",null,"กรุณาเว้นชื่อ เบอร์โทร และข้อมูลส่วนตัวที่ไม่จำเป็น")),
+          h("div",null,
+            h("h2",null,h(Icon,{name:"inbox"}),"หลังส่งเรื่อง"),
+            h("p",null,"ดูสถานะและอ่านคำตอบได้ใน ",h("button",{type:"button",disabled:busy,onClick:()=>change(true)},"เรื่องของฉัน"))))));
   }
-
 }

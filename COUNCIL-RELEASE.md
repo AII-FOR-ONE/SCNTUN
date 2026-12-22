@@ -192,3 +192,22 @@ node scripts/check-identity.mjs /path/to/v76
 ```
 
 ทดสอบเฉพาะข้อมูลจำลองในหน้าสมาชิก ตรวจเมนูที่จอแคบ โหมดสี หน้าแจ้งเรื่อง แผงผู้ดูแล และการเปลี่ยนแนวจอ จากนั้นตรวจหน้าผู้เยี่ยมชมบน URL ทดสอบและ URL จริง
+
+## หน้าบริการนักเรียนและการแจ้งปัญหา รุ่น 83
+
+Worker `f241331b-b56a-404b-839b-81af9043391f` · deployment `97d324a9-f600-4e08-9dc5-e6254066b315` · R2 `scntun-site/service-desk-c42677-v1/`
+
+- เปิดบริการนักเรียนที่ /policies แล้วเลือกแจ้งปัญหา ลิงก์ /feedback และ /feedback#mine ยังใช้ได้
+- รูปตรา สก. อยู่ที่ public/sk-crest.png ใช้เป็นไอคอนแท็บทุกหน้า
+- โค้ดอยู่ใน app/desk, app/council/home.mjs และ app/orbit/reports.mjs ใช้สิทธิ์และ API ของรุ่น 82 ไม่มีการเปลี่ยนตารางในฐานข้อมูล
+- หากต้องย้อนกลับ ให้เลือก Worker รุ่น 82 (`c42677ea-12e7-45bb-831e-0254f4ee351d`) ที่ 100% เก็บไฟล์เดิมที่ `scntun-site/council-92dc79-v1/` ไว้
+- การสร้างซ้ำใช้ app.js และ app.css จาก R2 รุ่น 82 พร้อม worker.mjs ของรุ่น 82 ในโฟลเดอร์เดียวกัน เก็บไฟล์ Worker นอก Git และเปลี่ยนชื่อรุ่นไฟล์ทุกครั้งที่แก้ไข
+
+```sh
+node scripts/desk/build.mjs /path/to/v82 /path/to/v83
+node --check /path/to/v83/app.js
+node --check /path/to/v83/worker.mjs
+node scripts/desk/check.mjs https://scntun.pages.dev
+```
+
+สคริปต์ตรวจหน้าเว็บใช้ Playwright กับ Chromium จำลองข้อมูลสมาชิกและการส่งเรื่องในเบราว์เซอร์ ปิดคำขอเขียนข้อมูลออกไปยังเซิร์ฟเวอร์

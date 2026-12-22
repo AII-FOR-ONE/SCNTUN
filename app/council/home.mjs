@@ -1,4 +1,4 @@
-export function createCover({ React, Mark, Google, Arrow, Chat, Film, Calendar, signIn, date, format }) {
+export function createCover({ React, Mark, Google, Arrow, Chat, Film, Calendar, Mode, signIn, date, format }) {
   const h=React.createElement;
   const arrow=()=>h(Arrow,{size:17,"aria-hidden":true});
   const jump=id=>event=>{
@@ -19,7 +19,7 @@ export function createCover({ React, Mark, Google, Arrow, Chat, Film, Calendar, 
         onError:e=>{const el=e.currentTarget;if(el.getAttribute("src")!=="/campus-wide.jpg")el.src="/campus-wide.jpg"}}),
       site.video&&h(Film,{src:site.video,poster:image}),
       h("div",{className:"hero-copy"},
-        h("div",{className:"hero-kicker",lang:"en"},"Student Council · NTUN"),
+        h("div",{className:"hero-kicker"},site.title+" · "+site.name),
         h("h1",{id:"council-title"},title),
         h("p",null,site.hero||"คณะกรรมการสภานักเรียน",h("br"),site.school||"โรงเรียนนวมินทราชินูทิศ เตรียมอุดมศึกษาน้อมเกล้า"),
         h("div",{className:"hero-buttons",role:"navigation","aria-label":"ทางลัดหน้าแรก"},
@@ -38,7 +38,7 @@ export function createCover({ React, Mark, Google, Arrow, Chat, Film, Calendar, 
       set(true);
       try{await signIn()}finally{set(false)}
     }
-    return h("button",{className:"council-login",disabled:busy,onClick:open},h(Google),busy?"กำลังเปิด Google…":"เข้าสู่ระบบด้วย Google");
+    return h("button",{className:"council-login",disabled:busy,onClick:open},h(Google),busy?"กำลังเปิด Google…":h("span",null,"เข้าสู่ระบบ",h("span",{className:"login-detail"},"ด้วย Google")));
   }
   function Section({id,label,title,children}){
     return h("section",{id,tabIndex:-1,"aria-labelledby":id+"-title"},
@@ -50,6 +50,7 @@ export function createCover({ React, Mark, Google, Arrow, Chat, Film, Calendar, 
     const news=rows.filter(r=>r.kind==="news");
     const events=rows.filter(r=>r.kind==="event");
     const upcoming=events.filter(r=>r.data.end>=date()).slice(0,4);
+    const [dark,setDark]=React.useState(()=>{try{return localStorage.mode==="dark"}catch{return false}});
     const [scrolled,scroll]=React.useState(false);
     const [target,select]=React.useState(null);
     const dialog=React.useRef(null);
@@ -68,10 +69,10 @@ export function createCover({ React, Mark, Google, Arrow, Chat, Film, Calendar, 
       return items.length?h("div",{className:"council-list"},items.map(({id,data})=>h("button",{key:id,onClick:()=>request(path,label)},
         h("time",{dateTime:data.date},format(data.date)),h("span",null,data.title),arrow()))):h("p",{className:"council-empty"},empty);
     }
-    return h("div",{className:"page home orbit-guest council-public","data-motion":"home",style:{"--brand":site.color||"var(--navy)"}},
+    return h("div",{className:"page home orbit-guest council-public"+(dark?" dark":""),"data-motion":"home",style:{"--brand":site.color||"var(--navy)"}},
       h("header",{className:scrolled?"scrolled":""},h("div",{className:"nav"},
         h("a",{className:"brand",href:"#main",onClick:jump("main")},h(Mark,{logo:site.logo}),h("b",null,site.name||"SCNTUN")),
-        h("div",{className:"nav-end"},h(Login)))),
+        h("div",{className:"nav-end"},Mode&&h(Mode,{dark,setDark,theme:site.theme}),h(Login)))),
       h("main",{id:"main",tabIndex:-1},
         auth&&h("p",{className:"auth-error",role:"alert"},auth==="school"?"กรุณาใช้บัญชีโรงเรียนหรือบัญชีที่ได้รับสิทธิ์":"เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง"),
         h(Cover,{site,line,guest:true,request}),

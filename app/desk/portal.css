@@ -1,0 +1,202 @@
+/* Shared rhythm for the council portal. Retain each year's chosen brand color. */
+#app .page {
+  --hub-type:"IBM Plex Sans Thai";
+  --desk-radius:16px;
+  --desk-gap:clamp(16px,2vw,24px);
+  --desk-inset:clamp(20px,2.5vw,32px);
+  --desk-ease:cubic-bezier(.2,.7,.25,1);
+  --desk-tint:color-mix(in srgb,var(--accent) 8%,var(--card));
+  --sub:var(--muted);
+  font:400 16px/1.6 var(--hub-type),Anuphan,sans-serif;
+}
+#app .page.dark{color-scheme:dark}
+#app .page :is(button,input,textarea,select,summary){font-family:inherit}
+#app .page :is(h1,h2,h3,.section-kicker,.hero-kicker,.eyebrow,.section-title small,.sc-imprint){
+  font-weight:600;letter-spacing:normal;text-transform:none
+}
+#app .page .page-title :is(h1,h1 em){
+  font-size:clamp(28px,3.3vw,44px);font-style:normal;font-weight:600;line-height:1.35;letter-spacing:normal
+}
+#app .page .page-title {margin:0 0 clamp(20px,2.6vw,32px)}
+#app .page .page-title h1 {margin:8px 0;min-height:0}
+#app .page .page-title p {font-size:16px;line-height:1.65;margin:0;color:var(--muted);text-wrap:pretty}
+#app .page .page-title :is(.section-kicker,.eyebrow){font-size:14px;line-height:1.5;color:var(--accent);display:inline-flex}
+#app .page :is(.page-title a,.sc-desk aside button):hover{text-decoration:underline;text-underline-offset:4px}
+#app .page :is(.panel,.scPolicy-row,.report-fields,.review-report,.sc-inbox){
+  border-radius:var(--desk-radius);box-shadow:none
+}
+#app .page .content :is(.btn,.sc-action,.tabs button,input:not([type=checkbox],[type=radio],[type=file]),select,textarea){
+ border-radius:12px
+}
+#app .page .content :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select){font-size:16px}
+#app .page .content :is(input,select,textarea):focus-visible{
+  border-color:var(--accent);outline:3px solid color-mix(in srgb,var(--accent) 20%,transparent);outline-offset:1px
+}
+#app .page .nav :is(.mode,.hamb,.search-open){min-width:40px;min-height:40px}
+#app .page .nav .mode{display:grid;place-items:center;padding:0;border-radius:50%;color:inherit;flex-shrink:0}
+#app .page .nav .mode:is(:hover,:focus-visible){background:var(--desk-tint);color:var(--accent)}
+#app .page.home header:not(.scrolled) .mode {color:white;background:#0b192b66}
+#app .page.home .hero-kicker{font-size:15px;line-height:1.5}
+#app .page.home .hero-copy h1 {line-height:1.13;letter-spacing:-.015em}
+#app .page.home .hero-buttons {gap:12px}
+#app .page.home .hero-buttons .pill{min-height:48px;border-radius:12px;gap:8px;padding:12px 20px}
+#app .page.home .hero-buttons .pill:not(.green):not(.primary){background:#0c172666;border:1px solid #ffffff8c}
+#app .page.home .hero-buttons .pill:not(.green):not(.primary):hover{background:#0c172699}
+#app .page.home .hero-buttons .pill.primary{background:white;color:#142c51}
+#app .page.home #hub{padding-top:clamp(36px,5vw,64px)}
+#app .page.home #hub .section-title small{font-size:14px}
+#app .page .scPolicy-board{display:grid;gap:var(--desk-gap)}
+#app .page .scPolicy-board .scPolicy-row{background:var(--card);border:1px solid var(--line);padding:var(--desk-inset);margin:0;gap:12px}
+#app .page .scPolicy-row .scPolicy-names{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+#app .page .scPolicy-row .scPolicy-names .scPolicy-portrait{flex-basis:64px}
+#app .page .scPolicy-row .scPolicy-body{max-width:94ch}
+#app .page .policies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+#app .page .policies .policy.panel{
+  display:flex;flex-direction:column;align-items:stretch;min-width:0;grid-column:auto;
+  padding:24px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none
+}
+#app .page .policies .policy .between{align-items:center;gap:12px}
+#app .page .policies .policy .between i{
+  display:grid;place-items:center;border-radius:12px;background:var(--desk-tint);height:44px;width:44px
+}
+#app .page .policies .policy i svg{width:22px;height:22px;stroke-width:1.8}
+#app .page .policies .policy .chip {font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+#app .page .policies .policy h3{font-size:22px;line-height:1.4;margin:16px 0 4px;text-decoration:none}
+#app .page .policies .policy p{font-size:15px;line-height:1.65;margin:0 0 20px;color:var(--muted);text-wrap:pretty}
+#app .page .policies .policy ul{display:grid;gap:8px;padding:16px 0 0;margin:auto 0 0;border-top:1px solid var(--line)}
+#app .page .policies .policy li{font-size:14px;line-height:1.5;gap:8px;color:var(--ink);margin:0}
+#app .page .policies .policy li svg{flex-shrink:0}
+#app .page .policies .policy:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+#app .page .policies .policy:hover h3{color:var(--accent)}
+/* The same school illustration and heading lead into the form and inbox. */
+#app .page .sc-desk {min-width:0;max-width:100%;margin:0 auto 48px}
+#app .page .sc-desk .report-head{height:auto;min-height:0;overflow:visible}
+#app .page .sc-desk .sc-subnav{gap:24px;margin:0 0 var(--desk-gap);padding:0;flex-wrap:nowrap}
+#app .page .sc-subnav button{
+ display:inline-flex;gap:8px;align-items:center;justify-content:center;position:relative;min-height:48px;
+ font-size:16px;line-height:1.5;font-weight:600;color:var(--muted);padding:8px 4px;box-shadow:none
+}
+#app .page .sc-subnav button[aria-pressed=true]{color:var(--accent);box-shadow:none}
+#app .page .sc-subnav button:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:currentColor;border-radius:4px;transform:scaleX(0)}
+#app .page .sc-subnav button[aria-pressed=true]:after{transform:scaleX(1)}
+#app .page .sc-desk form{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:var(--desk-gap)}
+#app .page .sc-desk :is(.report-fields,.review-report,.sc-inbox),#app .page .sc-desk form aside{
+  min-width:0;padding:var(--desk-inset);border:1px solid var(--line);background:var(--card);
+  border-radius:var(--desk-radius);box-shadow:none;backdrop-filter:none
+}
+#app .page .sc-desk .report-fields{display:grid;gap:20px}
+#app .page .sc-desk .incident-where {display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .page .sc-desk form label{min-width:0;margin:0;color:var(--ink);font-size:16px;line-height:1.5;font-weight:600}
+#app .page .sc-desk label span {font-weight:400;color:var(--muted);font-size:14px}
+#app .page .sc-desk form :is(input,select,textarea) {
+ display:block;line-height:1.6;font-size:16px;font-weight:400;color:var(--ink);
+ width:100%;min-height:48px;height:auto;margin:8px 0 0;padding:12px 16px;
+ border:1px solid color-mix(in srgb,var(--line) 80%,var(--muted));background-color:var(--card);
+}
+#app .page .sc-desk form select {padding-right:40px}
+#app .page .sc-desk form textarea {min-height:144px}
+#app .page .sc-desk form :is(input,textarea)::placeholder {color:var(--muted);opacity:.93}
+#app .page .sc-desk form :is(input,textarea,select):focus-visible{border-color:var(--accent)}
+#app .page .sc-desk :is(.sc-hint,.report-empty) {gap:12px}
+#app .page .sc-desk .sc-hint small{font-size:14px;font-variant-numeric:tabular-nums}
+#app .page .sc-desk button.sc-action{min-height:48px;padding:12px 20px;gap:12px;background:var(--accent);color:var(--card);font-weight:600;border-radius:12px}
+#app .page .sc-desk .sc-action:hover{filter:brightness(.92)}
+#app .page .sc-desk form aside{display:grid;gap:20px;padding:24px;color:var(--muted)}
+#app .page .sc-desk aside>div+div{border-top:1px solid var(--line);padding-top:20px}
+#app .page .sc-desk aside .report-safety{margin:0}
+#app .page .sc-desk :is(aside,.review-report) h2{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.5;margin:0 0 8px}
+#app .page .sc-desk aside svg{color:var(--accent);flex-shrink:0}
+#app .page .sc-desk .report-safety svg{color:#b45c0c}
+#app .page.dark .sc-desk .report-safety svg{color:#ffbd70}
+#app .page .sc-desk aside p{margin:0;line-height:1.7;font-size:15px}
+#app .page .sc-desk aside p+p{margin-top:8px}
+#app .page .sc-desk aside button{color:var(--accent);min-height:0;padding:0;font-size:inherit}
+#app .page .sc-desk .review-report p{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);border-radius:12px;padding:20px}
+#app .page .sc-desk .review-report small{font-size:15px}
+#app .page .sc-desk .incident-note{margin:0;padding:12px 16px;color:var(--ink);border-left:3px solid var(--accent);background:var(--desk-tint)}
+#app .page .sc-desk [role=alert]{color:#a62536}
+#app .page.dark .sc-desk [role=alert]{color:#ffabb7}
+#app .page .sc-inbox summary{gap:12px;overflow-wrap:anywhere}
+#app .page .sc-inbox summary>span{font-size:14px;color:var(--accent)}
+#app .page .report-empty{text-align:center;padding-block:32px}
+#app .page .report-empty svg{margin:0 auto 16px;color:var(--accent);width:32px;height:32px}
+#app .page :is(.sc-inbox,.review-report) button:not(.sc-action){color:var(--accent)}
+@media(max-width:1023px){
+ #app .page .policies{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ #app .page .sc-desk form{grid-template-columns:minmax(0,1fr)}
+ #app .page .sc-desk form aside{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+ #app .page .sc-desk aside>div+div{border-top:0;padding:0}
+}
+@media(max-width:680px){
+ #app .page .policies{grid-template-columns:minmax(0,1fr)}
+ #app .page .policies .policy.panel {padding:20px}
+ #app .page .sc-desk .incident-where{grid-template-columns:minmax(0,1fr);gap:20px}
+ #app .page .sc-subnav button{flex:1;padding-inline:0;gap:6px;font-size:15px}
+ #app .page .sc-desk .sc-subnav{gap:12px}
+ #app .page .sc-desk form aside{grid-template-columns:minmax(0,1fr);padding:20px}
+ #app .page .sc-desk aside>div+div{border-top:1px solid var(--line);padding-top:20px}
+ #app .page .sc-desk form .sc-hint{gap:8px}
+ #app .page .sc-desk form .sc-action{padding:12px 16px;font-size:15px}
+ #app .page .sc-desk .sc-hint small{font-size:13px}
+ #app .page .sc-inbox summary{grid-template-columns:1fr auto}
+ #app .page .sc-inbox summary>div{grid-column:1/-1}
+ #app .page .page-title p{font-size:15px}
+ #app .page.home .hero-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+ #app .page.home .hero-buttons .pill{padding:10px 6px;font-size:14px;gap:4px;min-height:48px}
+ #app .page.home .hero-buttons .pill svg{width:16px}
+ #app .page .nav .nav-end{gap:4px}
+ #app .page.home .council-login .login-detail{display:none}
+}
+@media(max-width:380px){
+ #app .page .sc-desk .report-fields{padding:16px}
+ #app .page .sc-desk .sc-hint .sc-action{width:100%}
+ #app .page .nav .sign span{display:none}
+ #app .page .nav .sign{display:grid;place-items:center;min-width:40px;padding:8px}
+ #app .page .nav .sign svg{display:block;width:19px;height:19px}
+ #app .page.home .hero-buttons .pill{font-size:13px}
+ #app .page.home .hero-buttons .pill svg{display:none}
+}
+#app .page .sc-desk h1{scroll-margin-top:96px}
+#app .page .sc-desk h1:focus{outline:0}
+#app .page .sc-desk .review-report .sc-hint{gap:12px}
+@media(max-width:760px){
+ #app .page .school-title .school-skyline{max-width:100%;position:relative;align-self:center}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes desk-theme{
+   from{clip-path:circle(0 at var(--switch-x,100%) var(--switch-y,0px))}
+   to{clip-path:circle(145vmax at var(--switch-x,100%) var(--switch-y,0px))}
+ }
+ html.changing-sky::view-transition-new(root){mix-blend-mode:normal;z-index:2;animation:desk-theme .62s cubic-bezier(.2,.7,.25,1) both!important}
+ html.changing-sky::view-transition-old(root){animation:none!important;z-index:1;mix-blend-mode:normal}
+ html.changing-sky::view-transition-group(root){animation-duration:.62s}
+ @keyframes desk-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes desk-turn{from{opacity:.5;transform:rotate(-44deg) scale(.8)}}
+ #app .page .nav .mode svg{animation:desk-turn .32s var(--desk-ease)}
+html body #app .page[data-motion]>main#main{animation:desk-rise .32s var(--desk-ease) backwards!important}
+ #app .page main#main :is(.hero-copy,.page-title,.console-banner,.info-hero,.sc-inbox,.review-report,.report-fields,.sc-response,.incident-note){
+   animation:desk-rise .36s var(--desk-ease) backwards!important
+ }
+ #app .page main#main :is(.policies,.scPolicy-board,.hero-buttons,.gridcards,.pf-grid,.sc-desk form)>:nth-child(-n+9){
+   animation:desk-rise .38s var(--desk-ease) var(--delay,40ms) backwards!important
+ }
+ #app .page :is(.policies,.scPolicy-board,.hero-buttons,.gridcards,.pf-grid,.sc-desk form)>:nth-child(2){--delay:80ms}
+ #app .page :is(.policies,.scPolicy-board,.hero-buttons,.gridcards,.pf-grid)>:nth-child(3){--delay:120ms}
+ #app .page :is(.policies,.scPolicy-board,.hero-buttons,.gridcards,.pf-grid)>:nth-child(n+4){--delay:160ms}
+ #app .page :is(.sc-subnav button:after,.sc-action svg,.policy .chip svg,.hero-buttons svg){transition:transform .24s var(--desk-ease)}
+ #app .page :is(.policies .policy,.sc-action,.nav .mode,.hero-buttons .pill){
+   transition:transform .24s var(--desk-ease),color .2s,background-color .2s,border-color .2s,box-shadow .24s
+ }
+ @media(hover:hover){
+   #app .page .policies .policy:hover{transform:translateY(-3px);box-shadow:0 12px 28px #183f7810}
+   #app .page .policy:hover .chip svg{transform:translate(2px,-2px)}
+   #app .page :is(.sc-action,.hero-buttons .pill):hover svg{transform:translateX(3px)}
+ }
+ #app .page :is(.policies .policy,.sc-action,.nav .mode,.hero-buttons .pill):active{transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ #app .page,#app .page *,#app .page *::before,#app .page *::after{
+   animation:none!important;transition:none!important;scroll-behavior:auto!important
+ }
+}
