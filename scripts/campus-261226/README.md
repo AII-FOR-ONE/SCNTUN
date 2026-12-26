@@ -3,9 +3,10 @@
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
 1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-menu-89`. The script verifies both inputs. Run `node --check council-menu-89/app.js`.
-3. The published assets are under scntun-site/council-menu-89. Worker version 89 references this release in the two HTML asset URLs and the two R2 keys. No changes to API handlers or database schema.
-4. To restore the previous release, redeploy version 85 (27acd9e1-4915-4078-b780-6aaa7e11393c) of the scntun Worker. Keep the previous R2 prefix intact.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-hub-90`. The script verifies both inputs. Run `node --check council-hub-90/app.js`.
+3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
+4. Upload the two assets to scntun-site/council-hub-90 in R2 and verify their digests. Apply the worker() export in worker.mjs to the v89 module. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
+5. To roll back, redeploy scntun Worker version 89 (c5f671de-f172-4f91-8b52-31e5671652a9). Retain both asset prefixes and the database counters.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
 
