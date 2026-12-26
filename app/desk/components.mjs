@@ -6,29 +6,16 @@ export function createControls(React, flush, Sun, Moon) {
   }
   function Mode({dark,setDark,theme}) {
     const title=dark?"ใช้โหมดสว่าง":"ใช้โหมดมืด";
-    function change(event) {
+    function change() {
       const root=document.documentElement;
-      const apply=()=>{
-        try { localStorage.mode=dark?"light":"dark" } catch {}
-        flush(()=>setDark(!dark));
-      };
-      if (!document.startViewTransition || theme==="mourning" ||
-          matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
-      if (root.classList.contains("changing-sky")) return;
-      const rect=event.currentTarget.getBoundingClientRect();
-      root.style.setProperty("--switch-x",rect.left+rect.width/2+"px");
-      root.style.setProperty("--switch-y",rect.top+rect.height/2+"px");
-      root.classList.add("changing-sky");
-      const clear=()=>{
-        root.classList.remove("changing-sky");
-        root.style.removeProperty("--switch-x");
-        root.style.removeProperty("--switch-y");
-      };
-      try {
-        const view=document.startViewTransition(apply);
-        view.ready.catch(()=>{});
-        view.finished.then(clear,clear);
-      } catch { clear();apply() }
+      if (root.classList.contains("sky-flight")) return;
+      const animate=theme!=="mourning"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (animate) {
+        root.classList.add("sky-flight",dark?"sky-return":"sky-rise");
+        setTimeout(()=>root.classList.remove("sky-flight","sky-return","sky-rise"),1050);
+      }
+      try { localStorage.mode=dark?"light":"dark" } catch {}
+      flush(()=>setDark(!dark));
     }
     return h("button",{type:"button",className:"mode",title,"aria-label":title,onClick:change},
       h(dark?Sun:Moon,{size:18,strokeWidth:1.8,"aria-hidden":true}));
