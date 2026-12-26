@@ -1,0 +1,250 @@
+/* SCNTUN • campus */
+html:has(#app .page){background:#fff}
+html:has(#app .dark){background:#0e1628}
+#app .page {
+ --bg:#f6f8fc;--canvas:var(--bg);--card:#fff;--ink:#121f3b;--muted:#53647d;--sub:var(--muted);
+ --line:#dfe5ef;--soft:#edf3ff;--wash:var(--soft);--key:#214cb2;--navy:#193c8f;--rose:#ee78ab;
+ --accent:var(--key);--journal-blue:var(--key);--shadow:0 8px 26px #182f5c08;--width:min(1180px,91vw);
+ --navheight:78px;--action:#2149ad;--brand:var(--key)!important;
+ background:var(--bg)!important;color:var(--ink);color-scheme:light;
+}
+#app .page.dark{
+ color-scheme:dark;--bg:#0e1628;--card:#16223a;--ink:#f4f7ff;--muted:#b5c3dc;--line:#30405e;
+ --key:#a2c2ff;--soft:#203457;--rose:#ffa5cc;--navy:#193568;--action:#315fc8;
+}
+#app .page.home{background:var(--card)!important}
+#app .page:is(.home,.inner):before,#app .page:is(.home,.inner):after,#app .page .page-glass,
+#app .page :is(.school-skyline,.school-sky),#app .page header:before,#app .page header:after,
+#app .page .nav:before,#app .page .nav:after{display:none!important}
+#app .page :focus-visible{outline:3px solid var(--key);outline-offset:3px}
+#app .page.home :is(section[id],#hub){scroll-margin-top:calc(var(--navheight) + 16px)}
+#app .page.home main#main,#app .page.inner main#main {margin-top:0!important;padding-top:var(--navheight)!important}
+#app .page:is(.home,.inner) header{
+ position:fixed!important;inset:0 0 auto!important;height:var(--navheight)!important;padding:0!important;
+ background:var(--card)!important;color:var(--ink)!important;border:0!important;border-bottom:1px solid var(--line)!important;
+ backdrop-filter:none!important;box-shadow:none!important;overflow:visible;
+}
+#app .page header .nav{
+ height:100%!important;max-width:1280px!important;width:94%!important;padding:0!important;margin:auto;display:flex;align-items:center;gap:16px;
+ background:none!important;border:0!important;position:relative;justify-content:space-between;
+}
+#app .page header .nav .brand{display:inline-flex!important;align-items:center;gap:11px;width:auto!important;min-width:0;flex:none;color:var(--ink)!important;text-shadow:none}
+#app .page header .insignia{display:flex;align-items:center;gap:3px;flex:none}
+#app .page header .insignia img{height:46px;width:auto;max-width:40px;object-fit:contain;background:none;border-radius:0}
+#app .page header .brand .wordmark{display:grid;gap:3px;font-size:17px;line-height:1.25;font-weight:700;white-space:nowrap}
+#app .page header .brand .wordmark small{display:block!important;letter-spacing:.16em;font-size:11px;line-height:1.3;color:var(--key)!important}
+#app .page header .nav-end{display:flex;gap:6px;align-items:center;flex:none;margin:0}
+#app .page header .nav :is(.mode,.find-trigger,.guest-switch,.hamb){color:var(--ink)!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:50%;width:44px;height:44px;padding:0!important;min-width:44px}
+#app .page header .nav :is(.mode,.find-trigger,.guest-switch,.hamb):hover{background:var(--soft)!important}
+#app .page header .nav :is(.sign,.student-login),#app .page.home.council-public header .nav-end button.council-login{
+ color:var(--key)!important;background:var(--soft)!important;border:0!important;border-radius:99px;box-shadow:none!important;min-height:44px;padding:0 17px!important;gap:8px;font-size:14px}
+#app .page header .nav .sign span{color:inherit!important}
+#app .page header .nav :is(.guest-switch,.hamb) svg{width:23px;height:23px}
+#app .page header :is(.public-jumps,#navigation-menu)>:is(a,button){border:0!important;font-size:15px;font-weight:600;color:var(--ink);text-shadow:none!important;white-space:nowrap;background:none;gap:8px}
+#app .page header :is(.public-jumps,#navigation-menu)>:is(a,button):is(.active,:hover){color:var(--key)!important;background:var(--soft)!important;border-radius:10px}
+#app .page header nav .school-group{display:none}
+@media(min-width:1251px){
+ #app .page header .guest-menu{order:1;flex:1;display:flex;justify-content:center}
+ #app .page header .nav-end{order:2}
+ #app .page header .nav :is(.hamb,.guest-switch){display:none!important}
+ #app .page header .nav :is(#navigation-menu,.public-jumps){display:flex!important;gap:2px;align-items:center}
+ #app .page header :is(.public-jumps,#navigation-menu)>:is(a,button){display:inline-flex;align-items:center;padding:10px 12px}
+ #app .page header :is(.public-jumps,#navigation-menu)>:is(a,button) svg{display:none}
+ #app .page header #navigation-menu .mobile-help{display:none}
+}
+@media(max-width:1250px){
+ #app .page{--navheight:68px}
+ #app .page header .nav{gap:0;width:calc(100% - 28px)!important}
+ #app .page header .nav .brand{margin-right:auto;gap:8px}
+ #app .page header .nav .guest-menu{order:3;position:static;margin:0;flex:none}
+ #app .page header .nav .nav-end{gap:2px!important;order:2}
+ #app .page header .nav .nav-end .school-menu,#app .page header .nav :is(.hamb,.sign) span{display:none!important}
+ #app .page header .nav .nav-end .sign{padding:0!important;min-width:44px;width:44px;height:44px;display:grid;place-items:center}
+ #app .page header .nav :is(.guest-switch,.hamb){display:grid!important;place-items:center}
+ #app .page header .nav :is(.public-jumps,#navigation-menu){display:none!important}
+ #app .page header .nav :is(.public-jumps.opened,#navigation-menu.expanded){
+  display:flex!important;flex-direction:column;align-items:stretch;gap:3px;position:fixed!important;inset:var(--navheight) 0 auto auto!important;
+  width:min(100vw,440px);max-width:none;max-height:calc(100dvh - var(--navheight));margin:0;border:0;border-radius:0 0 20px 20px;
+  overflow:auto;overscroll-behavior:contain;background:var(--card)!important;box-shadow:0 26px 55px #06183e2b;
+  padding:14px 18px max(22px,env(safe-area-inset-bottom));transform:none!important}
+ #app .page header .nav :is(.public-jumps.opened,#navigation-menu.expanded)>:is(a,button),#app .page header nav .school-group summary{
+  display:flex;align-items:center;justify-content:flex-start;width:100%;gap:14px;min-height:50px;padding:10px 14px;
+  font-size:16px;text-align:left;line-height:1.5;color:var(--ink);font-weight:600;box-shadow:none!important}
+ #app .page header nav :is(a,button,summary) svg{width:19px;height:19px;color:var(--key)}
+ #app .page header nav .school-group{display:block;border-block:1px solid var(--line);margin:6px 0;padding:4px 0}
+ #app .page header nav .school-group summary{cursor:pointer;list-style:none}
+ #app .page header nav .school-group summary::-webkit-details-marker{display:none}
+ #app .page header nav .school-group summary:after{content:"";margin-left:auto;border:solid currentColor;border-width:0 2px 2px 0;width:7px;height:7px;transform:rotate(45deg)}
+ #app .page header nav .school-group[open] summary:after{transform:rotate(225deg)}
+ #app .page header nav .school-group .school-resources{display:grid;grid-template-columns:1fr;gap:0;padding:0 0 8px 46px}
+ #app .page header nav .school-group h3{display:none}
+ #app .page header nav .school-group a{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--muted)}
+ #app .page header nav .school-group a svg{width:14px;height:14px}
+}
+@media(max-width:600px){
+ #app .page header .insignia img{height:36px;max-width:29px}
+ #app .page header .brand .wordmark{font-size:14px}
+ #app .page header .brand .wordmark small{font-size:10px}
+ #app .page header .nav .nav-end .login-detail{display:none}
+ #app .page.home.council-public header .nav-end button.council-login{padding:0 11px!important;font-size:13px}
+}
+@media(max-width:365px){
+ #app .page header .nav{width:calc(100% - 12px)!important}
+ #app .page header .nav .nav-end{gap:0!important}
+ #app .page header .insignia img{height:30px;max-width:24px}
+ #app .page header .nav .brand{gap:5px}
+ #app .page header .nav .brand .wordmark{font-size:13px}
+ #app .page header .nav-end .council-login svg{display:none}
+}
+/* The next theme is the actual page snapshot, clipped to a growing circle. */
+html[data-reveal]::view-transition-group(root){animation:none}
+html[data-reveal]::view-transition-old(root),html[data-reveal]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-reveal]::view-transition-new(root){animation:campus-wipe .78s cubic-bezier(.4,.08,.18,1) both}
+html[data-reveal] #app *{transition:none!important}
+@keyframes campus-wipe{
+ from{clip-path:circle(0 at 98% 1%)}
+ 30%{clip-path:circle(19vmax at 94% 9%)}
+ to{clip-path:circle(145vmax at 87% 20%)}
+}
+/* Home */
+#app .page.home #main .hero{
+ width:var(--width)!important;max-width:none;position:relative;display:grid!important;grid-template-columns:46fr 54fr;gap:4%;
+ height:auto!important;min-height:0!important;margin:auto!important;padding:clamp(32px,4vw,66px) 0!important;
+ color:var(--ink)!important;background:none!important;overflow:visible!important;align-items:center;isolation:isolate}
+#app .page.home #main .hero:before,#app .page.home #main .hero:after{content:none!important}
+#app .page.home #main .hero-copy{position:relative;inset:auto;grid-area:1/1;min-width:0;width:100%!important;margin:0!important;padding:0!important;color:var(--ink)!important;text-align:left;text-shadow:none!important;transform:none}
+#app .page.home #main .campus-frame{position:relative;grid-area:1/2;aspect-ratio:1.24;min-width:0;isolation:isolate;border-radius:44% 24px 24px 24px;box-shadow:-8px -6px 0 #ef8ab7,8px 8px 0 var(--soft);overflow:hidden;background:var(--soft)}
+#app .page.home #main .campus-frame :is(img.campus-photo,video){display:block;position:absolute!important;inset:0!important;object-fit:cover;width:100%;height:100%;object-position:49% center;transform:none!important;opacity:1!important;filter:none!important;animation:none!important}
+#app .page.home #main .hero-kicker{display:flex;gap:12px;align-items:center;color:var(--key)!important;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 18px;text-shadow:none}
+#app .page.home #main .hero-kicker:before{content:"";background:var(--rose);width:32px;height:3px}
+#app .page.home #main .hero h1{color:var(--ink)!important;font-size:clamp(45px,6.2vw,82px)!important;letter-spacing:-.043em!important;line-height:1.06!important;font-weight:700;text-shadow:none!important;margin:0!important;overflow-wrap:anywhere;white-space:pre-line}
+#app .page.home #main .hero h1 span{display:block;color:var(--key)}
+#app .page.home #main .hero h1 em{display:inline;background:none;color:var(--rose);font-style:normal;padding:0}
+#app .page.home #main .hero p{color:var(--muted)!important;margin:22px 0 0!important;font-size:clamp(15px,1.35vw,18px);font-weight:500;line-height:1.7;text-shadow:none;text-wrap:balance}
+#app .page.home #main .hero p strong{display:block}
+#app .page.home #main .hero-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,415px);gap:12px;margin:28px 0 0!important}
+#app .page.home #main .hero-buttons .pill{
+ display:flex!important;position:relative;align-items:center;justify-content:center;gap:8px;color:var(--key)!important;
+ background:var(--card)!important;box-shadow:none!important;border:1px solid var(--line)!important;backdrop-filter:none!important;text-shadow:none;
+ min-width:0!important;width:100%!important;min-height:50px;height:auto;border-radius:14px!important;padding:10px 5px!important;margin:0!important;
+ font-size:15px;line-height:1.45;font-weight:600;white-space:normal}
+#app .page.home #main .hero-buttons .pill svg{display:block;flex:none}
+#app .page.home #main .hero-buttons .pill:hover{background:var(--soft)!important;border-color:var(--key)!important}
+#app .page.home #main .hero-buttons .pill.primary{color:white!important;background:var(--action)!important;border-color:var(--action)!important}
+#app .page.home #main #hub{background:var(--bg)!important;padding:0!important;width:100%;max-width:none;margin:0!important}
+#app .page.home #hub>section{background:none!important;width:var(--width)!important;max-width:none;margin:0 auto!important;padding:clamp(28px,4vw,55px) 0!important;border-top:1px solid var(--line)}
+#app .page.home #hub>section:first-child{border:0}
+#app .page #hub :is(h2,h3),#app .page .journal-heading h2{color:var(--ink)!important}
+#app .page #hub :is(.section-title small,.journal-heading a,.hub-more){color:var(--key)!important;letter-spacing:.03em}
+#app .page #hub :is(.journal-heading,.section-title){margin-bottom:20px}
+#app .page #hub h2{font-size:clamp(23px,2.3vw,32px)}
+#app .page #hub .journal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){
+ #app .page.home #main .hero{grid-template-columns:1fr 1fr;gap:26px}
+ #app .page.home #main .campus-frame{aspect-ratio:1/1.08}
+ #app .page.home #main .hero-buttons .pill{font-size:14px}
+}
+@media(max-width:730px){
+ #app .page.home #main .hero{grid-template-columns:100%;gap:26px;padding:24px 0 30px!important}
+ #app .page.home #main .campus-frame{grid-area:1/1;aspect-ratio:2.08;border-radius:80px 18px 18px;box-shadow:-4px -4px 0 #ee8db7,5px 5px 0 var(--soft)}
+ #app .page.home #main .hero-copy{grid-area:2/1}
+ #app .page.home #main .hero-kicker{font-size:11.5px;margin-bottom:12px}
+ #app .page.home #main .hero h1{font-size:clamp(41px,12vw,64px)!important}
+ #app .page.home #main .hero p{margin-top:14px!important;line-height:1.55;font-size:15px}
+ #app .page.home #main .hero-buttons{width:100%;gap:10px;margin-top:20px!important}
+ #app .page.home #main .hero-buttons .pill{min-height:48px;gap:6px}
+ #app .page.home #main .hero-buttons .pill svg{width:16px}
+}
+@media(max-width:355px){#app .page.home #main .hero-buttons .pill{font-size:13px}}
+/* Shared directory, news, calendar, council policies, services and staff pages */
+#app .page.inner main#main.wrap{
+ width:var(--width)!important;max-width:none!important;margin-inline:auto!important;padding:calc(var(--navheight) + clamp(24px,4vw,52px)) 0 48px!important;
+ min-height:58vh;overflow:visible}
+#app .page.inner #main .page-title{width:100%;margin:0 0 26px!important;max-width:780px;padding:0!important;background:none!important;min-height:0;text-align:left}
+#app .page.inner #main .page-title .section-kicker{font-size:13px;font-weight:650;letter-spacing:.035em;color:var(--key)!important;display:flex;gap:9px;align-items:center}
+#app .page.inner #main .page-title .section-kicker:before{content:"";background:var(--rose);width:24px;height:3px}
+#app .page.inner #main .page-title h1{color:var(--ink)!important;font-size:clamp(28px,4vw,44px);letter-spacing:-.02em;line-height:1.36;margin-block:8px}
+#app .page.inner #main .page-title h1 em{color:var(--key)!important;font-style:normal}
+#app .page.inner #main .page-title p{font-size:16px;line-height:1.7;color:var(--muted)!important;text-wrap:pretty}
+#app .page #main :is(.panel,.journal-empty,.council-empty,.journal-card,.pf-card,.sc-inbox,.sc-response,.report-fields,.console-banner,.info-hero){
+ background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:18px;color:var(--ink);min-width:0}
+#app .page #main :is(.journal-empty,.council-empty){color:var(--muted)!important;padding:24px!important}
+#app .page #main :is(.policy,.pf-card,.journal-card){text-align:left;padding:clamp(18px,2vw,28px);transition:border-color .2s,box-shadow .2s}
+#app .page #main :is(.policy,.pf-card,.journal-card):hover{border-color:var(--key);box-shadow:0 10px 24px #162f620e}
+#app .page #main .policies .policy :is(.chip,i){color:var(--key);background:var(--soft)}
+#app .page #main .policy h3{font-size:21px;line-height:1.45;color:var(--ink)}
+#app .page #main :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),textarea,select){border-radius:12px;border-color:var(--line);background-color:var(--card);color:var(--ink);font-size:16px;min-height:46px;max-width:100%}
+#app .page #main :is(input,textarea)::placeholder{color:var(--muted)}
+#app .page #main .tabs button{min-height:42px;color:var(--muted);border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#app .page #main .tabs button.active{color:var(--key)!important;border-color:var(--key);background:var(--soft)!important}
+#app .page #main .date-filters{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:20px;padding:0 18px}
+#app .page #main .date-filters summary{color:var(--key);padding:16px 0;font-weight:600;cursor:pointer}
+#app .page #main .date-filters .filters{box-shadow:none;border:0;padding:0 0 16px}
+#app .page #main .calendar-layout{margin:16px 0 0;gap:20px}
+#app .page #main .calendar-layout .month{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-variant-numeric:tabular-nums}
+#app .page #main .month button{border-radius:11px;min-width:0;color:var(--ink)}
+#app .page #main .month button:is(.selected,.today){background:var(--soft);color:var(--key);border:1px solid var(--key)}
+#app .page #main .month button.selected{color:white;background:var(--action)}
+#app .page #main .calendar-layout .tabs button{min-width:40px;padding:6px}
+#app .page #main .calendar-layout .panel{container-type:inline-size}
+@container (max-width:540px){
+ #app .page #main .calendar-layout .month{gap:4px 1px}
+ #app .page #main .calendar-layout .month button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:start;gap:2px;padding:6px 0 0;min-height:45px;height:46px}
+ #app .page #main .calendar-layout .month button b{width:100%;font-size:15px;line-height:22px;text-align:center}
+ #app .page #main .calendar-layout .month button span{display:block;width:6px;height:6px;font-size:0;color:transparent;padding:0;margin:0;border-radius:100%;overflow:hidden}
+ #app .page #main .calendar-layout .month button.selected span{outline:1px solid white}
+ #app .page #main .calendar-layout .between{flex-wrap:wrap;gap:8px}
+}
+@media(max-width:740px){
+ #app .page #main .calendar-layout{grid-template-columns:minmax(0,1fr)}
+ #app .page #main .calendar-layout .panel{padding:14px 11px}
+ #app .page #main .calendar-layout .between h2{font-size:17px}
+ #app .page #main .policies{grid-template-columns:1fr}
+ #app .page #main .journal-search{grid-template-columns:1fr;gap:10px}
+ #app .page.inner #main .page-title p{font-size:15px}
+}
+/* Contact and service index */
+#app .page:is(.home,.inner) footer{border-top:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)!important;padding:0 0 calc(26px + env(safe-area-inset-bottom))!important;margin:0!important;text-shadow:none}
+#app .page footer :is(a,p,button,small,strong,h3,.brand){color:var(--muted)!important;line-height:1.65}
+#app .page footer :is(h3,strong,.brand,.brand div){color:var(--ink)!important;font-weight:700}
+#app .page footer :is(a,button):hover{color:var(--key)!important;text-decoration:underline}
+#app .page footer>.wrap,#app .page footer .school-band>.wrap{width:var(--width)!important;margin:auto!important;padding:0!important;max-width:none}
+#app .page footer .school-band{width:100%;background:transparent!important;border:0!important;margin:0;padding:16px 0!important}
+#app .page footer .school-band>.wrap,#app .page footer .school-band .wrap>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+#app .page footer .school-band>.wrap{padding:0 0 14px!important;border-bottom:1px solid var(--line)!important}
+#app .page footer .school-band :is(a,button){font-size:14px;min-height:40px;display:flex;align-items:center;gap:5px;color:var(--key)!important}
+#app .page footer .footer-grid,#app .page footer .council-bottom{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.25fr;align-items:start;gap:26px;padding:20px 0!important;border:0}
+#app .page footer .footer-grid>div,#app .page footer .council-bottom>div{width:auto;grid-column:auto;grid-row:auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#app .page footer :is(.footer-grid,.council-bottom)>div:nth-child(2){order:-1}
+#app .page footer :is(.footer-grid,.council-bottom) :is(p,a,small){font-size:14px;margin:0;overflow-wrap:anywhere}
+#app .page footer :is(.footer-grid,.council-bottom) a{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+#app .page footer .seal{display:grid;place-items:center;flex:none;border:0!important;width:48px;height:54px;padding:0!important;border-radius:0;background:transparent!important;box-shadow:none}
+#app .page footer .seal img{width:100%;height:100%;max-height:54px;object-fit:contain;transform:none!important;background:transparent;border:0}
+#app .page footer .footer-grid+small{border-color:var(--line)!important;font-size:13px;display:block;padding-top:18px}
+@media(max-width:900px){
+ #app .page footer :is(.footer-grid,.council-bottom){grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+ #app .page footer :is(.footer-grid,.council-bottom)>div:is(:nth-child(2),:nth-child(4)){grid-column:1/-1}
+ #app .page footer .school-band .wrap>div{width:100%}
+ #app .page footer .school-band>.wrap{gap:0}
+ #app .page footer .footer-grid h3{font-size:16px}
+ #app .page footer .council-bottom>.school-resources{display:grid;grid-template-columns:1fr 1fr;grid-column:1/-1}
+ #app .page footer .council-bottom>.school-resources h3{grid-column:1/-1}
+}
+#app .page #main .month button.selected b{color:#fff!important;background:none!important}
+#app .page header .nav :is(.public-jumps.opened,#navigation-menu.expanded){animation:none!important}
+#app .page #main .page-title.school-title .section-kicker{color:var(--key)!important}
+#app .page .nav .brand .insignia img[hidden]{display:none}
+#app .page.home footer .council-bottom{grid-template-columns:1fr 1.3fr}
+#app .page.home footer .council-bottom .school-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+#app .page.home footer .council-bottom .school-resources h3{grid-column:1/-1}
+@media(max-width:900px){
+ #app .page.home footer .council-bottom{grid-template-columns:1fr}
+ #app .page.home footer .council-bottom .school-resources a{gap:4px}
+ #app .page footer .school-band>.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ #app .page footer .school-band .wrap>div{gap:10px;justify-content:flex-start}
+}
+@media(max-width:560px){
+ #app .page footer .school-band :is(a,button){font-size:13px}
+ #app .page footer .school-band .wrap>div{display:contents}
+ #app .page footer .school-band>.wrap{display:flex;gap:4px 8px}
+}

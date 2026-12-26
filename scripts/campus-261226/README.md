@@ -1,0 +1,10 @@
+# SCNTUN campus release
+
+Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
+
+1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 campus-261226-r1`. The script verifies both inputs. Run `node --check campus-261226-r1/app.js`.
+3. The published assets are under scntun-site/campus-261226-r1. Worker version 86 references this release in the two HTML asset URLs and the two R2 keys. No changes to API handlers or database schema.
+4. To restore the previous release, redeploy version 85 (27acd9e1-4915-4078-b780-6aaa7e11393c) of the scntun Worker. Keep the previous R2 prefix intact.
+
+Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
