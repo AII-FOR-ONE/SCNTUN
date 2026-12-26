@@ -133,5 +133,14 @@ export function worker93(src){
   })`)
  replace('if(n==="/api/discover")return Response.json(await ne(e.FILES,r),{headers:S})','if(n==="/api/discover")return Response.json(await ne(e.FILES,r),{headers:{...S,"Cache-Control":"private,no-store"}})')
  if(src.split('council-crest-92').length!==5)throw Error("release")
- return src.replaceAll('council-crest-92','council-shelf-94')
+ return phone95(src).replaceAll('council-crest-92','council-owned-95')
+}
+
+// Only admin-managed social links may store normalized phone numbers.
+export function phone95(src){
+ const loop='for(let r of["url","image","logo","crest","crown"])if(e[r]&&'
+ const gate='return!(t==="social"&&!'
+ if([loop,gate].some(key=>src.split(key).length!==2))throw Error("Contact validator changed")
+ return src.replace(loop,String.raw`const tel95=t==="social"&&/^tel:\+?\d{7,15}$/.test(e.url);`+loop+'!(tel95&&r==="url")&&')
+           .replace(gate,'return!(t==="social"&&!tel95&&!')
 }
