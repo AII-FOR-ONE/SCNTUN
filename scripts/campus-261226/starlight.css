@@ -1,0 +1,48 @@
+#app .page .journal-item[data-touch-closed]{outline:none!important;box-shadow:none!important;border-color:var(--line)!important;transform:none!important}
+#app .page .journal-item{-webkit-tap-highlight-color:transparent}
+#app .page.home.council-public footer .guest-end{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:start;padding-block:28px 0;color:var(--muted);font-size:15px;line-height:1.7}
+#app .page.home footer .guest-end .visit-stats{margin:0;width:100%;max-width:none}
+#app .page.home footer .guest-info{display:grid;gap:8px;text-align:left}
+#app .page.home footer .guest-info p{font-size:15px;line-height:1.65;margin:0;color:var(--muted)}
+#app .page.home footer .guest-name{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+#app .page.home footer .guest-name .seal{width:48px;height:54px;margin:0;display:grid;place-items:center}
+#app .page.home footer .guest-name img{width:100%;height:100%;object-fit:contain}
+#app .page.home footer .guest-name span:not(.seal){display:block;font-weight:600;color:var(--muted);line-height:1.45}
+#app .page.home footer .guest-info strong{font-size:17px;color:var(--ink)}
+#app .page.home footer .guest-address{border-top:1px solid var(--line);margin-top:12px;padding-top:20px}
+#app .page.home footer .guest-address address{font-style:normal;margin:6px 0}
+#app .page.home footer .guest-address a{display:inline-flex;align-items:center;gap:6px;color:var(--key);min-height:44px;font-weight:550}
+#app .page.home footer .guest-address svg{transform:rotate(-45deg);width:17px}
+#app .page.home footer .guest-end .guest-credit{grid-column:1/-1;margin:0;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:13px;line-height:1.7;display:block}
+@media(min-width:800px){
+ #app .page.home.council-public footer .guest-end{grid-template-columns:1.25fr 1fr;gap:28px 6%;padding-top:40px}
+ #app .page.home footer .guest-info{grid-area:1/1}
+}
+/* Five-point meteor heads, tapered tails and four-point glints */
+#app .page.inner .nightfall{position:absolute;inset:0 0 auto;height:clamp(298px,34vh,394px);pointer-events:none;overflow:hidden;contain:paint;--ice:#3297fa;--rose:#fa77ae;--shine:#fff;background:radial-gradient(ellipse at 96% 55%,#ffd8ee 0%,transparent 50%),linear-gradient(115deg,#f5faff 5%,#ddedff 65%,#e2deff);mask-image:linear-gradient(black 48%,transparent)}
+#app .page.inner.dark .nightfall{--ice:#78ceff;--rose:#eda6ff;--shine:#e0f9ff;background:radial-gradient(ellipse at 90% 48%,#48346c,transparent 47%),linear-gradient(109deg,#101932,#203969)}
+.nightfall i,.nightfall b{display:block;position:absolute;color:var(--ice)}
+.nightfall i:nth-child(odd){color:var(--rose)}
+.nightfall i{width:var(--size);height:var(--size);background:currentColor;opacity:.55;clip-path:polygon(50% 0,61% 36%,100% 50%,62% 61%,50% 100%,37% 62%,0 50%,38% 37%)}
+.nightfall b{top:25px;width:var(--size);height:var(--size);opacity:0;filter:drop-shadow(0 0 4px var(--shine))}
+.nightfall b:before,.nightfall b:after{content:"";position:absolute;bottom:50%;left:50%;height:92px;width:6px;transform-origin:50% 100%;transform:translateX(-50%) rotate(45deg);clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(transparent,var(--rose) 75%,var(--ice))}
+.nightfall b:after{width:2px;height:72px;background:linear-gradient(transparent,white)}
+.nightfall b span{position:absolute;inset:0;z-index:1;clip-path:polygon(50% 0,64% 33%,100% 37%,73% 61%,81% 98%,50% 78%,19% 98%,27% 61%,0 37%,36% 33%);background:linear-gradient(135deg,var(--ice) 25%,#9d8dfb 54%,var(--rose) 72%)}
+.dark .nightfall b span{background:linear-gradient(135deg,white 28%,var(--ice),var(--rose))}
+.nightfall b:nth-of-type(even) span{transform:rotate(22deg)}
+@keyframes councilFall{0%{transform:translate(0,0);opacity:0}9%{opacity:1}28%{opacity:.95}45%,100%{transform:translate(-279px,279px);opacity:0}}
+@keyframes gleam{0%,100%{opacity:.28;transform:scale(.7) rotate(-12deg)}50%{opacity:.9;transform:scale(1.18) rotate(17deg)}}
+@keyframes councilRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .nightfall b{animation-name:councilFall;animation-timing-function:linear;animation-iteration-count:infinite}
+ .nightfall i{animation:gleam 3.5s ease-in-out infinite}
+ #app .page.home .hero-copy>:is(.insignia,.hero-kicker,h1,.start-service,.hero-buttons){animation:councilRise .66s cubic-bezier(.2,.7,.25,1) backwards}
+ #app .page.home .hero-copy h1{animation-delay:.09s}
+ #app .page.home .hero-copy :is(.start-service,.hero-buttons){animation-delay:.18s}
+ #app .page .journal-reader[open] .journal-copy{animation:councilRise .35s .06s ease-out backwards}
+ @supports (animation-timeline:view()){
+  #app .page.home :is(.guest-info,.visit-stats,#hub>section){animation:councilRise linear both;animation-timeline:view();animation-range:entry 0% entry 22%}
+ }
+}
+#app .page.home.council-public header.scrolled .mode svg{color:var(--ink)!important;stroke:currentColor!important}
+#app .page.inner .nightfall{mask-image:linear-gradient(black 54%,transparent),linear-gradient(90deg,#0003,#0006 38%,black 65%);mask-composite:intersect}

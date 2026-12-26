@@ -3,10 +3,10 @@
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
 1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-hub-90`. The script verifies both inputs. Run `node --check council-hub-90/app.js`.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-stars-91`. The script verifies both inputs. Run `node --check council-stars-91/app.js`.
 3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
-4. Upload the two assets to scntun-site/council-hub-90 in R2 and verify their digests. Apply the worker() export in worker.mjs to the v89 module. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
-5. To roll back, redeploy scntun Worker version 89 (c5f671de-f172-4f91-8b52-31e5671652a9). Retain both asset prefixes and the database counters.
+4. Upload the two assets to scntun-site/council-stars-91 in R2 and verify their digests. Apply release91() from starlight.mjs to the v90 module, or compose release91(worker(v89)) with worker.mjs. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
+5. To roll back, redeploy scntun Worker version 90 (0422b1ac-92e9-421e-93cd-c1953df73706). Retain both asset prefixes and the database counters.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
 
