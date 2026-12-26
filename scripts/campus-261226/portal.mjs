@@ -70,5 +70,26 @@ export function redesign(js) {
   swap('!a&&(0,K.jsxs)(K.Fragment,{children:[(0,K.jsxs)("div",{className:"between calendar-note"','!a&&(0,K.jsxs)("details",{className:"date-filters",children:[K.jsx("summary",{children:"ค้นหาและกรองกิจกรรม"+(l||u!=="ทุกหมวด"||d!=="ทุกสถานะ"?" • มีตัวกรอง":"")}),(0,K.jsxs)("div",{className:"between calendar-note"')
   swap('h("a",{href:"https://www.ntun.ac.th/",target:"_blank",rel:"noopener noreferrer"},"เว็บไซต์โรงเรียน",arrow()),','', 'h("a",{href:"#main",onClick:jump("main")},"กลับด้านบน")')
   swap('h("a",{href:"#main",onClick:jump("main")},"กลับด้านบน")','')
+  // Only use derivatives of the four current uploads. Future site settings take precedence.
+  swap('function OO({logo:e}){',`
+function campusMedia(url){
+ const base="https://pub-cf2942af0b924250bed0728cf15c4623.r2.dev/";
+ const names={
+   "9396caa7-2a8b-46bf-81ce-d2a0507f6175.png":"crest",
+   "a237826f-dd4a-4664-bf35-9883e3976ea5.png":"crown",
+   "eacc5682-e5a2-4953-b083-d12d367de52c.jpg":"image",
+   "b2dd068f-4a4f-46fe-afd7-1414be69e874.png":"logo"
+ };
+ if(!url?.startsWith(base+"site/"))return url;
+ const name=names[url.slice(base.length+5)];
+ return name?base+"scntun-site/campus-261226-r2/"+name+".webp":url;
+}
+function OO({logo:e}){`)
+  swap('className:"seal",children:e?(0,A.jsx)("img",{src:e,alt:""}','className:"seal",children:e?(0,A.jsx)("img",{src:campusMedia(e),loading:"lazy",onError:t=>{if(t.currentTarget.src!==e)t.currentTarget.src=e},alt:""}')
+  swap('const hide=e=>e.currentTarget.hidden=true;', 'const fallback=url=>e=>{const el=e.currentTarget;if(el.getAttribute("src")!==url)el.src=url;else el.hidden=true};')
+  swap('src:site.crest||"/sk-crest.png",onError:hide','src:campusMedia(site.crest)||"/sk-crest.png",onError:fallback("/sk-crest.png")')
+  swap('src:site.crown,onError:hide','src:campusMedia(site.crown),onError:fallback(site.crown)')
+  swap('const image=site.image||','const image=campusMedia(site.image)||')
+  swap('const el=e.currentTarget;if(el.getAttribute("src")!=="/campus-wide.jpg")','const el=e.currentTarget;if(el.src===image&&image!==site.image&&site.image)el.src=site.image;else if(el.getAttribute("src")!=="/campus-wide.jpg")')
   return js
 }
