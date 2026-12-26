@@ -1,0 +1,69 @@
+/* Compact contact rows and a consistent reading rhythm across mobile screens. */
+@media(max-width:1250px){
+ #app .page header .nav #navigation-menu.expanded{padding:6px clamp(14px,4vw,26px) max(15px,env(safe-area-inset-bottom));max-height:calc(100dvh - var(--navheight) - 10px);overscroll-behavior:contain}
+ #app .page header .nav #navigation-menu.expanded>:is(a,.campus-menu>summary){min-height:47px;line-height:1.45;padding:10px 12px;gap:13px;font-size:16px}
+ #app .page header .nav #navigation-menu.expanded .menu-contact{background:var(--soft);margin-top:14px;padding:14px;border-radius:15px;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+ #app .page header .nav #navigation-menu .menu-contact strong{font-size:12px;font-weight:600;color:var(--muted)}
+ #app .page header .nav #navigation-menu .menu-contact a{min-width:0;min-height:44px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+ #app .menu-contact a img{object-fit:contain;flex-shrink:0}
+ #app .page header .nav #navigation-menu .menu-contact .pinned-contact{border-top:1px solid var(--line);padding-block:10px}
+}
+@media(max-width:365px){#app .page header .nav #navigation-menu .menu-contact a{grid-column:1/-1}}
+#app .page .content .pf{margin-top:16px}
+#app .page .content .pf-tabs{display:grid;grid-template-columns:.8fr 1.25fr 1.12fr .87fr;gap:0;overflow:visible;border-bottom:1px solid var(--line)}
+#app .page .content .pf-tabs button{gap:6px;align-items:center;justify-content:center;min-width:0;min-height:50px;padding:9px 0;border-radius:0}
+#app .page .content .pf-tabs button[aria-pressed=true]{box-shadow:inset 0 -2px var(--key);color:var(--key)}
+#app .page .content .pf-tabs button::after{display:none}
+#app .page .content .pf .pf-filter{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px}
+#app .page .content .pf>.pf-filter{grid-template-columns:2fr 1fr}
+#app .page .content .pf .pf-filter :is(label,input,select){width:100%;min-width:0;max-width:none}
+#app .page .content .pf .pf-filter>*:only-child{grid-column:1/-1}
+#app .page .content .pf .pf-summary{gap:4px 10px;min-height:40px;margin:8px 0;align-items:center}
+#app .page .content .pf .pf-feedback:empty{display:none}
+#app .page .content .pf :is(.op-time,.op-source,.book-note){font-size:13px;color:var(--muted)}
+#app .page .content .pf .op-date{color:var(--key);font-size:14px;margin:0}
+#app .page .content .pf .pf-resource{gap:9px;padding:17px 19px;border-radius:15px;box-shadow:none}
+#app .page .content .pf .pf-resource h3{line-height:1.55;font-size:18px;text-wrap:pretty}
+#app .page .content .pf .pf-resource-actions{padding-top:8px}
+#app .page .content .pf .pf-resource p{font-size:14px;line-height:1.65}
+#app .page .content .pf .book-note{margin:0 0 10px;line-height:1.65}
+#app .official-forms{border-block:1px solid var(--line);margin-bottom:22px}
+#app .official-forms summary,#app .official-forms a{cursor:pointer;min-height:44px;padding:11px 0;font-size:14px;color:var(--key);font-weight:600}
+#app .official-forms a{display:flex;justify-content:space-between;color:var(--ink);font-weight:500}
+#app .official-forms a span{color:var(--key);white-space:nowrap}
+#app .pf .example-book{flex-direction:column;gap:5px;min-width:0}
+#app .example-book .pf-open{flex:1;box-shadow:none;text-decoration:none;gap:5px}
+#app .pf .book-art{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:1.64;border-radius:4px 12px 12px 4px;background:var(--tone);color:white;box-shadow:inset 6px 0 #0002,inset 8px 0 #fff2;margin-bottom:6px}
+#app .pf .book-art span{position:absolute;inset:12% 0 auto 10%;font:600 clamp(10px,1vw,13px) system-ui;letter-spacing:.09em;color:white}
+#app .pf .book-art svg{position:absolute;right:-8%;bottom:-15%;width:91%;height:94%;color:#fff;opacity:.76}
+#app .example-book .pf-read{padding-top:6px;min-height:36px;color:var(--key)}
+#app .book-download{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--key);font-size:14px;min-height:44px;background:var(--soft);border-radius:10px;border:0;cursor:pointer}
+@media(max-width:680px){
+ #app .page .content .pf-tabs button,#app .page .content .pf-tabs button[aria-label="บันทึกไว้"]{display:flex;flex-direction:column;gap:4px;font-size:clamp(11px,3.35vw,14px);line-height:1.55;white-space:normal}
+ #app .page .content .pf-tabs button svg{display:block}
+ #app .page .content .pf .pf-filter{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .page .content .pf .pf-filter label{grid-column:1/-1}
+ #app .page .content .pf .pf-filter label+select:last-child{grid-column:1/-1}
+ #app .page .content .pf .pf-filter select{font-size:16px;text-overflow:ellipsis;padding-inline:10px 28px}
+ #app .page .content .pf .pf-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:0}
+ #app .page .content .pf .pf-kinds button{font-size:14px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.55}
+ #app .page .content .pf .pf-kinds button svg{display:none}
+ #app .page .content .pf .pf-kinds button small{background:none;font-size:15px}
+ #app .page .content .pf .pf-resources{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+ #app .page .content .pf .pf-shelf>.pf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:23px 13px}
+ #app .page .content .pf .example-book strong{font-size:16px;line-height:1.5}
+ #app .example-book :is(.pf-meta,.pf-university){font-size:13px;line-height:1.45}
+}
+@keyframes sc-in93{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ #app #navigation-menu.expanded>:is(a,details,.menu-contact),#app details[open]>.sub-menu,#app .official-forms[open] a,#app .wrap.content>section>.panel,#app .pf .example-book{animation:sc-in93 .3s cubic-bezier(.2,.65,.3,1) both;animation-delay:calc(var(--i,0)*32ms)}
+ #app #navigation-menu.expanded>:nth-child(n+4){animation-delay:35ms}
+ #app #navigation-menu.expanded>:nth-child(n+7){animation-delay:75ms}
+ #app .page :is(.book-art svg,.pf-tabs button svg,.menu-contact a svg,.book-download,.pf-details svg,.student-links a svg){transition:transform .35s ease,background .25s}
+ #app .page :is(.book-download,.pf-tabs button,.menu-contact a):active{transform:scale(.97)}
+ #app .page .pf-tabs button[aria-pressed=true] svg{transform:translateY(-2px)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #app .pf-open:hover .book-art svg{transform:rotate(9deg) scale(1.09)}
+ #app .page :is(.pf-details,.menu-contact a,.student-links a):hover svg{transform:translateX(3px)}
+}
