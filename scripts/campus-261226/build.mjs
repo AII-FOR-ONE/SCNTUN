@@ -1,3 +1,4 @@
+import {navigation} from './navigation.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {createHash} from 'node:crypto'
@@ -13,7 +14,7 @@ function source(file,digest){
 }
 const js=source('app.js','a11d68f18b24fba60be728bfd6caa7c16bc5331aeca29a196bc9689029fe8095')
 const css=source('app.css','f2e27d2fa20e2a33f801b7eeb036ce2b8d7270d8d58ec4d98d7bc5d2686e9afe')
-const assets={'app.js':redesign(js),'app.css':css+'\n'+readFileSync(new URL('./portal.css',import.meta.url),'utf8')}
+const assets={'app.js':navigation(redesign(js)),'app.css':css+'\n'+readFileSync(new URL('./portal.css',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./navigation.css',import.meta.url),'utf8')}
 mkdirSync(output,{recursive:true})
 for(const [file,content] of Object.entries(assets)){
   writeFileSync(join(output,file),content)

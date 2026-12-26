@@ -1,0 +1,42 @@
+#app .page .nav #navigation-menu .campus-menu{position:relative;display:block;min-width:0;color:var(--ink);font-size:15px}
+#app .page .nav .campus-menu summary,#app .page .info-nav summary{display:flex;align-items:center;list-style:none;cursor:pointer;gap:10px;min-height:44px;border-radius:10px;padding:10px 12px;font-weight:600;white-space:nowrap}
+#app .page :is(.campus-menu,.info-nav) summary::-webkit-details-marker{display:none}
+#app .page :is(.campus-menu,.info-nav) summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 2px 3px auto}
+#app .page :is(.campus-menu,.info-nav)[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#app .page #navigation-menu .campus-menu:is(.current,[open]) summary,#app .page #navigation-menu .campus-menu summary:hover{background:var(--soft);color:var(--key)}
+#app .page #navigation-menu .campus-menu>div{position:absolute;top:calc(100% + 8px);right:0;width:246px;border-radius:16px;background:var(--card);border:1px solid var(--line);padding:8px;box-shadow:0 14px 38px #12264e24;max-height:70dvh;overflow:auto}
+#app .page header #navigation-menu .campus-menu>div a{display:flex;justify-content:flex-start;align-items:center;min-height:44px;font-size:15px;font-weight:500;padding:10px 14px;color:var(--muted)!important;line-height:1.5;background:transparent;box-shadow:none;border:0;white-space:normal;text-align:left;text-shadow:none}
+#app .page header #navigation-menu .campus-menu>div a:hover{color:var(--key)!important;background:var(--soft);border-radius:10px}
+#app .page #main :is(.staff-choice,.directory-choice){width:100%;font-weight:600;min-height:48px;padding:10px 38px 10px 15px;cursor:pointer;margin:0 0 14px;color:var(--key)}
+#app .page #main .directory-choice{max-width:430px}
+#app .page #main .console-banner small{color:var(--key)!important}
+#app .page #main .console-grid{align-items:start}
+#app .page #main .info-nav{display:block;padding:8px;border-radius:16px}
+#app .page #main .info-nav a{display:flex;min-height:44px;align-items:center;padding:10px;gap:10px}
+#app .page #main .info-nav summary{color:var(--key)}
+#app .page #main .info-nav:not([open]) a{display:none}
+#app .page #main .info-nav a.current{display:none}
+#app .page #main .policy ul,#app .page #main .info-hero p,#app .page[data-motion="directory"] #main .page-title p,#app .page[data-motion="policies"] #main .page-title p{display:none}
+#app .page #main .policy{min-height:0}
+#app .page #main .policy p{margin-bottom:0}
+#app .page header .nav .finder{width:min(92vw,640px);max-height:80dvh;overscroll-behavior:contain;margin:clamp(16px,9dvh,90px) auto auto;color:var(--ink);background:var(--card)}
+#app .page header .nav .finder .find-results{max-height:50dvh;overflow-y:auto}
+#app .page .finder .find-field input:focus{box-shadow:none!important;outline:0!important}
+@media(min-width:1251px){
+ #app .page header .nav .campus-menu summary svg{display:none}
+ #app .page header .nav #navigation-menu{order:1}
+ #app .page header .nav #navigation-menu>:is(a,details summary){padding-inline:9px}
+}
+@media(max-width:1250px){
+ #app .page .nav #navigation-menu .campus-menu summary{font-size:16px;gap:14px;min-height:50px;padding:10px 14px}
+ #app .page .nav #navigation-menu .campus-menu>div{position:static;width:100%;box-shadow:none;border:0;padding:3px 0 6px 33px;max-height:none}
+ #app .page #navigation-menu .campus-menu>div a{padding-block:11px}
+}
+@media(max-width:760px){
+ #app .page #main .console-grid{display:block}
+ #app .page #main .info-layout{display:block}
+ #app .page #main .info-nav{position:static;margin:0 0 16px}
+ #app .page #main .console-banner{padding:16px}
+ #app .page #main .console-banner h1{font-size:23px}
+ #app .page #main .cm-search input[role=combobox]::placeholder{font-size:14px}
+}

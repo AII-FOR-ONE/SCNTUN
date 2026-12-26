@@ -91,5 +91,20 @@ function OO({logo:e}){`)
   swap('src:site.crown,onError:hide','src:campusMedia(site.crown),onError:fallback(site.crown)')
   swap('const image=site.image||','const image=campusMedia(site.image)||')
   swap('const el=e.currentTarget;if(el.getAttribute("src")!=="/campus-wide.jpg")','const el=e.currentTarget;if(el.src===image&&image!==site.image&&site.image)el.src=site.image;else if(el.getAttribute("src")!=="/campus-wide.jpg")')
+  swap('function Identity({site}){','function Badges({site}){')
+  swap('h("span",{className:"wordmark"},site.title||"สภานักเรียน",h("small",null,site.name||"SCNTUN")));',`null);
+  }
+  function Identity({site}){
+    return h(React.Fragment,null,h(OO,{logo:site.logo}),h("span",{className:"wordmark"},site.name||"SCNTUN"));`)
+  swap('return {GuestMenu,SchoolMenu,News,Sky,Bookmark,Links,Footer,Identity,Resources};','return {GuestMenu,News,Bookmark,Footer,Identity,Badges,Sky};')
+  swap('h("div",{className:"hero-kicker"},"NTUN Student Council")','h(journal.Badges,{site}),h("div",{className:"hero-kicker"},"สภานักเรียน · SCNTUN")')
+  swap('src:campusMedia(e),loading:"lazy"','src:campusMedia(e),decoding:"async"')
+  swap('h(Resources)));','null));')
+  for(const part of ['A.jsx(journal.SchoolMenu,{}),','A.jsx(journal.Resources,{}),','A.jsx(journal.Links,{}),','h(journal.Links),'])swap(part,'')
+  swap('const school=[','','function Badges({site}){')
+  swap('function Resources(){','','function SchoolIcon(){')
+  swap('function SchoolMenu(){','','function Footer(){')
+  swap('onFocus:B=>{B.target.select(),h(0),s(!0)}','onFocus:B=>{h(0);s(!!B.target.value.trim());if(matchMedia("(max-width:760px)").matches)requestAnimationFrame(()=>B.target.isConnected&&B.target.scrollIntoView({block:"start",behavior:"instant"}))}')
+  swap(':(s(!0),U&&re(EI,!0))',':(s(!!ne.trim()),U&&re(EI,!0))')
   return js
 }
