@@ -1,0 +1,35 @@
+#app .council-sky{
+ --sky:#cfe5ff;--haze:#ffcce8;--base:#f8fbff;
+ position:absolute;inset:var(--navheight) 0 auto;pointer-events:none;overflow:hidden;contain:paint;height:clamp(212px,26vh,290px);
+ background:radial-gradient(ellipse 52% 93% at 93% 52%,var(--haze),transparent),linear-gradient(109deg,var(--base) 7%,var(--sky));
+ -webkit-mask-image:linear-gradient(#000 46%,transparent 100%);mask-image:linear-gradient(#000 46%,transparent 100%)
+}
+#app .council-sky canvas{position:absolute;inset:0 0 auto auto;width:100%;height:clamp(135px,19vh,192px);max-width:none;pointer-events:none}
+#app .dark .council-sky{--sky:#122f63;--base:#0e162b;--haze:#4e3063}
+#app .council-sky[data-scene=default]{--sky:#b7dbff;--haze:#ffd4eb}
+#app .dark .council-sky[data-scene=default]{--base:#0c152e;--sky:#091439;--haze:#242452;background:radial-gradient(ellipse 43% 58% at 86% 72%,#315aba,transparent),radial-gradient(ellipse 40% 38% at 69% 60%,#a755993d,transparent),linear-gradient(122deg,#101831,#03071b)}
+#app .council-sky:is([data-scene=lunar],[data-scene=newyear]){--sky:#ffe8bd;--haze:#ffc2ab}
+#app .dark .council-sky:is([data-scene=lunar],[data-scene=newyear]){--sky:#2f1737;--haze:#8c3440}
+#app .council-sky[data-scene=valentine]{--sky:#ffe6ee;--haze:#ffbcd6}
+#app .dark .council-sky[data-scene=valentine]{--sky:#321c47;--haze:#7c3052}
+#app .council-sky:is([data-scene=christmas],[data-scene=science],[data-scene=songkran]){--sky:#bcddff;--haze:#baf6f4}
+#app .dark .council-sky:is([data-scene=christmas],[data-scene=science],[data-scene=songkran]){--sky:#152e54;--haze:#185365}
+#app .council-sky[data-scene=motherday]{--sky:#adcefb;--haze:#a7dfd6}
+#app .dark .council-sky[data-scene=motherday]{--sky:#183059;--haze:#27606c}
+#app .council-sky:is([data-scene=halloween],[data-scene=loykrathong]){--sky:#c7c1ff;--haze:#ffd6b5}
+#app .dark .council-sky:is([data-scene=halloween],[data-scene=loykrathong]){--sky:#191338;--haze:#542a62}
+#app .council-sky[data-scene=mourning]{--sky:#bac4d1;--haze:#e9edf4}
+#app .dark .council-sky[data-scene=mourning]{--sky:#222c3f;--haze:#637184}
+#app .page.home .hero .cover-sky{z-index:1;background:radial-gradient(ellipse 47% 85% at 95% 25%,color-mix(in srgb,var(--haze) 27%,transparent),transparent);height:clamp(240px,38vh,410px)}
+#app .page.home .hero .cover-sky canvas{height:75%}
+#app .page.home .hero:has([data-scene=mourning]) .campus-frame{filter:grayscale(1)}
+#app .page .theme-demo{border-radius:16px;border:1px solid var(--line);overflow:hidden;margin-block:12px;background:var(--card);padding-bottom:12px}
+#app .theme-demo .preview-sky{position:relative;inset:auto;height:134px;mask-image:none;-webkit-mask-image:none}
+#app .preview-sky canvas{height:100%}
+#app .theme-demo>strong,#app .theme-demo>p{display:block;margin:10px 15px 0;line-height:1.6}
+#app .theme-demo>p{font-size:14px;color:var(--muted);margin-top:4px}
+#app .page .theme-demo>button{display:block;background:var(--soft);color:var(--key);border:0;border-radius:9px;padding:10px 14px;min-height:44px;margin:10px 15px 0}
+@media(max-width:700px){
+ #app .inner-sky canvas,#app .cover-sky canvas{mask-image:linear-gradient(90deg,#0003,#0005 48%,#000 80%);-webkit-mask-image:linear-gradient(90deg,#0003,#0005 48%,#000 80%)}
+ #app .page.home .hero .cover-sky canvas{height:154px}
+}
