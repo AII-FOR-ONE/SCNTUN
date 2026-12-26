@@ -168,7 +168,7 @@ html:has(.journal-reader[open]){overflow:hidden}
  #app .page header .nav .brand small{display:none}
  #app .page header .nav .brand{gap:5px;font-size:14px}
  #app .page header .nav .nav-end{gap:1px}
- #app .page header .nav .nav-end>button{width:42px;min-width:42px}
+ #app .page header .nav .nav-end>button:not(.council-login){width:44px;min-width:44px}
 }
 #app .page .cm .room-term{grid-column:1/-1;grid-row:3}
 #app .page .content .icon-action.bookmark{min-width:44px;min-height:44px}
@@ -217,6 +217,13 @@ html:has(.journal-reader[open]){overflow:hidden}
  #app .page .guest-menu .public-jumps.opened{display:grid;grid-template-columns:1fr 1fr;position:absolute;inset:100% 12px auto;background:var(--card);color:var(--ink);padding:12px;gap:4px;border-radius:14px;border:1px solid var(--line);box-shadow:0 12px 28px #07183126}
  #app .page .guest-menu .public-jumps.opened a{color:var(--ink);justify-content:center}
 }
-@media(max-width:375px){
+@media(max-width:355px){
  #app .page.home.council-public .nav .brand b{display:none}
 }
+@media(max-width:380px){
+ #app .page.home.council-public header .nav-end .council-login{width:auto;min-width:max-content;min-height:44px;padding-inline:12px;gap:6px}
+ #app .page.home.council-public header .nav-end{gap:4px}
+}
+#app .page.home.council-public header .nav-end button.council-login{color:#102344!important;background:#fff!important;border:1px solid #142b4b30}
+#app .page.home.council-public header .nav-end .council-login span{color:inherit!important}
+#app .page.home.council-public header .nav-end button.council-login:hover{background:#edf5ff!important}

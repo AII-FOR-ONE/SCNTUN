@@ -87,6 +87,12 @@ try {
     });
     await $("button.mode").waitFor();
     await fits();
+    if (guest && width <= 840) {
+      await $("header .council-login").click({trial:true});
+      await $("header .guest-switch").click();
+      await $('.public-jumps a[href="#latest"]').click();
+      await fits();
+    }
     if (!guest) {
       assert.equal(await $(".policies .policy").count(), 6);
       assert.equal(await $('#navigation-menu a[href="/feedback"]').count(), 0);
@@ -128,9 +134,10 @@ try {
         .map((a) => a.animationName)
         .filter(Boolean),
     );
-    if (reduce) assert.ok(!keyframes.includes("desk-theme"));
+    assert.ok(!keyframes.includes("desk-theme"));
+    if (reduce) assert.ok(!keyframes.includes("sky-speed"));
     await p.waitForFunction(
-      () => !document.documentElement.classList.contains("changing-sky"),
+      () => !document.documentElement.classList.contains("sky-flight"),
     );
     assert.equal(await p.evaluate(() => localStorage.mode), "dark");
     await p.reload({ waitUntil: "domcontentloaded" });
@@ -143,12 +150,12 @@ try {
       "passed",
       width,
       guest ? "guest" : "student",
-      reduce ? "reduce" : keyframes.filter((x) => x === "desk-theme").join(),
+      reduce ? "reduce" : keyframes.includes("sky-speed") ? "flight" : "static",
     );
     await p.close();
   }
   for (const group of [
-    [[320], [390, true], [390]],
+    [[320], [320, true], [375, true], [390, true], [390]],
     [[768], [1024, false, true], [1366]],
     [[1440, true], [1920]],
   ])

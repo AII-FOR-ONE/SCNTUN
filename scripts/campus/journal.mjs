@@ -6,7 +6,7 @@ import {createJournal} from "../../app/campus/journal.mjs";
 import {createRooms,readSchedules,validRooms,publishRooms} from "../../app/campus/timetable.mjs";
 const [source,output]=process.argv.slice(2);
 const read=f=>fs.readFileSync(f,"utf8");
-const original="service-desk-c42677-v1", release="journal-f24133-v1";
+const original="service-desk-c42677-v1", release="journal-f24133-v3";
 function patch(source,changes){
   for(const [from,to,stop] of changes){
     const i=source.indexOf(from),j=stop?source.indexOf(stop,i+from.length):i+from.length;
