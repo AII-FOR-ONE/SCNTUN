@@ -67,3 +67,8 @@
  #app .pf-open:hover .book-art svg{transform:rotate(9deg) scale(1.09)}
  #app .page :is(.pf-details,.menu-contact a,.student-links a):hover svg{transform:translateX(3px)}
 }
+#app .official-forms p{margin:0 0 10px;color:var(--muted);font-size:14px}
+#app .official-forms details{border-top:1px solid var(--line)}
+#app .official-forms details summary{color:var(--ink)}
+#app .official-forms details a{gap:12px;padding-inline:10px;border-top:1px solid var(--line);align-items:center}
+#app .official-forms details a:hover{background:var(--soft)}

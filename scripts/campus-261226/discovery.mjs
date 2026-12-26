@@ -133,5 +133,5 @@ export function worker93(src){
   })`)
  replace('if(n==="/api/discover")return Response.json(await ne(e.FILES,r),{headers:S})','if(n==="/api/discover")return Response.json(await ne(e.FILES,r),{headers:{...S,"Cache-Control":"private,no-store"}})')
  if(src.split('council-crest-92').length!==5)throw Error("release")
- return src.replaceAll('council-crest-92','council-shelf-93')
+ return src.replaceAll('council-crest-92','council-shelf-94')
 }

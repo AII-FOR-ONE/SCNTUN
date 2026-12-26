@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 import {redesign} from './portal.mjs'
 
 const [input,output]=process.argv.slice(2)
-if(!input||!output||resolve(input)===resolve(output)) throw Error('Usage: node build.mjs journal-f24133-v3 council-shelf-93')
+if(!input||!output||resolve(input)===resolve(output)) throw Error('Usage: node build.mjs journal-f24133-v3 council-shelf-94')
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
 function source(file,digest){
   const buf=readFileSync(join(input,file))

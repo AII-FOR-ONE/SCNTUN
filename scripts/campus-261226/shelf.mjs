@@ -31,11 +31,137 @@ function portfolio93({book:v,index}){
 }
 function refs93(){
  const h=ft.createElement
- return h("details",{className:"official-forms"},h("summary",null,"แบบฟอร์มและตัวอย่างจากมหาวิทยาลัย"),
-  [["มทส. • พยาบาลศาสตร์ 2570","https://sutgateway.sut.ac.th/admissions2021/pr/2570/R1/nurse_port_70.pdf"],
-  ["มช. • Born to be NURSE 2568","https://admission.reg.cmu.ac.th/tcas/facultydocument/575a0322550b353fb202bae01b2b4616.pdf"],
-  ["มช. • โครงการภาษาอังกฤษ 2568","https://admission.reg.cmu.ac.th/tcas/facultydocument/4dd22afd3d7ad6f5cf6d97788ba554d0.pdf"],
-  ["มช. • ตัวอย่างการจัดแฟ้มผลงาน","https://admission.reg.cmu.ac.th/tcas/facultydocument/016bf4e8d3d8842b846d70c7f5500851.pdf"]].map(([label,url])=>h("a",{key:url,href:url,target:"_blank",rel:"noopener noreferrer"},label,h("span",null,"PDF ↗"))))
+ const groups=[
+ [
+  "แบบฟอร์มและตัวอย่าง",
+  [
+   [
+    "ม.สงขลานครินทร์ • แบบฟอร์มพอร์ต 10 หน้า",
+    "https://admission.psu.ac.th/wp-content/uploads/2025/09/Portfolio_Template-10.pdf"
+   ],
+   [
+    "มช. • โครงการเรียนดี",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/016bf4e8d3d8842b846d70c7f5500851.pdf"
+   ],
+   [
+    "มช. • เกษตรศาสตร์",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/ffdcd4b3946df3153a2611e4b1855d2c.pdf"
+   ],
+   [
+    "มช. • ทันตแพทยศาสตร์ 2569",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/2ed67ecd0df458db47887bba216c57cd.pdf"
+   ],
+   [
+    "มช. • ทันตแพทยศาสตร์ 2568",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/0e32824c8dd5f9a48b176831756718ea.pdf"
+   ],
+   [
+    "มทส. • พยาบาลศาสตร์ 2570",
+    "https://sutgateway.sut.ac.th/admissions2021/pr/2570/R1/nurse_port_70.pdf"
+   ],
+   [
+    "มช. • Born to be NURSE 2568",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/575a0322550b353fb202bae01b2b4616.pdf"
+   ],
+   [
+    "มช. • พยาบาลศาสตร์ ภาษาอังกฤษ 2568",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/4dd22afd3d7ad6f5cf6d97788ba554d0.pdf"
+   ],
+   [
+    "มช. • เด็กดีมีที่เรียน 2568",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/fc445076d64d0e1ba8ac35fba3996e5b.pdf"
+   ],
+   [
+    "ม.ทักษิณ • Pre-Degree 2569 · หน้า 18",
+    "https://admission.tsu.ac.th/datadoc/entrance/project/1006/PJT1006.pdf#page=18"
+   ],
+   [
+    "ม.ทักษิณ • ทุนมูลนิธิชัยพัฒนา 2569 · หน้า 7",
+    "https://admission.tsu.ac.th/datadoc/entrance/project/1011/PJT1011.pdf#page=7"
+   ],
+   [
+    "ม.ทักษิณ • โครงการ ปวช. 2569 · หน้า 10",
+    "https://admission.tsu.ac.th/datadoc/entrance/project/1009/PJT1009.pdf#page=10"
+   ]
+  ]
+ ],
+ [
+  "รูปแบบและเกณฑ์รายสาขา",
+  [
+   [
+    "ม.มหิดล • เวชระเบียน 2570",
+    "https://tcas.mahidol.ac.th/qualified/Portfolio1-1/SH_MedicalRecords.pdf"
+   ],
+   [
+    "มช. • สถาปัตยกรรม 4 ปี 2569",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/707e619fa26c8f56f0e1654d7ac85c5b.pdf"
+   ],
+   [
+    "มช. • การถ่ายภาพสร้างสรรค์ 2568",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/d06a849ae6cf86a979d65e9daf504451.pdf"
+   ],
+   [
+    "มช. • การออกแบบ",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/cd3a9c82a1f3aef17fdfaa2cecb0eda7.pdf"
+   ],
+   [
+    "มช. • การออกแบบ โครงการพื้นที่สูง",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/a666a175828528cf707c2274f1ed9ded.pdf"
+   ],
+   [
+    "มช. • การออกแบบ หัวข้อซีเกมส์ 2025",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/5ade2570b54a8d8bda3884cfb86f19a8.pdf"
+   ],
+   [
+    "มช. • การสื่อสารมวลชน แบบรวมปก",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/076debae6fb82123ef8c9f49b411aad6.pdf"
+   ],
+   [
+    "มช. • การสื่อสารมวลชน แบบแยกปก",
+    "https://admission.reg.cmu.ac.th/tcas/facultydocument/46f88f36d4fa3fe5d368b188f6a0c571.pdf"
+   ]
+  ]
+ ],
+ [
+  "ม.ศิลปากร 2570 • เปิดตามหน้า",
+  [
+   [
+    "ภาษาไทย · หน้า 20",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=20"
+   ],
+   [
+    "ภาษาอังกฤษ · หน้า 22",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=22"
+   ],
+   [
+    "ภาษาฝรั่งเศส · หน้า 24",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=24"
+   ],
+   [
+    "ประวัติศาสตร์ท้องถิ่น · หน้า 26",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=26"
+   ],
+   [
+    "วิทยาศาสตร์การกีฬา · หน้า 59",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=59"
+   ],
+   [
+    "เทคโนโลยีดิจิทัลเพื่อการออกแบบ · หน้า 143",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=143"
+   ],
+   [
+    "จิตวิทยาธุรกิจ · หน้า 153",
+    "https://admission.su.ac.th/fileupload/new/2609150853.pdf#page=153"
+   ]
+  ]
+ ]
+]
+ return h("details",{className:"official-forms"},
+   h("summary",null,"เอกสารจากมหาวิทยาลัย · 21 PDF"),
+   h("p",null,"เปิดไฟล์จากมหาวิทยาลัยโดยตรง ใช้เอกสารปีก่อนเป็นแนวทาง และตรวจเกณฑ์ปีที่สมัครอีกครั้ง"),
+   groups.map(([title,links])=>h("details",{key:title},
+     h("summary",null,title),
+     links.map(([label,url])=>h("a",{key:url,href:url,target:"_blank",rel:"noopener noreferrer"},label,h("span",null,"PDF ↗"))))))
 }
 export function shelf(src){
  const {edit,done}=patch(src)
