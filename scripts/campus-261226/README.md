@@ -3,9 +3,9 @@
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
 1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-107`. The script verifies both inputs. Run `node --check council-guide-107/app.js`.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-108`. The script verifies both inputs. Run `node --check council-guide-108/app.js`.
 3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
-4. Upload the two assets to scntun-site/council-guide-107 in R2 and verify their digests. In the v106 Worker source replace the four council-guide-106 prefixes with council-guide-107. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
+4. Upload the two assets to scntun-site/council-guide-108 in R2 and verify their digests. In the v107 Worker source replace the four council-guide-107 prefixes with council-guide-108. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
 5. To roll back, redeploy scntun Worker version 103 (20e0bf8e-ef6a-4517-9adf-e48ffe1b6d21). Retain both asset prefixes and the database counters.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
@@ -51,3 +51,6 @@ Restore the school photo on desktop and remove the space image, spacecraft and c
 
 ## Version 107
 Home services use the compact inline icons again. Keep shortcut ordering and the school cover. The archived art stylesheet is no longer bundled.
+
+## Version 108
+The gamepad opens the companion room from the home header before search or the guest theme switch. The paper plane and trail have been removed.

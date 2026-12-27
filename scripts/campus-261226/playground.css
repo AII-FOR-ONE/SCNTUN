@@ -1,11 +1,7 @@
-/* Paper flight and the low hill at the edge of the campus photo. */
+/* The low hill at the edge of the campus photo. */
 #app .page.home #main .hero .campus-frame:after{
  background:linear-gradient(180deg,#101b3c55,transparent 22%,#131c4224 58%,#142452aa 84%,#213663aa),
  linear-gradient(94deg,#081739e0,#10275080 59%,#38223d20)
-}
-#app .page.home #main .hero .sc-flight{
- position:absolute;width:clamp(205px,29vw,440px);top:18%;right:8%;pointer-events:none;z-index:1;
- filter:drop-shadow(0 6px 9px #061f5440)
 }
 #app .page.home #main .hero .sc-hill{position:absolute;left:0;bottom:-1px;z-index:1;width:100%;height:64px;color:var(--bg);pointer-events:none}
 #app .page.home #main .hero .hero-copy h1 span{width:fit-content;position:relative;color:#ffdaed!important}
@@ -19,16 +15,20 @@
 #app .page.home #main .hero .welcome-actions .start-service{margin:0!important;min-height:50px;box-shadow:0 6px 22px #020a2433}
 #app .hero .welcome-actions a{display:inline-flex;align-items:center;gap:7px;color:white;font-weight:600;min-height:44px}
 #app .hero .welcome-actions a svg{transform:rotate(90deg);width:17px}
-#app .page.home #main .hero button.sc-play{position:absolute;bottom:42px;left:max(6vw,(100vw - 1160px)/2);z-index:4;
- display:flex;align-items:center;gap:7px;min-height:44px;border-radius:24px;padding:0 14px 0 10px;
- color:#fff;background:#142444ad;border:1px solid #ffffff66;font-size:14px;font-weight:600}
-#app .hero .sc-play svg:first-child{color:#ffcfeb}
-#app .hero .sc-play svg:last-child{width:15px}
+#app .page header .nav .nav-end button.sc-play{
+ display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;flex:none;
+ color:var(--ink);border:none;border-radius:50%;background:transparent;box-shadow:none;cursor:pointer;padding:0;touch-action:manipulation
+}
+#app .page.home header:not(.scrolled):not(:has(.expanded,.opened,.finder[open],details[open])) .nav .nav-end button.sc-play{color:white}
+#app .page header .nav .nav-end button.sc-play:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 12%,transparent)}
+#app .page header .nav .nav-end button.sc-play svg{width:22px;height:22px;display:block;pointer-events:none}
+@media(max-width:349px){
+ #app .page.home:not(.council-public) header .nav:has(.sc-play) .brand .wordmark{display:none!important}
+}
 #app .page.home #main .hero:has([data-scene=mourning]) h1 span{color:white!important}
 #app .hero:has([data-scene=mourning]) h1 span:after{display:none}
 #app #main #hub{scroll-margin-top:calc(var(--navheight) + 8px)}
 @media(max-width:840px){
- #app .page.home #main .hero .sc-flight{width:clamp(96px,32vw,180px);top:calc(var(--navheight) + 16px);right:5%}
  #app .page.home #main .hero .campus-frame:after{background:linear-gradient(94deg,#091839c9,#16274e57),linear-gradient(transparent,#11224730 38%,#13193e80 85%)}
  #app .page.home #main .hero .hero-buttons .pill:not(.primary){background:#0d1e4099!important}
  #app .page.home #main section.hero{padding-bottom:123px!important}
@@ -36,7 +36,6 @@
 @media(max-width:365px){
  #app .page.home #main .hero .welcome-actions{gap:10px}
  #app .page.home #main .hero .welcome-actions .start-service{gap:6px;padding:12px;font-size:14px}
- #app .page.home #main .hero .sc-flight{width:91px}
 }
 /* Services keep their original URLs and keyboard order. */
 #app #hub .student-hub .journal-heading{flex-wrap:wrap;gap:2px 10px;margin-bottom:14px}
@@ -90,23 +89,16 @@ body dialog.sc-room.night{--sheet:#18233a;--paper:#253453;--txt:#f6f7ff;--accent
 .sc-room label input{accent-color:#455dcb;width:18px;height:18px;flex:none;margin:0}
 @media(prefers-reduced-motion:no-preference){
  .sc-room[open]{animation:scRoomIn .3s cubic-bezier(.2,.8,.3,1)}
- #app .sc-flight .paper-wing{animation:scBob 4s ease-in-out infinite alternate;transform-origin:80% 25%}
- #app .paper-route{animation:scDash 4s linear infinite}
  #app .hero h1 span:after{animation:scInk .73s .45s ease-out backwards}
- #app .hero .sc-play svg:first-child{animation:scGlint 2.5s ease-in-out infinite}
  #app .page #hub .service-tiles [data-service] i{transition:transform .25s ease}
  #app .page #hub .service-tiles [data-service]:hover i{transform:rotate(-6deg) translateY(-2px)}
  #app .page #hub .service-tiles [data-service]:active i{transform:scale(.91)}
  @keyframes scRoomIn{from{transform:translateY(20px) scale(.98);opacity:.2}}
- @keyframes scBob{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(-5px) rotate(4deg)}}
- @keyframes scDash{to{stroke-dashoffset:-52}}
  @keyframes scInk{from{transform:scaleX(0)}}
- @keyframes scGlint{50%{transform:scale(.82) rotate(20deg);opacity:.72}}
 }
 
 body>.sc-talk{transition:none!important}
 /* The compact cover keeps its campus photo. */
-#app .hero .sc-dock{display:contents}
 #app .page.home #main section.hero .hero-copy #council-title span{color:#ffdaed!important}
 #app .page.home #main section.hero:has([data-scene=mourning]) .hero-copy #council-title span{color:white!important}
 body>.sc-talk{inset:0 auto auto 0;box-sizing:border-box;max-width:100px;max-height:120px;user-select:none}
@@ -125,12 +117,9 @@ body>canvas.council-companion{pointer-events:none!important}
  #app .page.home header:not(.scrolled):not(:has(details[open],.finder[open])) .nav #navigation-menu>details{color:#fff}
 }
 @media(min-width:961px){
- #app .page.home #main section.hero .sc-flight,#app .page.home #main section.hero .sc-hill,#app .hero #council-title span:after{display:none}
+ #app .page.home #main section.hero .sc-hill,#app .hero #council-title span:after{display:none}
  #app .page.home #main section.hero .hero-copy #council-title span{color:white!important}
  #app .page.home #main section.hero .campus-frame:after{background:linear-gradient(transparent 78%,var(--bg)),linear-gradient(90deg,#03102cc9,#06122947),linear-gradient(#03102470,transparent 50%,#03132a80)}
- #app .page.home #main .hero .sc-dock{display:flex;gap:8px;position:absolute;bottom:32px;left:max(4vw,(100vw - 1180px)/2);z-index:4}
- #app .page.home #main .hero .sc-dock button{position:static;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid #ffffff55;border-radius:12px;background:#15133ac9;color:white;font-size:14px;font-weight:600;padding:0 14px}
- #app .page.home #main .hero .sc-dock button:hover{background:#423183}
 }
 @media(prefers-reduced-motion:no-preference){
  #app .nav .campus-menu[open]>div{animation:openMenu .18s ease-out}

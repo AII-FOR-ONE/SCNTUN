@@ -241,7 +241,7 @@ export function companionRoom(hit,box,close,refresh){
  const openBtn=document.createElement("button")
  openBtn.className="room-launch";openBtn.type="button";openBtn.textContent="ต่อบล็อก · แต่งตัว"
  openBtn.setAttribute("aria-haspopup","dialog");box.append(openBtn)
- const launch=document.querySelector("#main .hero .sc-play")
+ const launch=document.querySelector("header .nav-end .sc-play")
  let back
  function open(e){
    if(dialog.open)return

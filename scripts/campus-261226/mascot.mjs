@@ -933,8 +933,6 @@ function playFriend(lane,theme,route){
    const bottom=T+H-16,top=T+min(165,H*.45)
    view={left:L+27,right:L+W-35,top,bottom,W,H}
    home={left:r.left+r.height*.49,right:r.right-r.height*.49,y:r.bottom-1,height:r.height}
-   const button=lane.parentElement.querySelector(".sc-play")
-   if(button)home.left=Math.min(home.right,Math.max(home.left,(W>960?button.closest(".sc-dock"):button).getBoundingClientRect().right+r.height*.54))
    if(x===undefined){
      x=tx=home.left+(home.right-home.left)*.73
      y=ty=home.y;height=home.height
@@ -1069,7 +1067,7 @@ function playFriend(lane,theme,route){
  // For particularly dense pages the free gap between header controls is the dock.
  function dock(){
    const logo=document.querySelector("header .brand")?.getBoundingClientRect()
-   const first=document.querySelector("header .find-trigger,header .mode")?.getBoundingClientRect()
+   const first=document.querySelector("header .sc-play,header .find-trigger,header .mode")?.getBoundingClientRect()
    const gap=first&&logo?first.left-logo.right:0
    const inBar=view.W<1100&&gap>=36&&gap<400
    const X=inBar?logo.right+gap/2:view.right,Y=inBar?logo.bottom-1:view.bottom-5
