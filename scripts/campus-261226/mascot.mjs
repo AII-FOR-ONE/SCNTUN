@@ -45,8 +45,9 @@ function drawFriend(c,p){
  const breath=1.35*sin(clock*3.2)*(1-pace)
  const lean=dir*pace*(.065+.09*run)
  const swing=pace*step
- oval(0,-1,59-lift*.57,6,soft(0,-1,55,[0,"#40134254"],[1,"#46205b00"]))
+ oval(0,-1,Math.max(15,59-lift*.16),6,soft(0,-1,55,[0,"#40134254"],[1,"#46205b00"]))
  at(0,-48-spring,lean,()=>{
+   c.translate(0,48*(p.squash+.18*p.sleep));c.scale(1+p.squash*.48+p.sleep*.06,1-p.squash-.18*p.sleep)
    // Puff tail stays behind the hip when the body turns around.
    const tail=42-100*max(0,dir)+9*max(0,-dir)
    at(tail,8+5*sin(clock*4+.6)+swing*4,-.28,()=>{
@@ -116,6 +117,7 @@ function drawFriend(c,p){
      for(const side of [-1,1]){
        const x=dx+side*19*(1-.22*yaw*yaw)
        oval(x+side*9,-14,6.8,4.1,"#ff719d91")
+       if(p.sleep>.55){path('M'+(x-5)+' -21q5 5 10 0',null,mud,2.4);continue}
        at(x,-21,0,()=>{
          oval(0,0,5.65,6.1,band(0,-5,0,6,[0,"#331d2d"],[.53,"#140d19"],[1,"#553145"]),mud,.7)
          oval(1.6+look*.75,-2.4,1.72,1.6,"#fff")
@@ -131,91 +133,278 @@ function drawFriend(c,p){
  })
 }
 
+// The companion keeps a short, per-mount memory. All positions are viewport
+// coordinates at the feet. The reserved lane is still home at the top of the page.
 function playFriend(lane){
- const canvas=document.createElement("canvas")
- const c=canvas.getContext("2d")
+ const canvas=document.createElement("canvas"),c=canvas.getContext("2d")
  if(!c)return
- lane.append(canvas)
- const reduced=matchMedia("(prefers-reduced-motion: reduce)")
- let w,h,size,dpr,visible=false,raf=0,last=0,clock=0,phase=0
- let place=.73,speed=0,face=-.25,look=0,aim=0,greet=-10,goal=.15,wait=1.5,lap=0
- let run=0,tilt=0,wave=0,jump=0
- const goals=[.15,.84,.38,.76,.11,.63]
- const {max,min,abs,sign,sin}=Math
- function draw(){
-   const unit=h/204
-   const x=(w-size)*place
-   canvas.style.transform="translate3d("+x+"px,0,0)"
-   c.setTransform(dpr,0,0,dpr,0,0)
-   c.clearRect(0,0,size,h)
-   c.translate(size/2,h-6*unit);c.scale(unit,unit)
+ const {abs,min,max,hypot,sin,cos,exp,PI,random,sign}=Math
+ const clamp=(a,b,v)=>max(a,min(b,v))
+ const reduce=matchMedia("(prefers-reduced-motion: reduce)"),vv=window.visualViewport
+ const ui='a,button,input,select,textarea,label,summary,video,iframe,[role="button"],[role="link"],[contenteditable="true"],[role="tab"]'
+ const page=lane.closest(".page")
+ canvas.setAttribute("aria-hidden","true")
+ canvas.className="council-companion";canvas.dataset.action="watch"
+ document.body.append(canvas)
+ const side=158,dpr=min(3,devicePixelRatio||1)
+ canvas.width=canvas.height=Math.ceil(side*dpr)
+ const pick=values=>values[Math.floor(random()*values.length)]
+ let view,home,x,y,tx,ty,height,scale,free=false,dirty=true
+ let last=0,raf=0,now=0,phase=0,pace=0,face=-.18,tilt=0,look=0,wave=0
+ let mode="watch",since=0,until=1.35,after="",previous="",tired=0
+ let touch=null,attention=0,eyeX=0,call=null,affection=0
+ let scrolled=0,lastScroll=-10,rest=0,scrollTop=window.scrollY,burst=0
+ let retry=0,lastFollow=-2,excursion=false,recheck=0,leap=-5,duration=.46,hop=0,checkAt=0,quiet=false,blocked=false
+ function act(name,seconds){
+   mode=name;since=now;until=now+seconds
+   canvas.dataset.action=name
+ }
+ function jump(amount,seconds=.46){
+   if(now-leap<duration)return
+   hop=amount;leap=now;duration=seconds
+ }
+ function measure(){
+   const r=lane.getBoundingClientRect(),W=vv?.width||innerWidth,H=vv?.height||innerHeight
+   const L=vv?.offsetLeft||0,T=vv?.offsetTop||0
+   const bottom=T+H-16,top=T+min(165,H*.45)
+   view={left:L+33,right:L+W-33,top,bottom,W,H}
+   home={left:r.left+r.height*.49,right:r.right-r.height*.49,y:r.bottom-1,height:r.height}
+   if(x===undefined){
+     x=tx=home.left+(home.right-home.left)*.73
+     y=ty=home.y;height=home.height
+   }
+   const away=window.scrollY>12||excursion
+   if(away!==free){
+     free=away
+     if(!away){blocked=false;act("return",1);jump(32);call=null}
+     else scrolled=1
+   }
+   dirty=false
+ }
+ // Prefer a nearby patch of clear ground. Test corners, text lines and the
+ // centre, including controls on top of photos and floating action buttons.
+ function cost(X,Y){
+   let weight=0
+   const seen=new Set()
+   for(const [dx,dy] of [[0,-25],[-17,-10],[17,-10],[-16,-43],[16,-43]]){
+     const node=document.elementFromPoint(X+dx,Y+dy)
+     if(!node)continue
+     if(node.closest('header,dialog,input,textarea,select,label,summary,[contenteditable=true]'))return 500
+     const link=node.closest(ui)
+     if(link){
+       if(link.getBoundingClientRect().height<115)return 500
+       weight+=3
+     }
+     if(seen.has(node))continue
+     seen.add(node)
+     if(node.matches('img,canvas,svg'))weight+=12
+     for(const child of node.childNodes){
+       if(child.nodeType!==3||!child.textContent.trim())continue
+       const range=document.createRange();range.selectNodeContents(child)
+       if(Array.from(range.getClientRects()).some(b=>b.left<X+22&&b.right>X-22&&b.top<Y&&b.bottom>Y-53))weight+=50
+     }
+   }
+   return weight
+ }
+ function target(X,Y){
+   const {left,right,top,bottom}=view
+   if(!free){
+     tx=clamp(home.left,home.right,X);ty=home.y;blocked=false;return
+   }
+   const x0=clamp(left,right,X),y0=clamp(top,bottom,Y)
+   let best=Infinity
+   for(const col of [x0,x0<left+90?left:right,x0-58,x0+58,left,right]){
+     for(const off of [0,-54,54,-108,108,-162,162]){
+       const a=clamp(left,right,col),b=clamp(top,bottom,y0+off)
+       const distance=hypot(a-x0,b-y0)*.11
+       if(distance>=best)continue
+       const score=cost(a,b)+distance
+       if(score<best){tx=a;ty=b;best=score}
+       if(best===0)break
+     }
+     if(best===0)break
+   }
+   blocked=best>=500
+ }
+ function move(name,X,Y,next){
+   target(X,Y);after=next;act(name,4)
+ }
+ function settle(name){
+   const seconds={watch:1.7,wave:1.25,love:1.65,play:1.8,sleep:6,rest:3}
+   act(name,seconds[name]+random()*.48)
+   if(name==="love"||name==="play")jump(name==="play"?25:16,.43)
+ }
+ function decide(){
+   const {left,right,top,bottom}=view
+   if(call){
+     const near=hypot(call.x-x,call.y-y+height*.43)<height*.82
+     const {x:X,y:Y}=call;call=null
+     if(near){
+       affection=min(4,affection+1)
+       settle(affection>1?"love":"wave");jump(20);return
+     }
+     if(Y<home.y-home.height||Y>home.y+home.height){excursion=window.scrollY<=12;free=true}
+     move("come",X,Y+28,"love");jump(26);return
+   }
+   if(free&&scrolled){
+     const down=scrolled>0
+     if(now-lastFollow>.47){
+       lastFollow=now
+       const rightSide=(x>(left+right)*.5)!==(random()<.28)
+       const X=(rightSide?right:left)+(rightSide?-1:1)*(4+random()*63)
+       const Y=bottom-(bottom-top)*(down?.03+random()*.17:.29+random()*.19)
+       move("follow",X,Y,"watch")
+       jump(min(66,31+burst*.17),.48)
+       burst=0;scrolled=0
+     }
+     return
+   }
+   if(now<until)return
+   if(now-lastScroll<.38){settle("watch");return}
+   if(tired>2.7||now-rest>28){
+     tired=0;rest=now;settle("sleep");return
+   }
+   const choices=["wander","run","play","rest","wander"].filter(k=>k!==previous)
+   const next=pick(choices);previous=next
+   if(next==="play"||next==="rest"){settle(next);return}
+   const a=free?left:home.left,b=free?right:home.right
+   const X=clamp(a,b,x+(x<(a+b)/2?1:-1)*min(410,(b-a)*(.38+.47*random())))
+   const Y=free?bottom-(bottom-top)*random()*.46:home.y
+   move(next,X,Y,pick(["watch","wave","rest"]))
+ }
+ function paint(air,squash,sleep){
+   const unit=height/204
+   canvas.style.transform="translate3d("+(x-side/2)+"px,"+(y-side+2)+"px,0)"
+   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,side,side)
+   c.translate(side/2,side-3);c.scale(unit,unit)
    c.lineCap=c.lineJoin="round"
-   const blink=Math.max(0,1-abs((clock+.52)%3.35-1.8)*10,1-abs(clock%8-2.1)*12)
-   drawFriend(c,{phase,clock,face,look,tilt,wave,lift:jump,blink,run,pace:min(1,abs(speed)/(.86*h))})
+   const elapsed=now-since
+   const blink=max(sleep,1-abs((now+.52)%3.35-1.8)*10,1-abs(now%8-2.1)*12)
+   drawFriend(c,{phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   const heart=mode==="love",dream=mode==="sleep"
+   if(heart||dream||mode==="play"){
+     c.translate(0,-160-air/unit)
+     for(let i=0;i<(heart?3:2);i++){
+       const f=dream?(elapsed*.46+i*.52)%1:(elapsed-i*.24)*.95
+       if(f<=0||f>=1)continue
+       c.save();c.globalAlpha=sin(f*PI)
+       c.translate((i%2?-1:1)*(48+f*12+sin(f*6)*7),-f*62)
+       const k=.68+sin(f*PI)*.46;c.scale(k,k)
+       c.lineWidth=3;c.strokeStyle="#fff"
+       c.fillStyle=heart?"#ff4184":dream?"#6477cf":"#ffbd2e"
+       const shape=new Path2D(heart?"M0 12 C-29 -6 -8 -19 0 -8 C9 -19 28 -6 0 12Z":dream?"M-8 -11H9V-6L-2 6H9V11H-9V6L2 -6H-8Z":"M0 -15Q2 -2 13 0Q2 2 0 15Q-2 2 -13 0Q-2 -2 0 -15")
+       c.stroke(shape);c.fill(shape);c.restore()
+     }
+   }
  }
- function frame(now){
+ function frame(ms){
+   raf=0
+   if(document.hidden)return
+   if(dirty||now<.95||now>=recheck){measure();recheck=now+.48}
+   if(reduce.matches){
+     if(canvas.parentNode!==lane){
+       lane.append(canvas)
+       height=home.height;face=-.14;look=0;wave=0;tilt=.08;pace=0;phase=0
+       canvas.hidden=false;canvas.style.opacity="1"
+       paint(0,0,0)
+     }
+     canvas.style.transform="translate3d("+(lane.clientWidth*.71-side/2)+"px,"+(height-side)+"px,0)"
+     return
+   }
+   if(canvas.parentNode!==document.body){
+     document.body.append(canvas);last=ms-16
+   }
    raf=requestAnimationFrame(frame)
-   const dt=min(.04,(now-last)*.001)
-   if(dt<.013)return
-   last=now;clock+=dt
-   const fast=lap%3!==2
-   const hi=clock-greet,curious=hi<1.65
-   const approach=(a,b,k)=>a+(b-a)*(1-Math.exp(-k*dt))
-   const cruising=h*(fast?1.65:.88)
-   if(wait>0&&!curious){
-     wait-=dt
-     if(wait<=0)goal=goals[lap%goals.length]
+   const dt=min(.05,(ms-last)*.001)
+   if(dt<.014)return
+   last=ms;now+=dt
+   if(now>=checkAt){
+     checkAt=now+.14
+     quiet=!!document.querySelector('dialog[open],header .expanded,header .opened,header details[open],[aria-modal="true"]:not([hidden])')||
+       !!document.activeElement?.matches('input,select,textarea,[contenteditable="true"]')||(vv?.scale||1)>1.1
+     if(!quiet&&free&&now-lastScroll>.32&&now>=retry&&cost(tx,ty)>25){
+       target(tx,ty);retry=now+.85
+     }else if(blocked&&now>=retry)blocked=false
    }
-   const distance=(goal-place)*(w-size)
-   const desired=wait>0||curious?0:sign(distance)*min(cruising,abs(distance)*6)
-   speed=approach(speed,desired,13)
-   if(wait<=0&&!curious&&abs(distance)<1.8&&abs(speed)<12){
-     wait=lap%2?1.8:2.6;lap++;speed=0
+   canvas.hidden=quiet||view.W<130||view.H<220
+   if(canvas.hidden)return
+   const approach=(a,b,k)=>a+(b-a)*(1-exp(-k*dt))
+   if(!free){
+     ty=home.y;tx=clamp(home.left,home.right,tx);blocked=false
+     if(now<1.1&&mode==='watch'){x=tx=home.left+(home.right-home.left)*.73;y=ty}
    }
-   place=max(0,min(1,place+speed*dt/max(w-size,1)))
-   const moving=min(1,abs(speed)/(.77*h))
-   phase+=dt*abs(speed)/h*9.3
-   run=approach(run,fast?moving:0,8)
-   face=approach(face,curious?aim*.36:sign(speed)*.93*moving,8)
-   look=approach(look,curious?aim:sin(clock*2.3)*.38,9)
-   tilt=approach(tilt,(1-moving)*(curious?.17:(lap%2?-.13:.115)*sin(clock*2)),7)
-   wave=approach(wave,curious&&hi>.23&&hi<1.32||wait>1.35&&lap%2?1:0,10)
-   jump=hi<.42?sin(hi/.42*Math.PI)*16:0
-   draw()
- }
- function point(e){
-   if(!visible||reduced.matches)return
-   const rect=canvas.getBoundingClientRect(),dx=e.clientX-rect.left-rect.width/2
-   if(abs(dx)<size*.85&&e.clientY>rect.top-24&&e.clientY<rect.bottom+18){
-     aim=max(-1,min(dx/size*2,1))
-     if(clock-greet>1.9)greet=clock
+   decide()
+   const age=now-since,dx=tx-x,dy=ty-y,d=hypot(dx,dy)
+   const chasing=["come","follow","return"].includes(mode)
+   const running=chasing||mode==="run"
+   const speed=chasing?max(380,d*5.8):height*(running?2.55:.96)
+   const dist=min(speed*dt,d*(1-exp(-dt*(chasing?11:8))))
+   if(d>0){x+=dx/d*dist;y+=dy/d*dist}
+   x=clamp(view.left,view.right,x)
+   if(free)y=clamp(min(view.top,home.y>0?home.y:view.top),view.bottom+12,y)
+   height=approach(height,free?clamp(54,70,view.W*.15):home.height,8)
+   if(d<2&&["come","return","follow","run","wander"].includes(mode)){
+     settle(mode==="return"?"watch":after)
    }
+   if(mode==="play"&&age>.62&&age<.75)jump(33,.54)
+   const u=clamp(0,1,(now-leap)/duration)
+   const air=hop*4*u*(1-u)
+   const squash=.14*max(0,1-abs(now-leap-duration-.045)*11)
+   const sleep=mode==="sleep"?min(1,age*2,max(0,(until-now)*2)):0
+   const motion=min(1,dist/dt/height)
+   pace=approach(pace,motion*(running?1:.63),13)
+   phase+=min(dt*22,dist/height*10)
+   tired+=dist/height*.073
+   const watching=attention>now
+   const focus=watching?clamp(-1,1,(eyeX-x)/100):sin(now*1.8)*.35
+   face=approach(face,abs(dx)>3?sign(dx)*.9*motion:focus*.38,9)
+   look=approach(look,focus,8)
+   wave=approach(wave,mode==="wave"||mode==="love"?1:0,10)
+   tilt=approach(tilt,sleep*.28+(1-pace)*(watching?focus*.18:.125*sin(now*2))+.09*sin(u*PI*2),9)
+   canvas.style.opacity=blocked?".34":"1"
+   paint(air,squash,sleep)
  }
  function refresh(){
-   cancelAnimationFrame(raf)
-   if(!visible||document.hidden)return
-   w=lane.clientWidth;h=lane.clientHeight
-   if(!w||!h)return
-   size=Math.floor(h*.92);dpr=min(3,window.devicePixelRatio||1)
-   canvas.width=Math.ceil(size*dpr);canvas.height=Math.ceil(h*dpr)
-   canvas.style.width=size+"px";canvas.style.height=h+"px"
-   if(reduced.matches){face=-.14;tilt=.11;speed=0;wave=0;jump=0;clock=0;run=0;look=0}
-   draw()
-   if(!reduced.matches){last=performance.now();raf=requestAnimationFrame(frame)}
+   dirty=true;checkAt=0
+   if(document.hidden){cancelAnimationFrame(raf);raf=0;return}
+   if(!raf)raf=requestAnimationFrame(frame)
  }
- const ro=new ResizeObserver(refresh)
- const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()})
- ro.observe(lane);io.observe(lane)
- document.addEventListener("visibilitychange",refresh)
- reduced.addEventListener("change",refresh)
- window.addEventListener("pointerdown",point,{passive:true})
- window.addEventListener("pointermove",point,{passive:true})
+ function scroll(){
+   const delta=window.scrollY-scrollTop;scrollTop=window.scrollY
+   if(delta){
+     lastScroll=now;burst+=abs(delta);scrolled=sign(delta);excursion=false;rest=now;tired=min(tired,1.6)
+     if(window.scrollY<=12){scrolled=0;burst=0}
+     if(abs(delta)>3)touch=null
+   }
+   refresh()
+ }
+ function down(e){
+   touch=e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp}:null
+ }
+ function up(e){
+   const tap=touch;touch=null
+   if(!tap||tap.id!==e.pointerId||e.timeStamp-tap.time>530||e.button!==0||
+      hypot(tap.x-e.clientX,tap.y-e.clientY)>10||quiet||reduce.matches||
+      e.target.closest(ui+',header,dialog,[aria-modal=true]'))return
+   call=tap;attention=now+2;eyeX=tap.x;rest=now;scrolled=0
+ }
+ function gaze(e){
+   if(e.pointerType!=="mouse"||quiet||reduce.matches)return
+   eyeX=e.clientX;attention=now+1.2
+   if(hypot(x-eyeX,y-height*.43-e.clientY)<height*.5&&now-since>1.4&&mode!=="wave"){
+     settle("wave");jump(10);rest=now
+   }
+ }
+ const listeners=[[window,"pointerdown",down],[window,"pointerup",up],[window,"pointermove",gaze],
+    [window,"scroll",scroll],[window,"resize",refresh],[document,"visibilitychange",refresh],
+    [reduce,"change",refresh],[vv,"resize",refresh],[vv,"scroll",refresh]]
+ for(const [node,event,fn] of listeners)node?.addEventListener(event,fn,{passive:true})
+ const observer=new ResizeObserver(refresh)
+ observer.observe(lane);observer.observe(page||lane)
+ refresh()
  return ()=>{
-   ro.disconnect();io.disconnect();cancelAnimationFrame(raf);canvas.remove()
-   reduced.removeEventListener("change",refresh)
-   document.removeEventListener("visibilitychange",refresh)
-   window.removeEventListener("pointerdown",point)
-   window.removeEventListener("pointermove",point)
+   observer.disconnect();cancelAnimationFrame(raf);canvas.remove()
+   for(const [node,event,fn] of listeners)node?.removeEventListener(event,fn)
  }
 }
 
