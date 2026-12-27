@@ -76,3 +76,7 @@ body>#sc-mascot-tip button.sound-help{font-size:13px;text-decoration:underline;t
 body>#sc-mascot-tip button.sound-help[hidden],#sc-mascot-tip small:empty{display:none}
 #sc-mascot-tip>div:last-child{flex-wrap:wrap;gap:6px}
 #sc-mascot-tip small:not(:empty){font-size:13px;flex-basis:100%}
+
+body>canvas.council-companion.in-bar,body:has(>canvas.council-companion.in-bar)>.sc-talk{z-index:45}
+body:has(>canvas.council-companion.in-bar)>.sc-talk svg{width:10px;height:10px;right:1px;top:0;padding:2px}
+body>#sc-mascot-tip{z-index:46}

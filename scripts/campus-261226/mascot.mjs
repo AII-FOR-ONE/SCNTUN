@@ -193,7 +193,7 @@ function drawFriend(c,p){
  const swing=pace*step
  oval(0,-1,Math.max(15,59-lift*.16),6,soft(0,-1,55,[0,"#40134254"],[1,"#46205b00"]))
  at(0,-48-spring,lean,()=>{
-   c.translate(0,48*(p.squash+.18*p.sleep));c.scale(1+p.squash*.48+p.sleep*.06,1-p.squash-.18*p.sleep)
+   c.translate(0,48*(p.squash+.18*p.sleep));c.scale(1+p.squash*.48+p.sleep*.06,1-p.squash-.18*p.sleep+.06*p.stretch)
    // Puff tail stays behind the hip when the body turns around.
    const tail=42-100*max(0,dir)+9*max(0,-dir)
    at(tail,8+5*sin(clock*4+.6)+swing*4,-.28,()=>{
@@ -213,8 +213,8 @@ function drawFriend(c,p){
    if(abs(dir)>.52)foot(-near)
    function paw(side){
      const front=side===near,raised=wave*(side===-1?1:0)
-     const twist=side*.12+raised*(1.92+.24*sin(clock*14))-dir*swing*side*(.78+.3*run)
-     at(side*27+dir*5-6*raised,-14+raised*6,twist,()=>{
+     const twist=side*(.12-2.45*p.stretch)+p.groom*(side===-1?2.85+.28*sin(clock*11):.55)+raised*(1.92+.24*sin(clock*14))-dir*swing*side*(.78+.3*run)
+     at(side*(27-6*p.groom)+dir*5-6*raised,-14+raised*6-10*p.stretch-6*p.groom,twist,()=>{
        oval(0,13,12.5,21,fluff(-4,8,28),"#e78fb5",.95)
        if(raised>.4){
          oval(0,21,5,4,"#ff90b3")
@@ -230,10 +230,10 @@ function drawFriend(c,p){
    },1,1+breath*.013)
    if(abs(dir)<=.52)foot(-near)
    foot(near)
-   if(wave<.02){
+   if(wave<.02&&!p.groom&&!p.stretch){
      if(abs(dir)<=.53)paw(-near)
      paw(near)
-   }else paw(1)
+   }else if(!p.stretch)paw(1)
    // Two soft ends streaming from the knot.
    const wind=1-2*Math.min(1,max(0,dir*1.22)),knot=wind*30,signum=wind<0?-1:1
    for(let j=0;j<2;j++){
@@ -252,7 +252,7 @@ function drawFriend(c,p){
      star(0,16,8.4,5,"#c26a14")
      star(0,15,8,5,soft(-2,12,11,[0,"#fffad0"],[.45,"#ffe250"],[1,"#ffa415"]))
    })
-   if(wave>=.02)paw(-1)
+   if(wave>=.02&&!p.groom&&!p.stretch)paw(-1)
    at(2*dir,-38-breath,tilt-.45*lean+swing*.045,()=>{
      const shape="M-51 -30 C-50 -43 -43 -51 -39 -65 C-34 -82 -26 -88 -14 -81 Q-7 -77 -2 -72 Q0 -70 3 -73 C18 -87 30 -89 37 -71 C42 -56 49 -46 52 -32 C56 -9 44 1 24 2 Q0 5 -25 2 C-45 1 -55 -10 -51 -30Z"
      const outline=path(shape,band(-10,-85,5,5,[0,"#ffc2df"],[.34,"#ffc2e0"],[.65,"#ffd9e9"],[.88,"#ffbad4"],[1,"#df7da8"]),"#e788b4",1.2)
@@ -264,7 +264,7 @@ function drawFriend(c,p){
      for(const side of [-1,1]){
        const x=dx+side*19*(1-.22*yaw*yaw)
        oval(x+side*9,-14,6.8,4.1,"#ff719d91")
-       if(p.sleep>.55){path('M'+(x-5)+' -21q5 5 10 0',null,mud,2.4);continue}
+       if(p.sleep>.55||p.stretch>.55||(side===-1&&p.groom>.5)){path('M'+(x-5)+' -21q5 5 10 0',null,mud,2.4);continue}
        at(x,-21,0,()=>{
          oval(0,0,5.65,6.1,band(0,-5,0,6,[0,"#331d2d"],[.53,"#140d19"],[1,"#553145"]),mud,.7)
          oval(1.6+look*.75,-2.4,1.72,1.6,"#fff")
@@ -282,6 +282,8 @@ function drawFriend(c,p){
      c.restore()
      headwear()
    },1,1+.009*sin(clock*3)-.026*pace*cycle*cycle)
+   if(p.groom||p.stretch)paw(-1)
+   if(p.stretch)paw(1)
  })
 }
 
@@ -289,47 +291,366 @@ function drawFriend(c,p){
 function friendGuide(canvas,lane,route){
  const main=lane.closest("main")
  const selected=selector=>main?.querySelector(selector)?.textContent.trim()
+ // Match the reading position at tap time. Only fixed, reviewed scripts are spoken.
+ const lines={
+ "guest": [
+  "หน้าแรก",
+  "สวัสดีค่ะ แตะเข้าสู่บริการ แล้วใช้บัญชีโรงเรียนนะคะ"
+ ],
+ "home": [
+  "หน้าแรก",
+  "มาแล้วค่ะ เลื่อนลงมาดูข่าวกับกิจกรรมกันนะ"
+ ],
+ "policies": [
+  "บริการนักเรียน",
+  "เลือกการ์ดที่สนใจ หนูจะพาไปหน้าบริการค่ะ"
+ ],
+ "bulletin": [
+  "ข่าวประชาสัมพันธ์",
+  "ปัดดูข่าวข้าง ๆ แล้วแตะอ่านต่อได้เลยค่ะ"
+ ],
+ "events": [
+  "กิจกรรมที่กำลังจะมาถึง",
+  "ตรงนี้มีกิจกรรมใกล้ถึงแล้ว ลองดูวันจัดกันนะคะ"
+ ],
+ "survey": [
+  "แบบสอบถาม",
+  "มีเรื่องอยากถามค่ะ แตะแบบสอบถามที่เปิดอยู่ได้เลย"
+ ],
+ "calendar": [
+  "ปฏิทิน",
+  "เลือกเดือน แล้วแตะวันที่อยากดูได้เลยค่ะ"
+ ],
+ "agenda": [
+  "กำหนดการ",
+  "ตรงนี้รวมกำหนดการไว้ให้แล้ว เช็กวันกันนะคะ"
+ ],
+ "feedback": [
+  "แจ้งปัญหา",
+  "เลือกประเภท แล้วเล่าเรื่องที่อยากให้สภาช่วยนะคะ"
+ ],
+ "send": [
+  "ส่งเสียงถึงสภา",
+  "อยากเสนอไอเดียไหมคะ แตะส่งเรื่องถึงสภาได้เลย"
+ ],
+ "inbox": [
+  "เรื่องของฉัน",
+  "เลือกเรื่องที่เคยส่ง เพื่ออ่านคำตอบจากสภาค่ะ"
+ ],
+ "stats": [
+  "สถิติผู้เข้าชม",
+  "หนูแยกจำนวนผู้เข้าชม กับจำนวนครั้งที่เปิดหน้าไว้ค่ะ"
+ ],
+ "links": [
+  "ลิงก์ท้ายหน้า",
+  "ตรงนี้มีทางลัดกับช่องทางติดต่อ ลองแตะดูนะคะ"
+ ],
+ "announcements": [
+  "ข่าวสภา",
+  "พิมพ์คำสั้น ๆ แล้วเลือกหมวดข่าวที่อยากอ่านค่ะ"
+ ],
+ "news": [
+  "อ่านประกาศ",
+  "ดูวันที่โพสต์กับวันหมดอายุ แล้วแตะอ่านต่อค่ะ"
+ ],
+ "filter": [
+  "ค้นหาในปฏิทิน",
+  "ลองพิมพ์ชื่อกิจกรรม เพื่อหาวันจัดนะคะ"
+ ],
+ "directory": [
+  "ทำเนียบ",
+  "เลือกกลุ่มกับปี แล้วพิมพ์ชื่อที่อยากหาค่ะ"
+ ],
+ "council-policies": [
+  "นโยบายสภา",
+  "เลือกปี แล้วแตะอ่านรายละเอียดของแต่ละนโยบายค่ะ"
+ ],
+ "contact": [
+  "ติดต่อเรา",
+  "อยากคุยกับสภา แตะช่องทางที่สะดวกได้เลยค่ะ"
+ ],
+ "guide": [
+  "วิธีใช้เว็บไซต์",
+  "แตะหัวข้อที่สงสัย แล้วลองทำตามทีละขั้นนะคะ"
+ ],
+ "terms": [
+  "ข้อกำหนด",
+  "มาอ่านกติกากันค่ะ แตะเปิดได้ทีละข้อนะ"
+ ],
+ "pdpa": [
+  "ความเป็นส่วนตัว",
+  "อยากรู้ว่าเว็บเก็บอะไรบ้าง แตะเปิดทีละข้อได้เลย"
+ ],
+ "admin": [
+  "แผงผู้ดูแล",
+  "เลือกหมวดที่อยากจัดการ แล้วเลือกสิ่งที่จะแก้ค่ะ"
+ ],
+ "save": [
+  "แก้ไขข้อมูล",
+  "ตรวจดูข้อมูลอีกที แล้วอย่าลืมกดบันทึกนะคะ"
+ ],
+ "pm25": [
+  "ฝุ่นและอากาศ",
+  "ดูค่าฝุ่นแถวโรงเรียน แล้วเช็กเวลาอัปเดตด้วยนะคะ"
+ ],
+ "weather": [
+  "พยากรณ์อากาศ",
+  "เลื่อนดูพยากรณ์ จะได้รู้ว่าต้องพกร่มไหมคะ"
+ ],
+ "school-map": [
+  "แผนที่โรงเรียน",
+  "พิมพ์ชื่ออาคารหรือเลขห้อง แล้วแตะผลค้นหาค่ะ"
+ ],
+ "academic": [
+  "คำนวณเกรด",
+  "เลือกสัดส่วนคะแนน แล้วกรอกคะแนนเก็บดูนะคะ"
+ ],
+ "gpa": [
+  "เกรดเฉลี่ย",
+  "ใส่เกรดกับหน่วยกิตของแต่ละวิชา เพื่อดูเกรดเฉลี่ยค่ะ"
+ ],
+ "sheet": [
+  "ชีทและแบบทดสอบ",
+  "เลือกชั้นกับวิชา แล้วแตะเปิดชีทได้เลยค่ะ"
+ ],
+ "portfolio-camp": [
+  "เก็บพอร์ตเก็บค่าย",
+  "ดูพอร์ตตรงนี้ หรือแตะค่ายและแข่งขันได้เลยค่ะ"
+ ],
+ "camp": [
+  "ค่ายและแข่งขัน",
+  "ค้นหาเรื่องที่ชอบ แล้วเช็กวันปิดรับสมัครนะคะ"
+ ],
+ "uni": [
+  "มหาวิทยาลัย",
+  "พิมพ์ชื่อมหาวิทยาลัยที่สนใจ แล้วแตะดูข้อมูลค่ะ"
+ ],
+ "saved": [
+  "บันทึกไว้",
+  "ตรงนี้รวมสิ่งที่เก็บไว้ แตะเปิดดูอีกครั้งได้ค่ะ"
+ ],
+ "community": [
+  "คอมมูนิตี้",
+  "แตะเลือกหมวดก่อน แล้วกดเขียนโพสต์ได้เลยค่ะ"
+ ],
+ "chat": [
+  "ห้องพูดคุย",
+  "เลือกห้องที่อยากคุย แล้วพิมพ์ข้อความได้เลยค่ะ"
+ ],
+ "mine": [
+  "โพสต์ของฉัน",
+  "มาดูกันค่ะ ว่าโพสต์ของเราผ่านการตรวจหรือยัง"
+ ],
+ "poll": [
+  "โพล",
+  "มาโหวตกันค่ะ อ่านคำถามแล้วแตะข้อที่ชอบนะ"
+ ],
+ "team": [
+  "หาเพื่อนร่วมทีม",
+  "อยากได้เพื่อนร่วมทีม ลองเขียนโพสต์ชวนดูนะคะ"
+ ],
+ "found": [
+  "พบของ",
+  "บอกว่าเก็บอะไรได้ แล้วนัดรับที่ห้องสภานะคะ"
+ ],
+ "lost": [
+  "ของหาย",
+  "บอกลักษณะของที่หาย ไม่ต้องใส่เบอร์โทรนะคะ"
+ ],
+ "search": [
+  "ค้นหาโพสต์",
+  "ลองพิมพ์คำสั้น ๆ เช่น นาฬิกา เพื่อหาโพสต์ค่ะ"
+ ],
+ "help": [
+  "ต้องการความช่วยเหลือ",
+  "ยังติดตรงไหนอยู่ไหมคะ ลองติดต่อสภาได้เลย"
+ ],
+ "atlas": [
+  "หมุนแผนที่",
+  "แตะปุ่มหมุนหรือซูม แล้วลองลากแผนที่ดูค่ะ"
+ ],
+ "courses": [
+  "ข้อมูลอาคาร",
+  "ดูข้อมูลจุดที่เลือก หรือเปิดคู่มือนักเรียนได้ค่ะ"
+ ],
+ "place": [
+  "สถานที่เกิดเหตุ",
+  "ถ้าจำได้ บอกอาคารกับชั้นที่เจอปัญหาด้วยนะคะ"
+ ],
+ "privacy": [
+  "ก่อนส่งเรื่อง",
+  "อ่านว่าใครเห็นเรื่องนี้ได้ แล้วค่อยส่งนะคะ"
+ ],
+ "item": [
+  "กิจกรรมที่สนใจ",
+  "เปิดดูรายละเอียด หรือกดบันทึกไว้ดูก่อนก็ได้ค่ะ"
+ ],
+ "tab": [
+  "คู่มือและข้อมูล",
+  "แตะเลือกเรื่องที่อยากรู้ แล้วเปิดอ่านทีละข้อได้ค่ะ"
+ ],
+ "policy": [
+  "รายละเอียดนโยบาย",
+  "แตะอ่านรายละเอียด เพื่อดูว่าสภาจะทำอะไรบ้างค่ะ"
+ ],
+ "school": [
+  "ข้อมูลโรงเรียน",
+  "ตรงนี้มีข้อมูลโรงเรียน ลองดูที่อยู่กับช่องทางติดต่อค่ะ"
+ ],
+ "grade": [
+  "คะแนนที่ต้องทำ",
+  "ดูผลตรงนี้ ว่าต้องทำอีกกี่คะแนนถึงจะได้เกรดที่หวังค่ะ"
+ ],
+ "people": [
+  "รายชื่อ",
+  "ดูชื่อกับหน้าที่ของแต่ละคนได้ตรงนี้เลยค่ะ"
+ ],
+ "post": [
+  "ติดตามเรื่อง",
+  "แตะเรื่องของฉัน เพื่อกลับมาดูคำตอบจากสภาค่ะ"
+ ]
+}
  function lesson(){
    const key=route||"home"
-   const copy={
-     home:main?.querySelector(".start-service")
-       ?["หน้าแรก","อยากให้หนูพาไปไหนเอ่ย? แตะ “เข้าสู่บริการนักเรียน” แล้วเข้าด้วยบัญชีโรงเรียนนะคะ"]
-       :["หน้าแรก","หนูรวมข่าวกับกิจกรรมไว้ตรงนี้ค่ะ แตะ “เข้าสู่บริการ” เพื่อเลือกสิ่งที่อยากทำได้เลย"],
-     policies:["บริการนักเรียน","หนูรวมบริการไว้ให้แล้วค่ะ ลองแตะการ์ดที่สนใจ เช่น ค้นหาค่าย หรือแจ้งปัญหานะคะ"],
-     announcements:["ข่าวสภา","หาข่าวอยู่ใช่ไหมคะ? พิมพ์คำสั้น ๆ ในช่องค้นหา แล้วแตะ “อ่านต่อ” ได้เลย"],
-     calendar:["ปฏิทิน","อยากรู้วันสอบหรือวันหยุดไหมคะ? เลือกเดือน แล้วแตะวันที่อยากดูได้เลย"],
-     directory:["ทำเนียบ","อยากรู้ว่าใครอยู่ทีมไหน? เลือกกลุ่มกับปี แล้วพิมพ์ชื่อได้เลยค่ะ"],
-     "council-policies":["นโยบายสภา","ตรงนี้ดูนโยบายสภาได้ค่ะ เลือกปี แล้วแตะ “อ่านรายละเอียด” ที่เรื่องที่สนใจนะคะ"],
-     contact:["ติดต่อเรา","อยากคุยกับสภาใช่ไหมคะ? เลื่อนดูช่องทางติดต่อ แล้วแตะช่องทางที่สะดวกได้เลย"],
-     guide:["วิธีใช้เว็บไซต์","ติดตรงไหนเอ่ย? แตะหัวข้อที่สงสัย แล้วลองทำตามทีละขั้นนะคะ"],
-     terms:["ข้อกำหนด","ตรงนี้มีกติกาการใช้เว็บค่ะ แตะหัวข้อเพื่ออ่านก่อนเริ่มใช้งานนะคะ"],
-     pdpa:["ความเป็นส่วนตัว","อยากรู้ว่าเว็บเก็บข้อมูลอะไรบ้าง? ลองแตะหัวข้อที่สนใจเพื่ออ่านได้เลยค่ะ"],
-     admin:["แผงผู้ดูแล","เลือกหมวดที่อยากจัดการก่อนนะคะ แก้ไขเสร็จแล้ว อย่าลืมกดบันทึกด้วยค่ะ"],
-     "policies/pm25":["ฝุ่นและอากาศ","หน้านี้ดูค่าฝุ่นแถวโรงเรียนค่ะ ดูเวลาอัปเดต แล้วเลื่อนลงไปดูพยากรณ์ได้นะคะ"],
-     "policies/school-map":["แผนที่โรงเรียน","หลงทางเหรอคะ? พิมพ์เลขห้องหรือชื่ออาคาร แล้วแตะผลค้นหาเพื่อดูตำแหน่งเลยค่ะ"]
+   const tab=selected(".pf-tabs [aria-pressed=true]")||""
+   const board=selected(".board-chooser summary strong")
+   const guest=!!main?.querySelector(".start-service")
+   let current=key.split("/").pop()
+   if(key==="home"&&guest)current="guest"
+   if(key==="feedback"&&main?.querySelector(".sc-inbox"))current="inbox"
+   if(key==="policies/community")
+     current=({"ห้องพูดคุย":"chat","โพสต์ของฉัน":"mine","โพล":"poll","หาเพื่อนร่วมทีม":"team"})[board]||"community"
+   if(key==="policies/academic"&&selected(".tabs .active")?.includes("ชีท"))current="sheet"
+   if(key==="policies/portfolio-camp")
+     current=tab.includes("บันทึก")?"saved":tab.includes("ค่าย")?"camp":tab.includes("มหาวิทยาลัย")?"uni":current
+   if(scrollY<24)return current
+   const H=window.visualViewport?.height||innerHeight
+   const focus=68+(H-68)*.46
+   const base=current
+   let best=Infinity
+   function consider(el,lesson,priority=0){
+     if(!el)return
+     const r=el.getBoundingClientRect(),top=Math.max(68,r.top),bottom=Math.min(H,r.bottom)
+     if(r.width<1||r.right<=0||r.left>=innerWidth||bottom-top<24)return
+     const score=Math.max(top-focus,focus-bottom,0)+Math.abs((top+bottom)/2-focus)*.08-priority
+     if(score<best&&score<H*.29){best=score;current=lesson}
    }
-   if(key==="policies/academic")return selected(".tabs .active")?.includes("ชีท")
-     ?["ชีทและแบบทดสอบ","เลือกชั้นกับวิชาที่อยากทบทวน แล้วแตะเปิดชีทได้เลยค่ะ"]
-     :["คำนวณเกรด","ลองเลือกสัดส่วนคะแนน แล้วกรอกคะแนนเก็บดูนะคะ จะได้รู้ว่าต้องทำอีกกี่คะแนน"]
-   if(key==="policies/portfolio-camp"){
-     const tab=selected('.pf-tabs [aria-pressed=true]')
-     if(tab?.includes("ค่าย"))return ["ค่ายและแข่งขัน","อยากไปค่ายไหนเอ่ย? พิมพ์เรื่องที่ชอบ แล้วเปิดดูรายละเอียดกับวันปิดรับสมัครนะคะ"]
-     if(tab?.includes("มหาวิทยาลัย"))return ["มหาวิทยาลัย","ลองพิมพ์ชื่อมหาวิทยาลัยที่สนใจ แล้วแตะดูข้อมูลได้เลยค่ะ"]
-     if(tab?.includes("บันทึก"))return ["บันทึกไว้","ของที่กดเก็บไว้จะมาอยู่ตรงนี้ค่ะ แตะรายการที่สนใจเพื่อเปิดดูอีกครั้งนะคะ"]
-     return ["เก็บพอร์ตเก็บค่าย","ตรงนี้ดูตัวอย่างพอร์ตได้ค่ะ ถ้าอยากหาค่าย ให้แตะ “ค่ายและแข่งขัน” นะคะ"]
+   const one=(selector,name,priority)=>consider(document.querySelector(selector),name,priority)
+   const many=(selector,name,priority)=>main?.querySelectorAll(selector).forEach(n=>consider(n,name,priority))
+   one("footer .visit-stats","stats")
+   one("footer .footer-grid,footer .guest-info","links")
+   one("footer .school-band","links")
+   if(key==="home"){
+     one("main .hero",guest?"guest":"home")
+     one("main .student-hub","policies")
+     one("main .bulletin","bulletin")
+     one("main .sc-portal-links","send")
+     one(".sc-portal-links a:last-child,.council-contact button:last-child","post",10)
+     for(const n of main?.querySelectorAll(".section-title")||[]){
+       const heading=n.querySelector("h2")?.textContent||""
+       const name=heading.includes("กิจกรรม")?"events":heading.includes("แบบสอบถาม")?"survey":
+         heading.includes("ปฏิทิน")?"calendar":heading.includes("แจ้งปัญหา")?"send":null
+       if(name)consider(n.parentElement,name)
+     }
+   }else{
+     one("main .page-title,main .info-hero,main .console-banner,main .cm-head",base)
+     if(key==="announcements"){
+       one(".journal-search","announcements")
+       one(".journal-list","news")
+     }
+     if(key==="policies"){
+       one("main .policies","policies")
+       many(".policies .policy","policies")
+     }
+     if(key==="calendar")one("main .filters","filter")
+     if(key==="policies/academic"){
+       one(".grade-panels>.panel:first-child","academic")
+       one(".grade-output","grade",14)
+       one(".grade-panels>.panel:nth-child(2)","gpa")
+       many(".sheet-links,.quiz-choices","sheet")
+     }
+     if(key==="policies/pm25"){
+       one(".sc-index","pm25")
+       one(".sc-weather .sky","weather")
+     }
+     if(key==="policies/school-map"){
+       one(".cm-stage","atlas")
+       one(".cm-source","courses",12)
+     }
+     if(key==="policies/portfolio-camp"){
+       one(".pf-tabs",base)
+       one(".pf-shelf",base)
+       if(tab.includes("ค่าย"))one(".pf-grid","item",14)
+     }
+     if(key==="policies/community"){
+       one(".board-chooser",base)
+       one(".board-heading",board==="ของหาย"?"lost":board==="พบของ"?"found":base)
+       one(".board-search","search",12)
+     }
+     if(key==="feedback"){
+       one(".report-fields","feedback")
+       one(".incident-where","place",15)
+       one(".sc-desk form aside","privacy",12)
+       one(".sc-inbox","inbox")
+     }
+     if(key==="admin"){
+       one(".console-grid>nav","admin")
+       one(".workspace","save")
+     }
+     if(key==="contact"){
+       one("main .panel.t0","school")
+       one("main .panel.t4","send")
+       one("main .social","contact")
+     }
+     if(key==="directory")one(".people","people")
+     if(key==="council-policies")one(".scPolicy-board","policy")
+     if(["guide","pdpa","terms"].includes(key)){
+       one("main .info-nav","tab")
+       many("main .info-chapter",key)
+       one("main .assistance","help")
+     }
    }
-   if(key==="policies/community"){
-     const tab=selected(".board-chooser summary strong")
-     if(tab==="ห้องพูดคุย")return [tab,"เลือกห้องที่อยากคุย แล้วพิมพ์ข้อความได้เลยค่ะ เก็บข้อมูลส่วนตัวไว้กับตัวนะคะ"]
-     if(tab==="โพสต์ของฉัน")return [tab,"ตรงนี้รวมโพสต์ของเราไว้ค่ะ ลองดูสถานะของแต่ละโพสต์นะคะ"]
-     if(tab==="โพล")return [tab,"มาโหวตกันค่ะ อ่านคำถาม แล้วแตะตัวเลือกที่ชอบนะคะ"]
-     if(tab==="หาเพื่อนร่วมทีม")return [tab,"มาหาเพื่อนร่วมทีมกันค่ะ ลองค้นหากิจกรรมที่ชอบ หรือแตะ “เขียนโพสต์” เพื่อชวนเพื่อนนะคะ"]
-     return ["คอมมูนิตี้","เลือกหมวดของหายหรือพบของ แล้วแตะ “เขียนโพสต์” นะคะ บอกลักษณะของไว้ก็พอค่ะ"]
-   }
-   if(key==="feedback")return main?.querySelector(".sc-inbox")
-     ?["เรื่องของฉัน","ตรงนี้ดูเรื่องที่เคยส่งค่ะ เลือกเรื่องที่อยากติดตาม เพื่อดูคำตอบจากสภานะคะ"]
-     :["แจ้งปัญหา","มีเรื่องอยากบอกสภาไหมคะ? เลือกประเภท เล่าเรื่องสั้น ๆ แล้วกดส่งได้เลย"]
-   return copy[key]||["วิธีใช้หน้านี้","ลองแตะเมนูด้านบน แล้วเลือก “ช่วยเหลือ” เพื่อดูวิธีใช้ทีละขั้นนะคะ"]
+   one("main .calendar-layout>.panel:first-child","calendar",6)
+   one("main .calendar-layout>.panel:nth-child(2)","agenda",10)
+   return current
+ }
+ // Memory is per page. Replay keeps the same sentence; reopening offers a next step.
+ const asked=new Set()
+ const followUp={
+   home:"เลื่อนมาถึงส่วนไหน แตะหนูตรงนั้นได้เลยนะคะ",
+   guest:"ถ้าอยากอ่านข่าวก่อน เลื่อนลงไปที่ข่าวประชาสัมพันธ์ได้เลยค่ะ",
+   policies:"ถ้าอยากหาค่าย ให้แตะการ์ดพอร์ตและค่ายนะคะ",
+   bulletin:"ถ้าหาข่าวไม่เจอ แตะดูข่าวทั้งหมด แล้วพิมพ์คำที่จำได้ค่ะ",
+   announcements:"ยังหาไม่เจอเหรอคะ ลองเลือกทุกหมวดแล้วค้นหาอีกทีนะ",
+   news:"อ่านจบแล้ว แตะกากบาทเพื่อกลับมาดูข่าวอื่นค่ะ",
+   calendar:"อยากดูเดือนอื่น ลองแตะลูกศรข้างชื่อเดือนนะคะ",
+   agenda:"ถ้าอยากดูวันอื่น ลองแตะวันที่ในปฏิทินนะคะ",
+   stats:"เปิดหลายหน้าจากเครื่องเดิม ยอดเปิดหน้าก็เพิ่มได้นะคะ",
+   send:"ถ้าเคยส่งไปแล้ว แตะเรื่องของฉันเพื่อดูคำตอบค่ะ",
+   feedback:"บอกแค่สิ่งที่เกิดขึ้น ไม่ต้องใส่เบอร์โทรในรายละเอียดนะคะ",
+   gpa:"วิชาที่มีหน่วยกิตเยอะ จะมีผลกับเกรดเฉลี่ยมากขึ้นค่ะ",
+   academic:"เลื่อนลงอีกนิด หนูมีที่ให้ลองคำนวณเกรดเฉลี่ยด้วยค่ะ",
+   "school-map":"อยากดูใกล้กว่านี้ แตะปุ่มบวกเพื่อซูมได้ค่ะ",
+   community:"ถ้าเคยลงประกาศไว้ ลองเปิดหมวดโพสต์ของฉันนะคะ",
+   camp:"สนใจรายการไหน กดบันทึกไว้กลับมาดูได้นะคะ",
+   pm25:"เลื่อนลงมาดูพยากรณ์แถวโรงเรียนต่อได้เลยค่ะ",
+   admin:"ลองเปิดวิธีใช้ของหมวดนี้ก่อนแก้ข้อมูลได้นะคะ"
+ }
+ function hint(point,tip){
+   if(point==="events"&&main.querySelector(".section-title + .council-empty")&&!main.querySelector(".activities"))
+     return "ตอนนี้ยังไม่มีกิจกรรมค่ะ ลองดูวันสำคัญในปฏิทินข้างล่างนะคะ"
+   if(point==="bulletin"&&!main.querySelector(".bulletin .journal-item"))
+     return "ยังไม่มีข่าวใหม่ค่ะ ประกาศจากสภาจะมาอยู่ตรงนี้นะคะ"
+   if(point==="bulletin"&&main.querySelectorAll(".bulletin .journal-item").length===1)
+     return "มีข่าวหนึ่งเรื่องค่ะ แตะอ่านต่อเพื่อดูรายละเอียดนะคะ"
+   if(point==="send"&&main.querySelector(".start-service"))return "แตะส่งเรื่องถึงสภา แล้วเข้าสู่ระบบก่อนเขียนนะคะ"
+   if(point==="news"&&!main.querySelector(".journal-item"))return "ไม่เจอข่าวเลยค่ะ ลองค้นด้วยคำสั้นลงนะคะ"
+   if(point==="portfolio-camp"&&main.querySelector(".pf-empty"))return "ตรงนี้ยังไม่มีพอร์ตค่ะ ลองเปิดค่ายและแข่งขันก่อนได้นะ"
+   if(point==="directory"&&main.querySelector(".empty"))return "ยังไม่เจอรายชื่อค่ะ ลองเปลี่ยนกลุ่มหรือปีที่เลือกนะคะ"
+   if(point==="council-policies"&&main.querySelector(".scPolicy-empty"))return "ยังไม่มีนโยบายของปีนี้ค่ะ ลองเลือกปีอื่นนะคะ"
+   if(asked.has(point)&&followUp[point]){asked.delete(point);return followUp[point]}
+   asked.add(point)
+   return tip
  }
  const hit=document.createElement("button"),box=document.createElement("section")
  const id="sc-mascot-tip"
@@ -463,8 +784,10 @@ function friendGuide(canvas,lane,route){
  function ask(e){
    holding=false
    if(!box.hidden){close();return}
-   const [name,tip]=lesson()
-   title.textContent=name;words.textContent=tip
+   const point=lesson()
+   box.dataset.topic=point
+   const [name,tip]=lines[point]||lines.guide
+   title.textContent=name;words.textContent=hint(point,tip)
    box.hidden=false;hit.setAttribute("aria-expanded","true")
    scrollOrigin=window.scrollY;alternate=false; speak();position()
    if(e.detail===0)read.focus({preventScroll:true})
@@ -475,14 +798,14 @@ function friendGuide(canvas,lane,route){
  function key(e){if(e.key==="Escape"&&!box.hidden)close(true)}
  function release(){holding=false}
  function hide(){if(document.hidden)close()}
- function place(x,y,h,air,hidden){
+ function place(x,y,h,air,hidden,width=46){
    if(hidden){hovered=false;hit.hidden=true;close();return}
    hit.hidden=false
    const moved=anchorX!==x||anchorY!==y-air||head!==h*.92
    anchorX=x;anchorY=y-air;head=h*.92
    if(moved&&!box.hidden)position()
-   hit.style.transform="translate3d("+(x-Math.max(23,h*.33))+"px,"+(anchorY-head)+"px,0)"
-   hit.style.width=Math.max(46,h*.66)+"px";hit.style.height=Math.max(46,head)+"px"
+   hit.style.transform="translate3d("+(x-Math.max(width/2,h*.33))+"px,"+(anchorY-head)+"px,0)"
+   hit.style.width=Math.max(width,h*.66)+"px";hit.style.height=Math.max(46,head)+"px"
  }
  function dark(on){box.classList.toggle("night",on)}
  let hovered=false
@@ -496,7 +819,7 @@ function friendGuide(canvas,lane,route){
  const listeners=[[document,"pointerdown",outside],[document,"pointerup",release],[document,"pointercancel",release],
    [document,"keydown",key],[document,"visibilitychange",hide],[window,"pagehide",()=>close()],
    [window,"resize",()=>{if(!box.hidden)position()}],
-   [window,"scroll",()=>{if(Math.abs(window.scrollY-scrollOrigin)>20)close()}]]
+   [window,"scroll",()=>{hovered=false;if(Math.abs(window.scrollY-scrollOrigin)>20)close()}]]
  for(const [el,event,fn] of listeners)el.addEventListener(event,fn,{passive:true})
  return {place,dark,close,get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
    get talking(){return started},
@@ -541,13 +864,13 @@ function playFriend(lane,theme,route){
    const r=lane.getBoundingClientRect(),W=vv?.width||innerWidth,H=vv?.height||innerHeight
    const L=vv?.offsetLeft||0,T=vv?.offsetTop||0
    const bottom=T+H-16,top=T+min(165,H*.45)
-   view={left:L+33,right:L+W-33,top,bottom,W,H}
+   view={left:L+27,right:L+W-35,top,bottom,W,H}
    home={left:r.left+r.height*.49,right:r.right-r.height*.49,y:r.bottom-1,height:r.height}
    if(x===undefined){
      x=tx=home.left+(home.right-home.left)*.73
      y=ty=home.y;height=home.height
    }
-   const away=window.scrollY>12||excursion
+   const away=window.scrollY>12||excursion||home.y>bottom+12
    if(away!==free){
      free=away
      if(!away){blocked=false;act("return",1);jump(32);call=null}
@@ -555,27 +878,21 @@ function playFriend(lane,theme,route){
    }
    dirty=false
  }
- // Prefer a nearby patch of clear ground. Test corners, text lines and the
- // centre, including controls on top of photos and floating action buttons.
+ // Reserve the full tap target, including the badge. Read actual text rectangles
+ // instead of assuming that empty space in a card belongs to its label.
  function cost(X,Y){
+   const seen=new Set(),l=X-24,r=X+33,t=Y-57
    let weight=0
-   const seen=new Set()
-   for(const [dx,dy] of [[0,-25],[-17,-10],[17,-10],[-16,-43],[16,-43]]){
+   for(const dx of [-21,0,19,30])for(const dy of [-50,-29,-7]){
      const node=document.elementsFromPoint(X+dx,Y+dy).find(el=>!el.closest(".sc-talk,#sc-mascot-tip"))
-     if(!node)continue
-     if(node.closest('header,dialog,input,textarea,select,label,summary,[contenteditable=true]'))return 500
-     const link=node.closest(ui)
-     if(link){
-       if(link.getBoundingClientRect().height<115)return 500
-       weight+=3
-     }
-     if(seen.has(node))continue
+     if(!node||seen.has(node))continue
      seen.add(node)
-     if(node.matches('img,canvas,svg'))weight+=12
+     if(node.closest(ui+',header,dialog,.cm-stage,.grade-row,.month,.pf-qr'))return 1000
+     if(node.closest('img,svg,canvas,picture,.journal-art'))weight+=60
      for(const child of node.childNodes){
        if(child.nodeType!==3||!child.textContent.trim())continue
        const range=document.createRange();range.selectNodeContents(child)
-       if(Array.from(range.getClientRects()).some(b=>b.left<X+22&&b.right>X-22&&b.top<Y&&b.bottom>Y-53))weight+=50
+       if(Array.from(range.getClientRects()).some(b=>b.left<r&&b.right>l&&b.top<Y&&b.bottom>t))return 300
      }
    }
    return weight
@@ -585,26 +902,28 @@ function playFriend(lane,theme,route){
    if(!free){
      tx=clamp(home.left,home.right,X);ty=home.y;blocked=false;return
    }
-   const x0=clamp(left,right,X),y0=clamp(top,bottom,Y)
+   // Search the two margins, preferring the previous side over crossing the text.
+   const first=X<(left+right)/2?left:right,other=first===left?right:left
+   const ideal=clamp(top,bottom,Y)
    let best=Infinity
-   for(const col of [x0,x0<left+90?left:right,x0-58,x0+58,left,right]){
-     for(const off of [0,-54,54,-108,108,-162,162]){
-       const a=clamp(left,right,col),b=clamp(top,bottom,y0+off)
-       const distance=hypot(a-x0,b-y0)*.11
-       if(distance>=best)continue
-       const score=cost(a,b)+distance
-       if(score<best){tx=a;ty=b;best=score}
+   for(const col of [first,other]){
+     const penalty=col===first?0:98
+     for(const off of [0,64,-64,128,-128,196,-196,264,-264,332,-332,-410,410,-502,502,-620]){
+       const b=ideal+off,distance=abs(off)*.08+penalty
+       if(b<top||b>bottom||distance>=best)continue
+       const score=cost(col,b)+distance
+       if(score<best){best=score;tx=col;ty=b}
        if(best===0)break
      }
-     if(best===0)break
+     if(best<98)break
    }
-   blocked=best>=500
+   blocked=best>=300
  }
  function move(name,X,Y,next){
    target(X,Y);after=next;act(name,4)
  }
  function settle(name){
-   const seconds={watch:1.7,wave:1.25,love:1.65,play:1.8,sleep:6,rest:3}
+   const seconds={watch:1.7,wave:1.25,love:1.65,play:1.8,sleep:6,rest:3,peek:2.5,groom:2.4,stretch:2.1}
    act(name,seconds[name]+random()*.48)
    if(name==="love"||name==="play")jump(name==="play"?25:16,.43)
  }
@@ -622,13 +941,13 @@ function playFriend(lane,theme,route){
    }
    if(free&&scrolled){
      const down=scrolled>0
-     if(now-lastFollow>.47){
+     if(now-lastFollow>.47||now-lastScroll>.15){
        lastFollow=now
-       const rightSide=(x>(left+right)*.5)!==(random()<.28)
-       const X=(rightSide?right:left)+(rightSide?-1:1)*(4+random()*63)
-       const Y=bottom-(bottom-top)*(down?.03+random()*.17:.29+random()*.19)
+       const rightSide=x>(left+right)*.5
+       const X=rightSide?right:left
+       const Y=bottom-(down?52:116)
        move("follow",X,Y,"watch")
-       jump(min(66,31+burst*.17),.48)
+       jump(min(26,10+burst*.07),.41)
        burst=0;scrolled=0
      }
      return
@@ -638,12 +957,14 @@ function playFriend(lane,theme,route){
    if(tired>2.7||now-rest>28){
      tired=0;rest=now;settle("sleep");return
    }
-   const choices=["wander","run","play","rest","wander"].filter(k=>k!==previous)
+   // When someone is reading, stay at the edge. Alternate quiet gestures.
+   const choices=(free?["peek","stretch","rest","groom","watch","wave"]:
+     ["wander","run","play","rest","stretch","peek","groom"]).filter(k=>k!==previous)
    const next=pick(choices);previous=next
-   if(next==="play"||next==="rest"){settle(next);return}
-   const a=free?left:home.left,b=free?right:home.right
+   if(next!=="run"&&next!=="wander"){settle(next);return}
+   const a=home.left,b=home.right
    const X=clamp(a,b,x+(x<(a+b)/2?1:-1)*min(410,(b-a)*(.38+.47*random())))
-   const Y=free?bottom-(bottom-top)*random()*.46:home.y
+   const Y=home.y
    move(next,X,Y,pick(["watch","wave","rest"]))
  }
  function paint(air,squash,sleep){
@@ -654,7 +975,9 @@ function playFriend(lane,theme,route){
    c.lineCap=c.lineJoin="round"
    const elapsed=now-since
    const blink=max(sleep,1-abs((now+.52)%3.35-1.8)*10,1-abs(now%8-2.1)*12)
-   drawFriend(c,{talking:guide.talking,theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   const blend=max(0,min(1,elapsed*3,(until-now)*3))
+   const stretch=mode==="stretch"?blend:0,groom=mode==="groom"?blend:0
+   drawFriend(c,{stretch,groom,talking:guide.talking,theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
    if(guide.open)return
    const heart=mode==="love",dream=mode==="sleep"
    if(heart||dream||mode==="play"){
@@ -672,11 +995,34 @@ function playFriend(lane,theme,route){
      }
    }
  }
+ // For particularly dense pages the free gap between header controls is the dock.
+ function dock(){
+   const logo=document.querySelector("header .brand")?.getBoundingClientRect()
+   const first=document.querySelector("header .find-trigger,header .mode")?.getBoundingClientRect()
+   const gap=first&&logo?first.left-logo.right:0
+   const inBar=gap>=33&&gap<400
+   const X=inBar?logo.right+gap/2:view.right,Y=inBar?logo.bottom-1:view.bottom-5
+   const before=[x,y,height]
+   x=X;y=Y;height=inBar?48:50
+   canvas.style.opacity="1"
+   canvas.classList.toggle("in-bar",inBar)
+   guide.place(X,Y,height,0,false,inBar?min(46,gap-1):46)
+   paint(0,0,0)
+   ;[x,y,height]=before
+ }
  function frame(ms){
    raf=0
    if(document.hidden)return
    if(dirty||now<.95||now>=recheck){measure();recheck=now+.48}
    if(reduce.matches){
+     if(free){
+       if(canvas.parentNode!==document.body)document.body.append(canvas)
+       canvas.hidden=!!document.querySelector('dialog[open],header .expanded,header .opened,header details[open],[aria-modal="true"]:not([hidden])')
+       if(canvas.hidden)guide.place(0,0,0,0,true)
+       else dock()
+       return
+     }
+     canvas.classList.remove("in-bar")
      if(canvas.parentNode!==lane){
        lane.append(canvas)
        height=home.height;face=-.14;look=0;wave=0;tilt=.08;pace=0;phase=0
@@ -699,18 +1045,19 @@ function playFriend(lane,theme,route){
      checkAt=now+.14
      quiet=!!document.querySelector('dialog[open],header .expanded,header .opened,header details[open],[aria-modal="true"]:not([hidden])')||
        !!document.activeElement?.matches('input,select,textarea,[contenteditable="true"]')||(vv?.scale||1)>1.1
-     if(!quiet&&free&&now-lastScroll>.32&&now>=retry&&cost(tx,ty)>25){
-       target(tx,ty);retry=now+.85
-     }else if(blocked&&now>=retry)blocked=false
+     if(!quiet&&free&&!guide.open&&now-lastScroll>.16&&now>=retry&&(blocked||cost(tx,ty)>25)){
+       target(tx,ty);retry=now+.6
+     }
    }
    canvas.hidden=quiet||view.W<130||view.H<220
    if(canvas.hidden){guide.place(0,0,0,0,true);return}
+   if(!blocked||!free||now-lastScroll<.14)canvas.classList.remove("in-bar")
    const approach=(a,b,k)=>a+(b-a)*(1-exp(-k*dt))
    if(!free){
      ty=home.y;tx=clamp(home.left,home.right,tx);blocked=false
      if(now<1.1&&mode==='watch'){x=tx=home.left+(home.right-home.left)*.73;y=ty}
    }
-   if(guide.open||guide.held){
+   if(guide.open||(guide.held&&now-lastScroll>.25)){
      if(!guide.open)return
      if(mode!=="guide"){
        act("guide",1);leap=-5;tx=x;ty=y;rest=now;call=null
@@ -718,9 +1065,10 @@ function playFriend(lane,theme,route){
      face=approach(face,0,12);look=0;pace=0;wave=approach(wave,now-since<.62?1:0,11)
      tilt=.09*sin(4*now)
      canvas.style.opacity="1"
+     if(blocked&&free){dock();return}
      guide.place(x,y,height,0,false);paint(0,0,0);return
    }
-   if(mode==="guide")settle("watch")
+   if(mode==="guide"){rest=now;settle(blocked?"wave":"love")}
    decide()
    const age=now-since,dx=tx-x,dy=ty-y,d=hypot(dx,dy)
    const chasing=["come","follow","return"].includes(mode)
@@ -730,7 +1078,7 @@ function playFriend(lane,theme,route){
    if(d>0){x+=dx/d*dist;y+=dy/d*dist}
    x=clamp(view.left,view.right,x)
    if(free)y=clamp(min(view.top,home.y>0?home.y:view.top),view.bottom+12,y)
-   height=approach(height,free?clamp(54,70,view.W*.15):home.height,8)
+   height=approach(height,free?clamp(51,58,view.W*.135):home.height,8)
    if(d<2&&["come","return","follow","run","wander"].includes(mode)){
      settle(mode==="return"?"watch":after)
    }
@@ -744,13 +1092,18 @@ function playFriend(lane,theme,route){
    phase+=min(dt*22,dist/height*10)
    tired+=dist/height*.073
    const watching=attention>now
-   const focus=watching?clamp(-1,1,(eyeX-x)/100):sin(now*1.8)*.35
+   const peek=mode==="peek"?sin(age*2.55):0
+   const focus=watching?clamp(-1,1,(eyeX-x)/100):peek||sin(now*1.8)*.35
    face=approach(face,abs(dx)>3?sign(dx)*.9*motion:focus*.38,9)
    look=approach(look,focus,8)
    wave=approach(wave,mode==="wave"||mode==="love"?1:0,10)
-   tilt=approach(tilt,sleep*.28+(1-pace)*(watching?focus*.18:.125*sin(now*2))+.09*sin(u*PI*2),9)
-   canvas.style.opacity=blocked?".34":"1"
-   guide.place(x,y,height,air,false)
+   tilt=approach(tilt,.27*peek+sleep*.28+(1-pace)*(watching?focus*.18:.125*sin(now*2))+.09*sin(u*PI*2),9)
+   const moving=free&&(now-lastScroll<.14||d>5||scrolled!==0)
+   canvas.style.opacity=moving?".25":"1"
+   if(blocked&&!moving){
+     // A dense screen with no spare corner: dock in the navigation bar.
+     dock();return
+   }else guide.place(x,y,height,air,moving)
    paint(air,squash,sleep)
  }
  function refresh(){
