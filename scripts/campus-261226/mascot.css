@@ -1,0 +1,15 @@
+#app .page #main .friend-lane{
+ display:block;position:relative;width:100%;height:clamp(68px,6vw,88px);
+ pointer-events:none;user-select:none;contain:strict;grid-column:1/-1;
+ margin:-23px 0 6px;isolation:isolate
+}
+#app .page #main .friend-lane canvas{
+ display:block;position:absolute;inset:0 auto auto 0;max-width:none;
+ pointer-events:none;will-change:transform
+}
+#app .page.home #main .hero .friend-cover{
+ position:absolute;inset:auto 4% 3px;margin:0 auto;width:92%;max-width:1260px;
+ height:clamp(98px,9vw,110px);z-index:2
+}
+#app .page #main .console-banner+.friend-lane,
+#app .page #main .info-hero+.friend-lane{margin:0 auto 6px}

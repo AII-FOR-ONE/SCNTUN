@@ -3,10 +3,10 @@
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
 1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-sky-96`. The script verifies both inputs. Run `node --check council-sky-96/app.js`.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-friend-97`. The script verifies both inputs. Run `node --check council-friend-97/app.js`.
 3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
-4. Upload the two assets to scntun-site/council-sky-96 in R2 and verify their digests. Apply worker96() from sky.mjs to the v95 Worker source. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
-5. To roll back, redeploy scntun Worker version 95 (7a8ad57a-30d7-421f-8de5-dc03271e1dc9). Retain both asset prefixes and the database counters.
+4. Upload the two assets to scntun-site/council-friend-97 in R2 and verify their digests. In the v96 Worker source replace the four council-sky-96 prefixes with council-friend-97. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
+5. To roll back, redeploy scntun Worker version 96 (18085f04-ba06-455c-baee-faecfe465b62). Retain both asset prefixes and the database counters.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
 
@@ -21,3 +21,5 @@ Version 95 displays only admin-published portfolios. Keep the consent, redaction
 Keep the hourly Worker schedule at minute 17. Discovery uses discovery-v3.json in the site prefix with a 72-hour maximum verification age and Bangkok expiry. The CampHub index refreshes the first five entries and rotates through twelve more. TumPort can supply overlapping links. Dek-D provides event dates only. TCASter articles must have a detectable deadline. Keep dated results separate from unconfirmed applications. The signed-in client checks for fresh data every minute while visible. To diagnose a stale source inspect data[source].at and individual data.checked timestamps in R2.
 
 Version 96 shares the site theme, start and end with guests. Automatic mode follows the Bangkok calendar. A manually selected scene applies immediately unless dates are set. Both boundaries are inclusive. Outside that interval the calendar resumes. Mourning is manual. The normal home cover keeps its photograph. Other pages use comet trails by default. The admin preview shows the selection before saving. Verify guest and member covers, both color modes, a future and expired range, and reduced motion. The Loi Krathong date list currently ends in 2030.
+
+Version 97 adds an articulated pink mascot to both home covers and the inner page headings. The miniature canvas ignores clicks. A nearby tap or pointer movement triggers a greeting. Check the landing page login dialog, 320px and desktop layouts, return navigation, theme switching, reduced motion and mourning mode. The mascot pauses out of view. No external downloads, storage or changes to account settings are required.
