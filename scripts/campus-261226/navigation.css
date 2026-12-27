@@ -22,12 +22,12 @@
 #app .page header .nav .finder{width:min(92vw,640px);max-height:80dvh;overscroll-behavior:contain;margin:clamp(16px,9dvh,90px) auto auto;color:var(--ink);background:var(--card)}
 #app .page header .nav .finder .find-results{max-height:50dvh;overflow-y:auto}
 #app .page .finder .find-field input:focus{box-shadow:none!important;outline:0!important}
-@media(min-width:1251px){
+@media(min-width:1100px){
  #app .page header .nav .campus-menu summary svg{display:none}
  #app .page header .nav #navigation-menu{order:1}
  #app .page header .nav #navigation-menu>:is(a,details summary){padding-inline:9px}
 }
-@media(max-width:1250px){
+@media(max-width:1099px){
  #app .page .nav #navigation-menu .campus-menu summary{font-size:16px;gap:14px;min-height:50px;padding:10px 14px}
  #app .page .nav #navigation-menu .campus-menu>div{position:static;width:100%;box-shadow:none;border:0;padding:3px 0 6px 33px;max-height:none}
  #app .page #navigation-menu .campus-menu>div a{padding-block:11px}

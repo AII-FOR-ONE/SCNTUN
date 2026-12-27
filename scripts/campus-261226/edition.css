@@ -15,7 +15,7 @@
 #app .page header .nav .menu-contact{display:none}
 #app .page header .nav #navigation-menu .campus-menu>div a{gap:12px}
 #app .page header .nav #navigation-menu :is(.campus-menu>div,.menu-contact) a svg{display:block;flex:none;width:18px;height:18px;color:var(--key)}
-@media(max-width:1250px){
+@media(max-width:1099px){
  #app .page header .nav #navigation-menu.expanded{gap:0;padding-top:8px;border-radius:0 0 20px 20px}
  #app .page header .nav #navigation-menu.expanded>:is(a,.campus-menu){border-bottom:1px solid var(--line)!important;border-radius:0}
  #app .page header .nav #navigation-menu.expanded .campus-menu>div{padding-left:16px}

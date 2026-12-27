@@ -1,3 +1,4 @@
+import {companionRoom} from './blocks.mjs'
 // Local coordinates are in plush-toy units. +x is right, y=0 is the ground.
 // Each limb has a separate stride, pivot and depth relative to the belly.
 function drawFriend(c,p){
@@ -294,126 +295,6 @@ function drawFriend(c,p){
    if(p.groom||p.stretch)paw(-1)
    if(p.stretch)paw(1)
  })
-}
-
-// A short untimed game. Only appearance and playback preferences persist.
-function companionRoom(hit,box,close,refresh){
- const dialog=document.createElement("dialog")
- dialog.className="sc-room"
- dialog.setAttribute("aria-labelledby","room-heading")
- dialog.innerHTML=`
-   <div class="room-top"><strong id="room-heading">เล่นกับน้องสภา</strong><button type="button" aria-label="ปิด" data-close>×</button></div>
-   <div class="star-field">
-     <svg class="constellation" viewBox="0 0 300 200" aria-hidden="true">
-       <path d="M25 34l56 30 70-38 44 32 73-21" stroke="white" opacity=".65" stroke-dasharray="2 4" fill="none"/>
-       <g fill="white"><circle cx="25" cy="34" r="3"/><circle cx="81" cy="64" r="4"/><circle cx="151" cy="26" r="2"/><circle cx="195" cy="58" r="4"/><circle cx="268" cy="37" r="2"/>
-       <path d="M55 111q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9M237 85q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9"/></g>
-     </svg>
-     <canvas width="520" height="420" aria-hidden="true"></canvas>
-     <button type="button" class="catch-star" aria-label="เก็บดาว"><svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#ffce43" stroke="white" stroke-width="3" stroke-linejoin="round" d="M25 3Q27 3 33 16L46 18Q49 19 38 31L40 45Q40 47 25 39Q10 47 10 45L12 31Q1 19 4 18L17 16Q23 3 25 3Z"/><path stroke="#783c35" stroke-width="3" stroke-linecap="round" d="M20 24v2m10-2v2"/></svg></button>
-     <button type="button" class="again">เล่นอีกครั้ง</button>
-   </div>
-   <div class="room-score" role="status"></div>
-   <div class="room-style" role="group" aria-label="เครื่องประดับ">
-     <button data-style="plain">แบบเดิม</button><button data-style="bow">โบชมพู</button><button data-style="bloom">ดอกไม้</button><button data-style="star">ดาวคู่</button>
-   </div>
-   <label><input type="checkbox"> อ่านคำแนะนำออกเสียงเมื่อแตะน้อง</label>
-   <label class="voice-pace">ความเร็วเสียง<select><option value="0.85">ช้าลง</option><option value="1">ปกติ</option><option value="1.15">เร็วขึ้น</option></select></label>`
- const q=s=>dialog.querySelector(s),field=q(".star-field"),star=q(".catch-star"),again=q(".again"),score=q(".room-score")
- const voice=q("input"),items=[...dialog.querySelectorAll("[data-style]")]
- const canvas=q("canvas"),c=canvas.getContext("2d"),reduced=matchMedia("(prefers-reduced-motion: reduce)")
- function get(k){try{return localStorage.getItem("sc-friend-"+k)}catch{return null}}
- function set(k,v){try{localStorage.setItem("sc-friend-"+k,v)}catch{}}
- let won=get("stars")==="yes",style=get("style")||"plain",count=0,animation=0,last=0,t=0,pulse=-2,x=.5,start=.5,target=.5,point=.2
- if(!items.some(b=>b.dataset.style===style)||style==="star"&&!won)style="plain"
- const speed=q("select")
- speed.value=["0.85","1.15"].includes(get("speed"))?get("speed"):"1"
- speed.onchange=()=>set("speed",speed.value)
- voice.checked=get("voice")!=="off"
- voice.onchange=()=>set("voice",voice.checked?"on":"off")
- function draw(ms){
-   if(!dialog.open)return
-   animation=requestAnimationFrame(draw)
-   if(ms-last<25)return
-   t+=Math.min(.05,(ms-last)/1000);last=ms
-   const age=t-pulse,u=reduced.matches?1:Math.min(1,age/.56)
-   if(reduced.matches&&age>.15){cancelAnimationFrame(animation);animation=0;return}
-
-   x=start+(target-start)*u*u*(3-2*u)
-   const lift=4*u*(1-u)*32,look=count===5?0:Math.max(-1,Math.min(1,(point-x)*3))
-   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,520,420)
-   c.translate(260,396);c.scale(1.87,1.87);c.lineCap=c.lineJoin="round"
-   canvas.style.left=(x*100)+"%"
-   const clock=reduced.matches?0:t,step=Math.sin(u*Math.PI)
-   drawFriend(c,{style,theme:hit.dataset.theme,night:dialog.classList.contains("night"),phase:12*u,pace:step,run:step,
-     clock,face:.36*look,look,tilt:.085*Math.sin(3.5*clock),wave:age<1.45&&!reduced.matches?1:0,
-     lift,blink:Math.max(0,1-Math.abs(clock%3-1)*9),groom:0,stretch:0,sleep:0,squash:0,talking:false})
- }
- function react(to){
-   start=x;target=to;pulse=t
-   if(!animation)animation=requestAnimationFrame(draw)
- }
- function update(){
-   for(const item of items){
-     item.disabled=item.dataset.style==="star"&&!won
-     item.setAttribute("aria-pressed",String(item.dataset.style===style))
-   }
-   const done=count===5
-   score.textContent=done?"ครบ 5 ดวงแล้ว! น้องติดดาวคู่ให้ดูนะ":(won?"แตะดาวให้น้องกระโดด":"เก็บดาวให้ครบ 5 ดวงเพื่อรับดาวคู่")+" · "+count+"/5"
-   star.hidden=done;again.hidden=!done
-   if(done)return
-   const left=point>.5
-   point=(left ? .14 : .68)+Math.random()*.18
-   star.style.left=(point*100)+"%";star.style.top=(17+Math.random()*29)+"%"
-   star.setAttribute("aria-label","เก็บดาวดวงที่ "+(count+1))
- }
- function choose(value){
-   style=value;set("style",style)
-   for(const item of items)item.setAttribute("aria-pressed",String(item.dataset.style===style))
-   react(.5)
- }
- for(const item of items)item.onclick=()=>choose(item.dataset.style)
- star.onclick=()=>{
-   const pos=point
-   if(!reduced.matches&&field.animate){
-     const spark=document.createElement("span")
-     spark.textContent="✦";spark.style.left=star.style.left;spark.style.top=star.style.top;field.append(spark)
-     spark.animate([{opacity:1,transform:"translate(-50%,-50%) scale(.4)"},{opacity:0,transform:"translate(-50%,-95%) scale(2.2)"}],420).onfinish=()=>spark.remove()
-   }
-   count++
-   if(count===5){won=true;set("stars","yes");choose("star")}
-   else react(Math.max(.28,Math.min(.72,pos)))
-   update()
-   if(count===5)again.focus({preventScroll:true})
- }
- again.onclick=()=>{count=0;update();react(.5);star.focus({preventScroll:true})}
- const openBtn=document.createElement("button")
- openBtn.className="room-launch";openBtn.type="button";openBtn.textContent="เล่นเก็บดาว · แต่งตัว"
- openBtn.setAttribute("aria-haspopup","dialog");box.append(openBtn)
- const launch=document.querySelector("#main .hero .sc-play")
- let back
- function open(e){
-   if(dialog.open)return
-   back=e.currentTarget===launch?launch:hit
-   close();dialog.classList.toggle("night",box.classList.contains("night"))
-   document.body.append(dialog);dialog.showModal();update();react(.5);refresh()
-   star.hidden?again.focus():star.focus()
- }
- openBtn.onclick=open
- launch?.addEventListener("click",open)
- q("[data-close]").onclick=()=>dialog.close()
- dialog.onclick=e=>{
-   const r=dialog.getBoundingClientRect()
-   if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
- }
- dialog.onclose=()=>{
-   cancelAnimationFrame(animation);animation=0;dialog.remove();refresh()
-   if(back?.isConnected)requestAnimationFrame(()=>back.focus({preventScroll:true}))
- }
- return {get speed(){return Number(speed.value)},get style(){return style},get auto(){return voice.checked},destroy(){
-   launch?.removeEventListener("click",open);cancelAnimationFrame(animation)
-   dialog.onclose=null;if(dialog.open)dialog.close();dialog.remove()
- }}
 }
 
 // Only curated instructions are spoken. Never read a student's page or form values aloud.
@@ -981,7 +862,7 @@ function friendGuide(canvas,lane,route){
  function release(){holding=false}
  function hide(){if(document.hidden)close()}
  function place(x,y,h,air,hidden,width=46){
-   if(hidden){hovered=false;hit.hidden=true;close();return}
+   if(hidden){holding=false;hovered=false;hit.hidden=true;close();return}
    hit.hidden=false
    const moved=anchorX!==x||anchorY!==y-air||head!==h*.92
    anchorX=x;anchorY=y-air;head=h*.92
@@ -995,6 +876,8 @@ function friendGuide(canvas,lane,route){
  hit.onpointerleave=()=>{hovered=false}
  hit.onpointerdown=()=>{holding=true}
  hit.onclick=ask
+ hit.onpointercancel=release
+ hit.onblur=release
  read.onclick=()=>(player||utterance)?end():speak()
  box.querySelector(".dismiss-tip").onclick=()=>close(true)
  const room=companionRoom(hit,box,close,()=>canvas.dispatchEvent(new Event("dress")))
@@ -1004,7 +887,7 @@ function friendGuide(canvas,lane,route){
    [window,"resize",()=>{if(!box.hidden)position()}],
    [window,"scroll",()=>{hovered=false;if(Math.abs(window.scrollY-scrollOrigin)>20)close()}]]
  for(const [el,event,fn] of listeners)el.addEventListener(event,fn,{passive:true})
- return {place,dark,close,get style(){return room.style},set theme(value){hit.dataset.theme=value},get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
+ return {place,dark,close,get style(){return room.style},get outfit(){return room.outfit},set theme(value){hit.dataset.theme=value},get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
    get talking(){return started},
    destroy(){room.destroy();close();hit.remove();box.remove()
      for(const [el,event,fn] of listeners)el.removeEventListener(event,fn)
@@ -1051,12 +934,14 @@ function playFriend(lane,theme,route){
    view={left:L+27,right:L+W-35,top,bottom,W,H}
    home={left:r.left+r.height*.49,right:r.right-r.height*.49,y:r.bottom-1,height:r.height}
    const button=lane.parentElement.querySelector(".sc-play")
-   if(button)home.left=Math.min(home.right,Math.max(home.left,button.getBoundingClientRect().right+r.height*.54))
+   if(button)home.left=Math.min(home.right,Math.max(home.left,(W>960?button.closest(".sc-dock"):button).getBoundingClientRect().right+r.height*.54))
    if(x===undefined){
      x=tx=home.left+(home.right-home.left)*.73
      y=ty=home.y;height=home.height
    }
-   const away=window.scrollY>12||excursion||home.y>bottom+12
+   const onBanner=W>960&&lane.classList.contains("friend-cover")&&r.top>top-56
+   const away=(!onBanner&&window.scrollY>12)||excursion||home.y>bottom+12
+   if(onBanner&&y!==undefined&&!free&&!away){y=ty=home.y;scrolled=0}
    if(away!==free){
      free=away
      if(!away){blocked=false;act("return",1);jump(32);call=null}
@@ -1163,7 +1048,7 @@ function playFriend(lane,theme,route){
    const blink=max(sleep,1-abs((now+.52)%3.35-1.8)*10,1-abs(now%8-2.1)*12)
    const blend=max(0,min(1,elapsed*3,(until-now)*3))
    const stretch=mode==="stretch"?blend:0,groom=mode==="groom"?blend:0
-   drawFriend(c,{style:guide.style,stretch,groom,talking:guide.talking,theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   drawFriend(c,{style:guide.style,stretch,groom,talking:guide.talking,theme:guide.outfit||theme,night:night&&!guide.outfit,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
    if(guide.open)return
    const heart=mode==="love",dream=mode==="sleep"
    if(heart||dream||mode==="play"){
@@ -1186,7 +1071,7 @@ function playFriend(lane,theme,route){
    const logo=document.querySelector("header .brand")?.getBoundingClientRect()
    const first=document.querySelector("header .find-trigger,header .mode")?.getBoundingClientRect()
    const gap=first&&logo?first.left-logo.right:0
-   const inBar=gap>=33&&gap<400
+   const inBar=view.W<1100&&gap>=36&&gap<400
    const X=inBar?logo.right+gap/2:view.right,Y=inBar?logo.bottom-1:view.bottom-5
    const before=[x,y,height]
    x=X;y=Y;height=inBar?48:50
@@ -1231,7 +1116,7 @@ function playFriend(lane,theme,route){
      checkAt=now+.14
      quiet=!!document.querySelector('dialog[open],header .expanded,header .opened,header details[open],[aria-modal="true"]:not([hidden])')||
        !!document.activeElement?.matches('input,select,textarea,[contenteditable="true"]')||(vv?.scale||1)>1.1
-     if(!quiet&&free&&!guide.open&&now-lastScroll>.16&&now>=retry&&(blocked||cost(tx,ty)>25)){
+     if(!quiet&&free&&!guide.open&&!guide.held&&now-lastScroll>.16&&now>=retry&&(blocked||cost(tx,ty)>25)){
        target(tx,ty);retry=now+.6
      }
    }
@@ -1244,11 +1129,10 @@ function playFriend(lane,theme,route){
      if(now<1.1&&mode==='watch'){x=tx=home.left+(home.right-home.left)*.73;y=ty}
    }
    if(guide.open||(guide.held&&now-lastScroll>.25)){
-     if(!guide.open)return
      if(mode!=="guide"){
        act("guide",1);leap=-5;tx=x;ty=y;rest=now;call=null
      }
-     face=approach(face,0,12);look=0;pace=0;wave=approach(wave,now-since<.62?1:0,11)
+     face=approach(face,0,12);look=approach(look,guide.open?0:sin(now*2)*.27,9);pace=approach(pace,0,19);wave=approach(wave,(now-since)%4<.76?1:0,11)
      tilt=.09*sin(4*now)
      canvas.style.opacity="1"
      if(blocked&&free){dock();return}
@@ -1308,7 +1192,7 @@ function playFriend(lane,theme,route){
    refresh()
  }
  function down(e){
-   touch=e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp}:null
+   touch=e.pointerType==="touch"&&e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp}:null
  }
  function up(e){
    const tap=touch;touch=null
@@ -1320,9 +1204,7 @@ function playFriend(lane,theme,route){
  function gaze(e){
    if(guide.open||guide.held||e.pointerType!=="mouse"||quiet||reduce.matches)return
    eyeX=e.clientX;attention=now+1.2
-   if(hypot(x-eyeX,y-height*.43-e.clientY)<height*.5&&now-since>1.4&&mode!=="wave"){
-     settle("wave");jump(10);rest=now
-   }
+   
  }
  const listeners=[[canvas,"dress",refresh],[window,"pointerdown",down],[window,"pointerup",up],[window,"pointermove",gaze],
     [window,"scroll",scroll],[window,"resize",refresh],[document,"visibilitychange",refresh],

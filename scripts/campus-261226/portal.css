@@ -43,7 +43,7 @@ html:has(#app .dark){background:#0e1628}
 #app .page header :is(.public-jumps,#navigation-menu)>:is(a,button){border:0!important;font-size:15px;font-weight:600;color:var(--ink);text-shadow:none!important;white-space:nowrap;background:none;gap:8px}
 #app .page header :is(.public-jumps,#navigation-menu)>:is(a,button):is(.active,:hover){color:var(--key)!important;background:var(--soft)!important;border-radius:10px}
 #app .page header nav .school-group{display:none}
-@media(min-width:1251px){
+@media(min-width:1100px){
  #app .page header .guest-menu{order:1;flex:1;display:flex;justify-content:center}
  #app .page header .nav-end{order:2}
  #app .page header .nav :is(.hamb,.guest-switch){display:none!important}
@@ -52,7 +52,7 @@ html:has(#app .dark){background:#0e1628}
  #app .page header :is(.public-jumps,#navigation-menu)>:is(a,button) svg{display:none}
  #app .page header #navigation-menu .mobile-help{display:none}
 }
-@media(max-width:1250px){
+@media(max-width:1099px){
  #app .page{--navheight:68px}
  #app .page header .nav{gap:0;width:calc(100% - 28px)!important}
  #app .page header .nav .brand{margin-right:auto;gap:8px}

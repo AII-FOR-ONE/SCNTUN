@@ -1,5 +1,5 @@
 /* Compact contact rows and a consistent reading rhythm across mobile screens. */
-@media(max-width:1250px){
+@media(max-width:1099px){
  #app .page header .nav #navigation-menu.expanded{padding:6px clamp(14px,4vw,26px) max(15px,env(safe-area-inset-bottom));max-height:calc(100dvh - var(--navheight) - 10px);overscroll-behavior:contain}
  #app .page header .nav #navigation-menu.expanded>:is(a,.campus-menu>summary){min-height:47px;line-height:1.45;padding:10px 12px;gap:13px;font-size:16px}
  #app .page header .nav #navigation-menu.expanded .menu-contact{background:var(--soft);margin-top:14px;padding:14px;border-radius:15px;grid-template-columns:1fr;gap:2px}
