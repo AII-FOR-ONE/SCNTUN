@@ -281,10 +281,139 @@ function drawFriend(c,p){
      })
      c.restore()
      headwear()
+     at(-32,-48,-.32,()=>{
+       if(p.style==="bow"){
+         path("M0 0Q-18 -18 -14 -2Q-18 14 0 3Q18 14 14 -2Q18 -18 0 0Z","#ff549e","#bb2167",1.6)
+         oval(0,0,4,5,"#ffd0e8",berry,1)
+       }else if(p.style==="bloom")bloom(0,0,12,snow,gold)
+       else if(p.style==="star"){
+         star(0,0,12,5,cream);star(0,0,10,5,gold);star(14,-8,6,4,"#75d8ff")
+       }
+     })
    },1,1+.009*sin(clock*3)-.026*pace*cycle*cycle)
    if(p.groom||p.stretch)paw(-1)
    if(p.stretch)paw(1)
  })
+}
+
+// A short untimed game. Only appearance and playback preferences persist.
+function companionRoom(hit,box,close,refresh){
+ const dialog=document.createElement("dialog")
+ dialog.className="sc-room"
+ dialog.setAttribute("aria-labelledby","room-heading")
+ dialog.innerHTML=`
+   <div class="room-top"><strong id="room-heading">เล่นกับน้องสภา</strong><button type="button" aria-label="ปิด" data-close>×</button></div>
+   <div class="star-field">
+     <svg class="constellation" viewBox="0 0 300 200" aria-hidden="true">
+       <path d="M25 34l56 30 70-38 44 32 73-21" stroke="white" opacity=".65" stroke-dasharray="2 4" fill="none"/>
+       <g fill="white"><circle cx="25" cy="34" r="3"/><circle cx="81" cy="64" r="4"/><circle cx="151" cy="26" r="2"/><circle cx="195" cy="58" r="4"/><circle cx="268" cy="37" r="2"/>
+       <path d="M55 111q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9M237 85q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9"/></g>
+     </svg>
+     <canvas width="520" height="420" aria-hidden="true"></canvas>
+     <button type="button" class="catch-star" aria-label="เก็บดาว"><svg viewBox="0 0 50 50" aria-hidden="true"><path fill="#ffce43" stroke="white" stroke-width="3" stroke-linejoin="round" d="M25 3Q27 3 33 16L46 18Q49 19 38 31L40 45Q40 47 25 39Q10 47 10 45L12 31Q1 19 4 18L17 16Q23 3 25 3Z"/><path stroke="#783c35" stroke-width="3" stroke-linecap="round" d="M20 24v2m10-2v2"/></svg></button>
+     <button type="button" class="again">เล่นอีกครั้ง</button>
+   </div>
+   <div class="room-score" role="status"></div>
+   <div class="room-style" role="group" aria-label="เครื่องประดับ">
+     <button data-style="plain">แบบเดิม</button><button data-style="bow">โบชมพู</button><button data-style="bloom">ดอกไม้</button><button data-style="star">ดาวคู่</button>
+   </div>
+   <label><input type="checkbox"> อ่านคำแนะนำออกเสียงเมื่อแตะน้อง</label>
+   <label class="voice-pace">ความเร็วเสียง<select><option value="0.85">ช้าลง</option><option value="1">ปกติ</option><option value="1.15">เร็วขึ้น</option></select></label>`
+ const q=s=>dialog.querySelector(s),field=q(".star-field"),star=q(".catch-star"),again=q(".again"),score=q(".room-score")
+ const voice=q("input"),items=[...dialog.querySelectorAll("[data-style]")]
+ const canvas=q("canvas"),c=canvas.getContext("2d"),reduced=matchMedia("(prefers-reduced-motion: reduce)")
+ function get(k){try{return localStorage.getItem("sc-friend-"+k)}catch{return null}}
+ function set(k,v){try{localStorage.setItem("sc-friend-"+k,v)}catch{}}
+ let won=get("stars")==="yes",style=get("style")||"plain",count=0,animation=0,last=0,t=0,pulse=-2,x=.5,start=.5,target=.5,point=.2
+ if(!items.some(b=>b.dataset.style===style)||style==="star"&&!won)style="plain"
+ const speed=q("select")
+ speed.value=["0.85","1.15"].includes(get("speed"))?get("speed"):"1"
+ speed.onchange=()=>set("speed",speed.value)
+ voice.checked=get("voice")!=="off"
+ voice.onchange=()=>set("voice",voice.checked?"on":"off")
+ function draw(ms){
+   if(!dialog.open)return
+   animation=requestAnimationFrame(draw)
+   if(ms-last<25)return
+   t+=Math.min(.05,(ms-last)/1000);last=ms
+   const age=t-pulse,u=reduced.matches?1:Math.min(1,age/.56)
+   if(reduced.matches&&age>.15){cancelAnimationFrame(animation);animation=0;return}
+
+   x=start+(target-start)*u*u*(3-2*u)
+   const lift=4*u*(1-u)*32,look=count===5?0:Math.max(-1,Math.min(1,(point-x)*3))
+   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,520,420)
+   c.translate(260,396);c.scale(1.87,1.87);c.lineCap=c.lineJoin="round"
+   canvas.style.left=(x*100)+"%"
+   const clock=reduced.matches?0:t,step=Math.sin(u*Math.PI)
+   drawFriend(c,{style,theme:hit.dataset.theme,night:dialog.classList.contains("night"),phase:12*u,pace:step,run:step,
+     clock,face:.36*look,look,tilt:.085*Math.sin(3.5*clock),wave:age<1.45&&!reduced.matches?1:0,
+     lift,blink:Math.max(0,1-Math.abs(clock%3-1)*9),groom:0,stretch:0,sleep:0,squash:0,talking:false})
+ }
+ function react(to){
+   start=x;target=to;pulse=t
+   if(!animation)animation=requestAnimationFrame(draw)
+ }
+ function update(){
+   for(const item of items){
+     item.disabled=item.dataset.style==="star"&&!won
+     item.setAttribute("aria-pressed",String(item.dataset.style===style))
+   }
+   const done=count===5
+   score.textContent=done?"ครบ 5 ดวงแล้ว! น้องติดดาวคู่ให้ดูนะ":(won?"แตะดาวให้น้องกระโดด":"เก็บดาวให้ครบ 5 ดวงเพื่อรับดาวคู่")+" · "+count+"/5"
+   star.hidden=done;again.hidden=!done
+   if(done)return
+   const left=point>.5
+   point=(left ? .14 : .68)+Math.random()*.18
+   star.style.left=(point*100)+"%";star.style.top=(17+Math.random()*29)+"%"
+   star.setAttribute("aria-label","เก็บดาวดวงที่ "+(count+1))
+ }
+ function choose(value){
+   style=value;set("style",style)
+   for(const item of items)item.setAttribute("aria-pressed",String(item.dataset.style===style))
+   react(.5)
+ }
+ for(const item of items)item.onclick=()=>choose(item.dataset.style)
+ star.onclick=()=>{
+   const pos=point
+   if(!reduced.matches&&field.animate){
+     const spark=document.createElement("span")
+     spark.textContent="✦";spark.style.left=star.style.left;spark.style.top=star.style.top;field.append(spark)
+     spark.animate([{opacity:1,transform:"translate(-50%,-50%) scale(.4)"},{opacity:0,transform:"translate(-50%,-95%) scale(2.2)"}],420).onfinish=()=>spark.remove()
+   }
+   count++
+   if(count===5){won=true;set("stars","yes");choose("star")}
+   else react(Math.max(.28,Math.min(.72,pos)))
+   update()
+   if(count===5)again.focus({preventScroll:true})
+ }
+ again.onclick=()=>{count=0;update();react(.5);star.focus({preventScroll:true})}
+ const openBtn=document.createElement("button")
+ openBtn.className="room-launch";openBtn.type="button";openBtn.textContent="เล่นเก็บดาว · แต่งตัว"
+ openBtn.setAttribute("aria-haspopup","dialog");box.append(openBtn)
+ const launch=document.querySelector("#main .hero .sc-play")
+ let back
+ function open(e){
+   if(dialog.open)return
+   back=e.currentTarget===launch?launch:hit
+   close();dialog.classList.toggle("night",box.classList.contains("night"))
+   document.body.append(dialog);dialog.showModal();update();react(.5);refresh()
+   star.hidden?again.focus():star.focus()
+ }
+ openBtn.onclick=open
+ launch?.addEventListener("click",open)
+ q("[data-close]").onclick=()=>dialog.close()
+ dialog.onclick=e=>{
+   const r=dialog.getBoundingClientRect()
+   if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
+ }
+ dialog.onclose=()=>{
+   cancelAnimationFrame(animation);animation=0;dialog.remove();refresh()
+   if(back?.isConnected)requestAnimationFrame(()=>back.focus({preventScroll:true}))
+ }
+ return {get speed(){return Number(speed.value)},get style(){return style},get auto(){return voice.checked},destroy(){
+   launch?.removeEventListener("click",open);cancelAnimationFrame(animation)
+   dialog.onclose=null;if(dialog.open)dialog.close();dialog.remove()
+ }}
 }
 
 // Only curated instructions are spoken. Never read a student's page or form values aloud.
@@ -767,7 +896,7 @@ function friendGuide(canvas,lane,route){
    audio.onerror=fallback
    guard=setTimeout(fallback,5500)
    try{
-     audio.src=file
+     audio.src=file;audio.playbackRate=room.speed
      audio.play()?.catch(fallback)
    }catch{fallback()}
  }
@@ -786,7 +915,7 @@ function friendGuide(canvas,lane,route){
        if(voice)line.voice=voice
        const opening=i===0&&parts.length>1
        line.pitch=retryVoice?1:opening?1.16:1.08
-       line.rate=opening?1.03:text.length>55 ? .96 : .99
+       line.rate=room.speed*(opening?1.03:text.length>55 ? .96 : .99)
        line.volume=1
        line.onstart=()=>{
          if(utterance!==queue)return
@@ -839,7 +968,10 @@ function friendGuide(canvas,lane,route){
    const [name,tip]=lines[point]||lines.guide
    title.textContent=name;words.textContent=hint(point,tip)
    box.hidden=false;hit.setAttribute("aria-expanded","true")
-   scrollOrigin=window.scrollY;alternate=false; speak();position()
+   scrollOrigin=window.scrollY;alternate=false
+   if(room.auto)speak()
+   else{status();help.hidden=true;label(false);read.lastChild.textContent="ฟังคำแนะนำ"}
+   position()
    if(e.detail===0)read.focus({preventScroll:true})
  }
  function outside(e){
@@ -865,15 +997,16 @@ function friendGuide(canvas,lane,route){
  hit.onclick=ask
  read.onclick=()=>(player||utterance)?end():speak()
  box.querySelector(".dismiss-tip").onclick=()=>close(true)
+ const room=companionRoom(hit,box,close,()=>canvas.dispatchEvent(new Event("dress")))
  document.body.append(hit,box)
  const listeners=[[document,"pointerdown",outside],[document,"pointerup",release],[document,"pointercancel",release],
    [document,"keydown",key],[document,"visibilitychange",hide],[window,"pagehide",()=>close()],
    [window,"resize",()=>{if(!box.hidden)position()}],
    [window,"scroll",()=>{hovered=false;if(Math.abs(window.scrollY-scrollOrigin)>20)close()}]]
  for(const [el,event,fn] of listeners)el.addEventListener(event,fn,{passive:true})
- return {place,dark,close,get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
+ return {place,dark,close,get style(){return room.style},set theme(value){hit.dataset.theme=value},get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
    get talking(){return started},
-   destroy(){close();hit.remove();box.remove()
+   destroy(){room.destroy();close();hit.remove();box.remove()
      for(const [el,event,fn] of listeners)el.removeEventListener(event,fn)
    }}
 }
@@ -893,6 +1026,7 @@ function playFriend(lane,theme,route){
  canvas.className="council-companion";canvas.dataset.action="watch"
  document.body.append(canvas)
  const guide=friendGuide(canvas,lane,route)
+ guide.theme=theme
  const side=188,dpr=min(3,devicePixelRatio||1)
  canvas.width=canvas.height=Math.ceil(side*dpr)
  const pick=values=>values[Math.floor(random()*values.length)]
@@ -916,6 +1050,8 @@ function playFriend(lane,theme,route){
    const bottom=T+H-16,top=T+min(165,H*.45)
    view={left:L+27,right:L+W-35,top,bottom,W,H}
    home={left:r.left+r.height*.49,right:r.right-r.height*.49,y:r.bottom-1,height:r.height}
+   const button=lane.parentElement.querySelector(".sc-play")
+   if(button)home.left=Math.min(home.right,Math.max(home.left,button.getBoundingClientRect().right+r.height*.54))
    if(x===undefined){
      x=tx=home.left+(home.right-home.left)*.73
      y=ty=home.y;height=home.height
@@ -1027,7 +1163,7 @@ function playFriend(lane,theme,route){
    const blink=max(sleep,1-abs((now+.52)%3.35-1.8)*10,1-abs(now%8-2.1)*12)
    const blend=max(0,min(1,elapsed*3,(until-now)*3))
    const stretch=mode==="stretch"?blend:0,groom=mode==="groom"?blend:0
-   drawFriend(c,{stretch,groom,talking:guide.talking,theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   drawFriend(c,{style:guide.style,stretch,groom,talking:guide.talking,theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
    if(guide.open)return
    const heart=mode==="love",dream=mode==="sleep"
    if(heart||dream||mode==="play"){
@@ -1133,6 +1269,7 @@ function playFriend(lane,theme,route){
      settle(mode==="return"?"watch":after)
    }
    if(mode==="play"&&age>.62&&age<.75)jump(33,.54)
+   if(!free&&lane.classList.contains("friend-cover"))x=clamp(home.left,home.right,x)
    const u=clamp(0,1,(now-leap)/duration)
    const air=hop*4*u*(1-u)
    const squash=.14*max(0,1-abs(now-leap-duration-.045)*11)
@@ -1187,7 +1324,7 @@ function playFriend(lane,theme,route){
      settle("wave");jump(10);rest=now
    }
  }
- const listeners=[[window,"pointerdown",down],[window,"pointerup",up],[window,"pointermove",gaze],
+ const listeners=[[canvas,"dress",refresh],[window,"pointerdown",down],[window,"pointerup",up],[window,"pointermove",gaze],
     [window,"scroll",scroll],[window,"resize",refresh],[document,"visibilitychange",refresh],
     [reduce,"change",refresh],[vv,"resize",refresh],[vv,"scroll",refresh]]
  for(const [node,event,fn] of listeners)node?.addEventListener(event,fn,{passive:true})
@@ -1240,7 +1377,7 @@ export function mascot97(source,recordings=[]){
  }
  const marker="function CouncilSky({theme,hero=false,preview=false})"
  const guide=friendGuide.toString().replace("new Map([])",()=>`new Map(${JSON.stringify(recordings.map(({text,file})=>[text,file]))})`)
- swap(marker,[drawFriend,guide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
+ swap(marker,[drawFriend,companionRoom,guide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
  const sky='a&&A.jsx(CouncilSky,{theme:E}),'
  swap(sky,sky+'a&&A.jsx(CouncilFriend,{theme:E,route:a}),')
  const cover='h(CouncilSky,{theme:GI(day||ka(),site),hero:true}),'

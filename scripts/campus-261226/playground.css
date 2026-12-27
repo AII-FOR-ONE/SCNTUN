@@ -1,0 +1,129 @@
+/* Paper flight and the low hill at the edge of the campus photo. */
+#app .page.home #main .hero .campus-frame:after{
+ background:linear-gradient(180deg,#101b3c55,transparent 22%,#131c4224 58%,#142452aa 84%,#213663aa),
+ linear-gradient(94deg,#081739e0,#10275080 59%,#38223d20)
+}
+#app .page.home #main .hero .sc-flight{
+ position:absolute;width:clamp(205px,29vw,440px);top:18%;right:8%;pointer-events:none;z-index:1;
+ filter:drop-shadow(0 6px 9px #061f5440)
+}
+#app .page.home #main .hero .sc-hill{position:absolute;left:0;bottom:-1px;z-index:1;width:100%;height:64px;color:var(--bg);pointer-events:none}
+#app .page.home #main .hero .hero-copy h1 span{width:fit-content;position:relative;color:#ffdaed!important}
+#app .hero h1 span:after{
+ content:"";position:absolute;left:2%;bottom:-.14em;width:99%;height:.22em;transform-origin:left;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 18' preserveAspectRatio='none'%3E%3Cpath fill='%23ff9fcb' d='M0 15Q130 -8 298 7Q301 11 291 11Q132 3 0 18Z'/%3E%3C/svg%3E") center/100% 100% no-repeat
+}
+#app .page.home #main .hero .hero-copy p{margin-top:clamp(20px,2vw,32px)!important;opacity:1;text-shadow:0 1px 5px #0005}
+#app .page.home #main .hero .hero-copy .hero-kicker{font-weight:600;letter-spacing:.045em}
+#app .page.home #main .hero .welcome-actions{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:24px;align-items:center}
+#app .page.home #main .hero .welcome-actions .start-service{margin:0!important;min-height:50px;box-shadow:0 6px 22px #020a2433}
+#app .hero .welcome-actions a{display:inline-flex;align-items:center;gap:7px;color:white;font-weight:600;min-height:44px}
+#app .hero .welcome-actions a svg{transform:rotate(90deg);width:17px}
+#app .page.home #main .hero button.sc-play{position:absolute;bottom:42px;left:max(6vw,(100vw - 1160px)/2);z-index:4;
+ display:flex;align-items:center;gap:7px;min-height:44px;border-radius:24px;padding:0 14px 0 10px;
+ color:#fff;background:#142444ad;border:1px solid #ffffff66;font-size:14px;font-weight:600}
+#app .hero .sc-play svg:first-child{color:#ffcfeb}
+#app .hero .sc-play svg:last-child{width:15px}
+#app .page.home #main .hero:has([data-scene=mourning]) h1 span{color:white!important}
+#app .hero:has([data-scene=mourning]) h1 span:after{display:none}
+#app #main #hub{scroll-margin-top:calc(var(--navheight) + 8px)}
+@media(max-width:840px){
+ #app .page.home #main .hero .sc-flight{width:clamp(96px,32vw,180px);top:calc(var(--navheight) + 16px);right:5%}
+ #app .page.home #main .hero .campus-frame:after{background:linear-gradient(94deg,#091839c9,#16274e57),linear-gradient(transparent,#11224730 38%,#13193e80 85%)}
+ #app .page.home #main .hero .hero-buttons .pill:not(.primary){background:#0d1e4099!important}
+ #app .page.home #main section.hero{padding-bottom:123px!important}
+}
+@media(max-width:365px){
+ #app .page.home #main .hero .welcome-actions{gap:10px}
+ #app .page.home #main .hero .welcome-actions .start-service{gap:6px;padding:12px;font-size:14px}
+ #app .page.home #main .hero .sc-flight{width:91px}
+}
+/* Services keep their original URLs and keyboard order. */
+#app #hub .student-hub .journal-heading{flex-wrap:wrap;gap:2px 10px;margin-bottom:14px}
+#app #hub .service-tools{display:flex;align-items:center;gap:16px}
+#app #hub .service-tools button{background:var(--soft);color:var(--key);border-radius:14px;min-height:44px;padding:0 12px;font-weight:600;font-size:14px}
+#app #hub .service-tools button[aria-pressed=true]{background:#314db6;color:white}
+#app #hub .pin-note:not(:empty){margin-bottom:14px;font-size:14px;color:var(--muted)}
+#app .page #hub .service-tiles [data-service]{background:linear-gradient(125deg,color-mix(in srgb,var(--tone,#5a89ff) 8%,var(--card)),var(--card) 63%);
+ display:grid;gap:6px;align-content:start;justify-items:start;border:1px solid var(--line);border-radius:19px;color:var(--ink);position:relative;
+ box-shadow:0 4px 10px #192d6e06;padding:19px;text-align:left;width:100%;min-width:0}
+#app .page #hub .service-tiles [data-service] i{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;margin-bottom:5px;color:var(--tone,#345ed2);background:color-mix(in srgb,currentColor 12%,var(--card))}
+#app .page #hub .service-tiles [data-service] i svg{margin:0;color:inherit}
+#app [data-service=portfolio-camp]{--tone:#a12d73}
+#app [data-service=community]{--tone:#7440ba}
+#app [data-service=pm25]{--tone:#087d75}
+#app [data-service=school-map]{--tone:#ae550e}
+#app [data-service=feedback]{--tone:#bf344c}
+#app .dark [data-service] i{filter:brightness(1.65) saturate(.8)}
+#app .page #hub .service-tiles [data-favourite=true]{border-color:color-mix(in srgb,var(--key) 38%,var(--line))}
+#app .page #hub .service-tiles [data-favourite=true]:after{content:none}
+#app .page #hub .service-tiles svg.tile-star{position:absolute;right:13px;top:16px;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;fill:none;width:21px;height:21px}
+#app .page #hub .service-tiles [data-favourite=true] svg.tile-star{fill:#ffcf4a;stroke:#c07c0b}
+@media(max-width:730px){
+ #app .page #hub .service-tiles [data-service]{padding:14px;gap:4px}
+ #app #hub .service-tools{gap:10px}
+ #app #hub .service-tools button{padding:0 9px;font-size:13px}
+ #app .page #hub .service-tiles span{font-size:13px}
+}
+/* The game lives in the native modal layer, separate from help and navigation. */
+body>#sc-mascot-tip button.room-launch{font-size:14px;font-weight:600;width:100%;margin:7px 0 -5px;border-top:1px solid var(--tip-soft);border-radius:0;color:var(--tip-link)}
+body>#sc-mascot-tip{max-height:calc(100dvh - 18px);overflow-y:auto;overscroll-behavior:contain}
+body:has(dialog.sc-room[open]){overflow:hidden}
+body dialog.sc-room{
+ --sheet:white;--paper:#f4f5fc;--txt:#172347;--accent:#4056bd;
+ position:fixed;inset:0;margin:auto;padding:0 18px 14px;box-sizing:border-box;
+ width:min(390px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+ border:0;border-radius:26px;background:var(--sheet);color:var(--txt);box-shadow:0 20px 75px #0004;font:inherit
+}
+body dialog.sc-room.night{--sheet:#18233a;--paper:#253453;--txt:#f6f7ff;--accent:#a8bfff;color-scheme:dark}
+.sc-room::backdrop{background:#050b23a6}
+.sc-room button{font:inherit;color:inherit;min-height:44px;min-width:44px;background:none;border:0;padding:0;touch-action:manipulation;cursor:pointer}
+.sc-room button:focus-visible{outline:3px solid #619bf9;outline-offset:1px}
+.sc-room button[hidden]{display:none}
+.sc-room .room-top{display:flex;align-items:center;justify-content:space-between;padding:9px 0 9px 3px;font-size:19px}
+.sc-room button[data-close]{font-size:26px;color:inherit;border-radius:50%;background:var(--paper)}
+.sc-room .star-field{
+ position:relative;overflow:hidden;border-radius:18px;isolation:isolate;height:clamp(185px,32dvh,270px);
+ background:radial-gradient(ellipse 67% 30% at 91% 115%,#88bbee 98%,transparent 100%),radial-gradient(ellipse 105% 30% at 30% 110%,#b8dcff 99%,transparent 100%),linear-gradient(155deg,#9fcbff,#f8d4ee 80%)
+}
+.sc-room.night .star-field{background:radial-gradient(ellipse 105% 30% at 30% 110%,#667cbe 99%,transparent 100%),linear-gradient(155deg,#152058,#733c76)}
+.sc-room .constellation{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sc-room .star-field span,.sc-room .catch-star,.sc-room .again{position:absolute;transform:translate(-50%,-50%);color:white}
+.sc-room .catch-star{width:54px;height:54px;padding:4px;filter:drop-shadow(0 4px 9px #f99e3e88)}
+.sc-room .catch-star svg{display:block;width:100%;height:100%}
+.sc-room .again{left:50%;top:16%;background:#3246a2;border-radius:23px;padding:0 20px;font-size:15px}
+.sc-room .room-score{font-size:15px;line-height:1.5;text-align:center;padding:15px 0}
+.sc-room .room-style{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.sc-room .room-style button{background:var(--paper);border-radius:13px;font-weight:600;font-size:14px}
+.sc-room .room-style button:disabled{opacity:.55}
+.sc-room .room-style button[aria-pressed=true]{background:#4255b4;color:white}
+.sc-room label{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:12px;min-height:44px}
+.sc-room label input{accent-color:#455dcb;width:18px;height:18px;flex:none;margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .sc-room[open]{animation:scRoomIn .3s cubic-bezier(.2,.8,.3,1)}
+ .sc-room .catch-star svg{animation:scBob 1.6s ease-in-out infinite alternate}
+ #app .sc-flight .paper-wing{animation:scBob 4s ease-in-out infinite alternate;transform-origin:80% 25%}
+ #app .paper-route{animation:scDash 4s linear infinite}
+ #app .hero h1 span:after{animation:scInk .73s .45s ease-out backwards}
+ #app .hero .sc-play svg:first-child{animation:scGlint 2.5s ease-in-out infinite}
+ #app .page #hub .service-tiles [data-service] i{transition:transform .25s ease}
+ #app .page #hub .service-tiles [data-service]:hover i{transform:rotate(-6deg) translateY(-2px)}
+ #app .page #hub .service-tiles [data-service]:active i{transform:scale(.91)}
+ @keyframes scRoomIn{from{transform:translateY(20px) scale(.98);opacity:.2}}
+ @keyframes scBob{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(-5px) rotate(4deg)}}
+ @keyframes scDash{to{stroke-dashoffset:-52}}
+ @keyframes scInk{from{transform:scaleX(0)}}
+ @keyframes scGlint{50%{transform:scale(.82) rotate(20deg);opacity:.72}}
+}
+
+body>.sc-talk{transition:none!important}
+.sc-room .voice-pace{justify-content:space-between;margin:0}
+.sc-room .voice-pace select{font:inherit;min-width:112px;min-height:44px;padding:0 12px;border-radius:12px;color:inherit;background:var(--paper);appearance:auto}
+#app .page.home #main section.hero .hero-copy #council-title span{color:#ffdaed!important}
+#app .page.home #main section.hero:has([data-scene=mourning]) .hero-copy #council-title span{color:white!important}
+@media(prefers-reduced-motion:no-preference){
+ .sc-room .constellation{animation:scTwinkle 2.3s ease-in-out infinite alternate}
+ @keyframes scTwinkle{to{opacity:.42}}
+}
+.sc-room .star-field canvas{position:absolute;width:auto;height:72%;bottom:1%;transform:translateX(-50%);pointer-events:none}
+.sc-room .voice-pace select{width:46%;padding-right:27px;appearance:none;font-size:16px}

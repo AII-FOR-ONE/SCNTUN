@@ -3,10 +3,10 @@
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
 1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-103`. The script verifies both inputs. Run `node --check council-guide-103/app.js`.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-104`. The script verifies both inputs. Run `node --check council-guide-104/app.js`.
 3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
-4. Upload the two assets to scntun-site/council-guide-103 in R2 and verify their digests. In the v102 Worker source replace the four council-guide-102 prefixes with council-guide-103. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
-5. To roll back, redeploy scntun Worker version 102 (e504f3fd-6a4d-4846-99a1-bc83a58cc5ef). Retain both asset prefixes and the database counters.
+4. Upload the two assets to scntun-site/council-guide-104 in R2 and verify their digests. In the v103 Worker source replace the four council-guide-103 prefixes with council-guide-104. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
+5. To roll back, redeploy scntun Worker version 103 (20e0bf8e-ef6a-4517-9adf-e48ffe1b6d21). Retain both asset prefixes and the database counters.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
 
@@ -38,3 +38,6 @@ Add cleared Thai narration to the public scntun bucket under `mascot/` (lowercas
 {"text":"สวัสดีค่ะ กดเข้าสู่บริการตรงนี้ แล้วใช้บัญชีโรงเรียนได้เลยนะ","file":"https://pub-cf2942af0b924250bed0728cf15c4623.r2.dev/mascot/welcome-v1.mp3"}
 ```
 Exact text matching prevents an outdated clip being played for an edited hint. Missing entries or failed media use the device voice. The alternate voice button bypasses recordings. The default manifest is empty.
+
+## Version 104
+Open the star game from the home cover or a guide bubble. Collect five stars to unlock the twin-star pin, then verify that the pin, narration speed and automatic speech preference persist after navigation. Test escape, keyboard play, reduced motion, dark mode and the mourning theme. Stars have no timer, currency or online leaderboard. Service shortcuts are pinned using the home edit button after sign-in. The browser stores only the chosen service IDs and companion preferences for these features. Shared devices share these preferences. No account or database migration is required.
