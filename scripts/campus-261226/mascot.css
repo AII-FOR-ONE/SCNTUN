@@ -18,3 +18,56 @@ body>canvas.council-companion[hidden]{display:none}
 #app .friend-lane canvas.council-companion{
  position:absolute;top:0;left:0;width:188px;height:188px;max-width:none;pointer-events:none
 }
+
+body>.sc-talk,body>#sc-mascot-tip button{
+ appearance:none;cursor:pointer;touch-action:manipulation;
+ border:0;background:none;box-shadow:none;min-width:0;padding:0;margin:0;
+ line-height:1.45;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent
+}
+body>.sc-talk{
+ position:fixed;left:0;top:0;z-index:13;display:block;border-radius:47%;
+ will-change:transform
+}
+body>.sc-talk svg,body>#sc-mascot-tip svg{
+ display:block;fill:none;stroke:currentColor;stroke-width:2.2;
+ width:18px;height:18px;stroke-linecap:round;stroke-linejoin:round;pointer-events:none
+}
+body>.sc-talk svg{
+ pointer-events:auto;box-sizing:content-box;position:absolute;top:2%;right:-10px;
+ background:#fff;color:#bd2562;width:14px;height:14px;border-radius:50% 50% 50% 18%;
+ padding:4px;box-shadow:0 1px 6px #37264726;transition:scale .2s
+}
+body>.sc-talk:is(:hover,:focus-visible) svg{scale:1.12}
+body>.sc-talk[aria-expanded=true] svg{display:none}
+body>#sc-mascot-tip{
+ --tip-bg:white;--tip-text:#202643;--tip-link:#a21d53;--tip-soft:#ffeaf3;--tip-sub:#5e6378;
+ position:fixed;z-index:24;isolation:isolate;box-sizing:border-box;
+ width:min(290px,calc(100vw - 22px));padding:10px 16px 14px;
+ color:var(--tip-text);background:var(--tip-bg);border-radius:22px;
+ box-shadow:0 9px 32px #1619382b,0 0 0 1px #64729824;
+ font-size:16px;line-height:1.55;text-align:left
+}
+body>#sc-mascot-tip.night{
+ --tip-bg:#293751;--tip-text:#fff9fc;--tip-link:#ffb1d2;--tip-soft:#54344f;--tip-sub:#c9d2e7
+}
+#sc-mascot-tip:after{
+ content:"";width:16px;height:16px;position:absolute;bottom:-7px;
+ left:calc(var(--tip-x) - 8px);background:inherit;transform:rotate(45deg);border-radius:3px;z-index:-1
+}
+#sc-mascot-tip.below:after{bottom:auto;top:-7px}
+#sc-mascot-tip>div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#sc-mascot-tip strong{font-size:15px;color:var(--tip-link)}
+#sc-mascot-tip p{color:inherit;margin:0 0 12px;line-height:1.6;font-size:16px;max-height:36dvh;overflow:auto;overscroll-behavior:contain}
+body>#sc-mascot-tip button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;color:var(--tip-sub);border-radius:15px}
+body>#sc-mascot-tip button.dismiss-tip{margin:-6px -10px 0 0}
+body>#sc-mascot-tip button.read-tip{flex:none;background:var(--tip-soft);color:var(--tip-link);font-size:14px;font-weight:650;padding:0 13px}
+#sc-mascot-tip small{font-size:12px;color:var(--tip-sub)}
+body>.sc-talk:focus-visible,body>#sc-mascot-tip button:focus-visible{outline:3px solid #539bfe;outline-offset:2px}
+body>.sc-talk[hidden],body>#sc-mascot-tip[hidden]{display:none}
+#app .cm-head+.friend-lane{margin:0 auto 8px}
+@media(prefers-reduced-motion:no-preference){
+ #sc-mascot-tip:not([hidden]){animation:friend-hello .21s ease-out;transform-origin:var(--tip-x) bottom}
+ #sc-mascot-tip.below:not([hidden]){transform-origin:var(--tip-x) top}
+ @keyframes friend-hello{from{opacity:.35;transform:scale(.92)}}
+}
+@media print{body>.sc-talk,body>#sc-mascot-tip{display:none}}

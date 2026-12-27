@@ -271,7 +271,11 @@ function drawFriend(c,p){
          oval(-2,1.9,.72,.72,"#ffcedc")
        },1-.16*side*yaw,1-blink*.94)
      }
-     at(dx,-17,0,()=>path("M-3.9 1L0 -2L3.9 1",null,mud,2.65))
+     if(p.talking){
+       const h=3.2+1.45*sin(clock*23)+.8*cos(clock*15)
+       oval(dx,-16,4.2,h,mud)
+       oval(dx,-16+h*.47,2.9,h*.36,"#ff7d9c")
+     }else at(dx,-17,0,()=>path("M-3.9 1L0 -2L3.9 1",null,mud,2.65))
      at(dx*.65+22,-44,.09,()=>{
        star(0,0,5.2,4,cream);oval(2,-8,1.55,1.55,cream);oval(6,-5,1.15,1.15,cream)
      })
@@ -281,9 +285,166 @@ function drawFriend(c,p){
  })
 }
 
+// Only curated instructions are spoken. Never read a student's page or form values aloud.
+function friendGuide(canvas,lane,route){
+ const main=lane.closest("main")
+ const selected=selector=>main?.querySelector(selector)?.textContent.trim()
+ function lesson(){
+   const key=route||"home"
+   const copy={
+     home:main?.querySelector(".start-service")
+       ?["หน้าแรก","อยากให้หนูพาไปไหนเอ่ย? แตะ “เข้าสู่บริการนักเรียน” แล้วเข้าด้วยบัญชีโรงเรียนนะคะ"]
+       :["หน้าแรก","หนูรวมข่าวกับกิจกรรมไว้ตรงนี้ค่ะ แตะ “เข้าสู่บริการ” เพื่อเลือกสิ่งที่อยากทำได้เลย"],
+     policies:["บริการนักเรียน","หนูรวมบริการไว้ให้แล้วค่ะ ลองแตะการ์ดที่สนใจ เช่น ค้นหาค่าย หรือแจ้งปัญหานะคะ"],
+     announcements:["ข่าวสภา","หาข่าวอยู่ใช่ไหมคะ? พิมพ์คำสั้น ๆ ในช่องค้นหา แล้วแตะ “อ่านต่อ” ได้เลย"],
+     calendar:["ปฏิทิน","อยากรู้วันสอบหรือวันหยุดไหมคะ? เลือกเดือน แล้วแตะวันที่อยากดูได้เลย"],
+     directory:["ทำเนียบ","อยากรู้ว่าใครอยู่ทีมไหน? เลือกกลุ่มกับปี แล้วพิมพ์ชื่อได้เลยค่ะ"],
+     "council-policies":["นโยบายสภา","ตรงนี้ดูนโยบายสภาได้ค่ะ เลือกปี แล้วแตะ “อ่านรายละเอียด” ที่เรื่องที่สนใจนะคะ"],
+     contact:["ติดต่อเรา","อยากคุยกับสภาใช่ไหมคะ? เลื่อนดูช่องทางติดต่อ แล้วแตะช่องทางที่สะดวกได้เลย"],
+     guide:["วิธีใช้เว็บไซต์","ติดตรงไหนเอ่ย? แตะหัวข้อที่สงสัย แล้วลองทำตามทีละขั้นนะคะ"],
+     terms:["ข้อกำหนด","ตรงนี้มีกติกาการใช้เว็บค่ะ แตะหัวข้อเพื่ออ่านก่อนเริ่มใช้งานนะคะ"],
+     pdpa:["ความเป็นส่วนตัว","อยากรู้ว่าเว็บเก็บข้อมูลอะไรบ้าง? ลองแตะหัวข้อที่สนใจเพื่ออ่านได้เลยค่ะ"],
+     admin:["แผงผู้ดูแล","เลือกหมวดที่อยากจัดการก่อนนะคะ แก้ไขเสร็จแล้ว อย่าลืมกดบันทึกด้วยค่ะ"],
+     "policies/pm25":["ฝุ่นและอากาศ","หน้านี้ดูค่าฝุ่นแถวโรงเรียนค่ะ ดูเวลาอัปเดต แล้วเลื่อนลงไปดูพยากรณ์ได้นะคะ"],
+     "policies/school-map":["แผนที่โรงเรียน","หลงทางเหรอคะ? พิมพ์เลขห้องหรือชื่ออาคาร แล้วแตะผลค้นหาเพื่อดูตำแหน่งเลยค่ะ"]
+   }
+   if(key==="policies/academic")return selected(".tabs .active")?.includes("ชีท")
+     ?["ชีทและแบบทดสอบ","เลือกชั้นกับวิชาที่อยากทบทวน แล้วแตะเปิดชีทได้เลยค่ะ"]
+     :["คำนวณเกรด","ลองเลือกสัดส่วนคะแนน แล้วกรอกคะแนนเก็บดูนะคะ จะได้รู้ว่าต้องทำอีกกี่คะแนน"]
+   if(key==="policies/portfolio-camp"){
+     const tab=selected('.pf-tabs [aria-pressed=true]')
+     if(tab?.includes("ค่าย"))return ["ค่ายและแข่งขัน","อยากไปค่ายไหนเอ่ย? พิมพ์เรื่องที่ชอบ แล้วเปิดดูรายละเอียดกับวันปิดรับสมัครนะคะ"]
+     if(tab?.includes("มหาวิทยาลัย"))return ["มหาวิทยาลัย","ลองพิมพ์ชื่อมหาวิทยาลัยที่สนใจ แล้วแตะดูข้อมูลได้เลยค่ะ"]
+     if(tab?.includes("บันทึก"))return ["บันทึกไว้","ของที่กดเก็บไว้จะมาอยู่ตรงนี้ค่ะ แตะรายการที่สนใจเพื่อเปิดดูอีกครั้งนะคะ"]
+     return ["เก็บพอร์ตเก็บค่าย","ตรงนี้ดูตัวอย่างพอร์ตได้ค่ะ ถ้าอยากหาค่าย ให้แตะ “ค่ายและแข่งขัน” นะคะ"]
+   }
+   if(key==="policies/community"){
+     const tab=selected(".board-chooser summary strong")
+     if(tab==="ห้องพูดคุย")return [tab,"เลือกห้องที่อยากคุย แล้วพิมพ์ข้อความได้เลยค่ะ เก็บข้อมูลส่วนตัวไว้กับตัวนะคะ"]
+     if(tab==="โพสต์ของฉัน")return [tab,"ตรงนี้รวมโพสต์ของเราไว้ค่ะ ลองดูสถานะของแต่ละโพสต์นะคะ"]
+     if(tab==="โพล")return [tab,"มาโหวตกันค่ะ อ่านคำถาม แล้วแตะตัวเลือกที่ชอบนะคะ"]
+     if(tab==="หาเพื่อนร่วมทีม")return [tab,"มาหาเพื่อนร่วมทีมกันค่ะ ลองค้นหากิจกรรมที่ชอบ หรือแตะ “เขียนโพสต์” เพื่อชวนเพื่อนนะคะ"]
+     return ["คอมมูนิตี้","เลือกหมวดของหายหรือพบของ แล้วแตะ “เขียนโพสต์” นะคะ บอกลักษณะของไว้ก็พอค่ะ"]
+   }
+   if(key==="feedback")return main?.querySelector(".sc-inbox")
+     ?["เรื่องของฉัน","ตรงนี้ดูเรื่องที่เคยส่งค่ะ เลือกเรื่องที่อยากติดตาม เพื่อดูคำตอบจากสภานะคะ"]
+     :["แจ้งปัญหา","มีเรื่องอยากบอกสภาไหมคะ? เลือกประเภท เล่าเรื่องสั้น ๆ แล้วกดส่งได้เลย"]
+   return copy[key]||["วิธีใช้หน้านี้","ลองแตะเมนูด้านบน แล้วเลือก “ช่วยเหลือ” เพื่อดูวิธีใช้ทีละขั้นนะคะ"]
+ }
+ const hit=document.createElement("button"),box=document.createElement("section")
+ const id="sc-mascot-tip"
+ hit.className="sc-talk";hit.type="button";hit.hidden=true
+ hit.setAttribute("aria-label","ถามน้องสภาว่าหน้านี้ใช้ยังไง")
+ hit.setAttribute("aria-expanded","false");hit.setAttribute("aria-controls",id)
+ hit.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m5-9v14m6-11v8m5-6v4"/></svg>'
+ box.id=id;box.hidden=true;box.lang="th"
+ box.setAttribute("aria-label","น้องสภาแนะนำหน้านี้")
+ box.innerHTML='<div><strong></strong><button type="button" class="dismiss-tip" aria-label="ปิดคำแนะนำ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p></p><div><button class="read-tip" type="button"></button><small role="status"></small></div>'
+ const title=box.querySelector("strong"),words=box.querySelector("p"),read=box.querySelector(".read-tip"),notice=box.querySelector("small")
+ const synth=window.speechSynthesis
+ words.id=id+"-text";read.setAttribute("aria-describedby",words.id)
+ let utterance,guard,started=false,holding=false,anchorX=0,anchorY=0,head=0
+ function label(busy){
+   read.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(busy?
+     '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>':
+     '<path d="M4 9h4l5-4v14l-5-4H4zM17 9q3 3 0 6M20 6q5 6 0 12"/>')+'</svg>'+(busy?'หยุดเสียง':'ฟังอีกครั้ง')
+ }
+ function end(cancel=true){
+   clearTimeout(guard)
+   const old=utterance
+   utterance=null;started=false
+   if(old&&cancel)synth.cancel()
+   label(false)
+ }
+ function unavailable(){
+   end()
+   notice.textContent="ยังเล่นเสียงไทยไม่ได้ค่ะ"
+ }
+ function speak(){
+   end();notice.textContent=""
+   if(!synth||!window.SpeechSynthesisUtterance)return unavailable()
+   try{
+     // Start synchronously inside the tap gesture, also on mobile Safari.
+     const voices=synth.getVoices()
+     const voice=voices.filter(v=>/^th(?:[-_]|$)/i.test(v.lang))
+       .sort((a,b)=>Number(b.localService)-Number(a.localService))[0]
+     if(!voice&&voices.length)return unavailable()
+     const line=new SpeechSynthesisUtterance(words.textContent.replace(/[“”]/g,""))
+     utterance=line;line.lang="th-TH"
+     if(voice)line.voice=voice
+     line.pitch=1.32;line.rate=.98;line.volume=1
+     label(true)
+     line.onstart=()=>{if(utterance===line)started=true}
+     line.onend=()=>{if(utterance===line)end(false)}
+     line.onerror=()=>{if(utterance===line)unavailable()}
+     guard=setTimeout(()=>{if(utterance===line)unavailable()},20000)
+     synth.speak(line)
+   }catch{unavailable()}
+ }
+ function position(){
+   const view=window.visualViewport,L=view?.offsetLeft||0,T=view?.offsetTop||0
+   const W=view?.width||innerWidth,H=view?.height||innerHeight
+   const w=box.offsetWidth,h=box.offsetHeight
+   const above=anchorY-head-h-12>T+68||anchorY+12+h>T+H
+   const left=Math.max(L+10,Math.min(L+W-w-10,anchorX-w/2))
+   const top=Math.max(T+8,Math.min(T+H-h-8,above?anchorY-head-h-12:anchorY+12))
+   box.style.left=left+"px";box.style.top=top+"px"
+   box.style.setProperty("--tip-x",Math.max(20,Math.min(w-20,anchorX-left))+"px")
+   box.classList.toggle("below",!above)
+ }
+ function close(focus=false){
+   holding=false
+   if(box.hidden)return
+   end();box.hidden=true;hit.setAttribute("aria-expanded","false")
+   if(focus)hit.focus({preventScroll:true})
+ }
+ function ask(e){
+   holding=false
+   if(!box.hidden){close();return}
+   const [name,tip]=lesson()
+   title.textContent=name;words.textContent=tip
+   box.hidden=false;hit.setAttribute("aria-expanded","true")
+   speak();position()
+   if(e.detail===0)read.focus({preventScroll:true})
+ }
+ function outside(e){
+   if(!hit.contains(e.target)&&!box.contains(e.target))close()
+ }
+ function key(e){if(e.key==="Escape"&&!box.hidden)close(true)}
+ function release(){holding=false}
+ function hide(){if(document.hidden)close()}
+ function place(x,y,h,air,hidden){
+   if(hidden){hovered=false;hit.hidden=true;close();return}
+   hit.hidden=false
+   const moved=anchorX!==x||anchorY!==y-air||head!==h*.92
+   anchorX=x;anchorY=y-air;head=h*.92
+   if(moved&&!box.hidden)position()
+   hit.style.transform="translate3d("+(x-Math.max(23,h*.33))+"px,"+(anchorY-head)+"px,0)"
+   hit.style.width=Math.max(46,h*.66)+"px";hit.style.height=Math.max(46,head)+"px"
+ }
+ function dark(on){box.classList.toggle("night",on)}
+ let hovered=false
+ hit.onpointerenter=e=>{hovered=e.pointerType==="mouse"}
+ hit.onpointerleave=()=>{hovered=false}
+ hit.onpointerdown=()=>{holding=true}
+ hit.onclick=ask
+ read.onclick=()=>utterance?end():speak()
+ box.querySelector(".dismiss-tip").onclick=()=>close(true)
+ document.body.append(hit,box)
+ const listeners=[[document,"pointerdown",outside],[document,"pointerup",release],[document,"pointercancel",release],
+   [document,"keydown",key],[document,"visibilitychange",hide],[window,"pagehide",()=>close()],
+   [window,"resize",()=>close()],[window,"scroll",()=>close()],[window,"blur",()=>close()]]
+ for(const [el,event,fn] of listeners)el.addEventListener(event,fn,{passive:true})
+ return {place,dark,close,get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
+   get talking(){return started},
+   destroy(){close();hit.remove();box.remove()
+     for(const [el,event,fn] of listeners)el.removeEventListener(event,fn)
+   }}
+}
+
 // The companion keeps a short, per-mount memory. All positions are viewport
 // coordinates at the feet. The reserved lane is still home at the top of the page.
-function playFriend(lane,theme){
+function playFriend(lane,theme,route){
  const canvas=document.createElement("canvas"),c=canvas.getContext("2d")
  if(!c)return
  const {abs,min,max,hypot,sin,cos,exp,PI,random,sign}=Math
@@ -295,6 +456,7 @@ function playFriend(lane,theme){
  canvas.setAttribute("aria-hidden","true")
  canvas.className="council-companion";canvas.dataset.action="watch"
  document.body.append(canvas)
+ const guide=friendGuide(canvas,lane,route)
  const side=188,dpr=min(3,devicePixelRatio||1)
  canvas.width=canvas.height=Math.ceil(side*dpr)
  const pick=values=>values[Math.floor(random()*values.length)]
@@ -336,7 +498,7 @@ function playFriend(lane,theme){
    let weight=0
    const seen=new Set()
    for(const [dx,dy] of [[0,-25],[-17,-10],[17,-10],[-16,-43],[16,-43]]){
-     const node=document.elementFromPoint(X+dx,Y+dy)
+     const node=document.elementsFromPoint(X+dx,Y+dy).find(el=>!el.closest(".sc-talk,#sc-mascot-tip"))
      if(!node)continue
      if(node.closest('header,dialog,input,textarea,select,label,summary,[contenteditable=true]'))return 500
      const link=node.closest(ui)
@@ -429,7 +591,8 @@ function playFriend(lane,theme){
    c.lineCap=c.lineJoin="round"
    const elapsed=now-since
    const blink=max(sleep,1-abs((now+.52)%3.35-1.8)*10,1-abs(now%8-2.1)*12)
-   drawFriend(c,{theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   drawFriend(c,{talking:guide.talking,theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   if(guide.open)return
    const heart=mode==="love",dream=mode==="sleep"
    if(heart||dream||mode==="play"){
      c.translate(0,-160-air/unit)
@@ -457,6 +620,8 @@ function playFriend(lane,theme){
        canvas.hidden=false;canvas.style.opacity="1"
      }
      height=home.height;paint(0,0,0)
+     const r=lane.getBoundingClientRect()
+     guide.place(r.left+r.width*.71,r.bottom,height,0,r.bottom<65||r.top>innerHeight||!!document.querySelector('dialog[open],header .expanded,header .opened'))
      canvas.style.transform="translate3d("+(lane.clientWidth*.71-side/2)+"px,"+(height-side)+"px,0)"
      return
    }
@@ -476,12 +641,23 @@ function playFriend(lane,theme){
      }else if(blocked&&now>=retry)blocked=false
    }
    canvas.hidden=quiet||view.W<130||view.H<220
-   if(canvas.hidden)return
+   if(canvas.hidden){guide.place(0,0,0,0,true);return}
    const approach=(a,b,k)=>a+(b-a)*(1-exp(-k*dt))
    if(!free){
      ty=home.y;tx=clamp(home.left,home.right,tx);blocked=false
      if(now<1.1&&mode==='watch'){x=tx=home.left+(home.right-home.left)*.73;y=ty}
    }
+   if(guide.open||guide.held){
+     if(!guide.open)return
+     if(mode!=="guide"){
+       act("guide",1);leap=-5;tx=x;ty=y;rest=now;call=null
+     }
+     face=approach(face,0,12);look=0;pace=0;wave=approach(wave,now-since<.62?1:0,11)
+     tilt=.09*sin(4*now)
+     canvas.style.opacity="1"
+     guide.place(x,y,height,0,false);paint(0,0,0);return
+   }
+   if(mode==="guide")settle("watch")
    decide()
    const age=now-since,dx=tx-x,dy=ty-y,d=hypot(dx,dy)
    const chasing=["come","follow","return"].includes(mode)
@@ -511,6 +687,7 @@ function playFriend(lane,theme){
    wave=approach(wave,mode==="wave"||mode==="love"?1:0,10)
    tilt=approach(tilt,sleep*.28+(1-pace)*(watching?focus*.18:.125*sin(now*2))+.09*sin(u*PI*2),9)
    canvas.style.opacity=blocked?".34":"1"
+   guide.place(x,y,height,air,false)
    paint(air,squash,sleep)
  }
  function refresh(){
@@ -538,7 +715,7 @@ function playFriend(lane,theme){
    call=tap;attention=now+2;eyeX=tap.x;rest=now;scrolled=0
  }
  function gaze(e){
-   if(e.pointerType!=="mouse"||quiet||reduce.matches)return
+   if(guide.open||guide.held||e.pointerType!=="mouse"||quiet||reduce.matches)return
    eyeX=e.clientX;attention=now+1.2
    if(hypot(x-eyeX,y-height*.43-e.clientY)<height*.5&&now-since>1.4&&mode!=="wave"){
      settle("wave");jump(10);rest=now
@@ -550,6 +727,7 @@ function playFriend(lane,theme){
  for(const [node,event,fn] of listeners)node?.addEventListener(event,fn,{passive:true})
  function wardrobe(){
    night=!!page?.classList.contains("dark")
+   guide.dark(night)
    canvas.dataset.outfit=theme
    canvas.dataset.night=String(night)
    refresh()
@@ -560,7 +738,7 @@ function playFriend(lane,theme){
  observer.observe(lane);observer.observe(page||lane)
  wardrobe()
  return ()=>{
-   modeObserver.disconnect();observer.disconnect();cancelAnimationFrame(raf);canvas.remove()
+   guide.destroy();modeObserver.disconnect();observer.disconnect();cancelAnimationFrame(raf);canvas.remove()
    for(const [node,event,fn] of listeners)node?.removeEventListener(event,fn)
  }
 }
@@ -570,13 +748,13 @@ function CouncilFriend({hero=false,route,theme}){
  Qt.useLayoutEffect(()=>{
    if(theme==="mourning")return
    if(hero)return playFriend(ref.current,theme)
-   const heading=document.querySelector("#main .page-title, #main .info-hero, #main .console-banner")
+   const heading=document.querySelector("#main .page-title, #main .info-hero, #main .console-banner, #main .cm-head")
    if(!heading)return
    const lane=document.createElement("div")
    lane.className="friend-lane"
    lane.setAttribute("aria-hidden","true")
    heading.after(lane)
-   const stop=playFriend(lane,theme)
+   const stop=playFriend(lane,theme,route)
    return ()=>{stop?.();lane.remove()}
  },[hero,route,theme])
  return hero&&theme!=="mourning"?Qt.createElement("div",{className:"friend-lane friend-cover",ref,"aria-hidden":true}):null
@@ -588,7 +766,7 @@ export function mascot97(source){
    source=source.replace(key,()=>replacement)
  }
  const marker="function CouncilSky({theme,hero=false,preview=false})"
- swap(marker,[drawFriend,playFriend,CouncilFriend].map(f=>f.toString()).join("\n")+"\n"+marker)
+ swap(marker,[drawFriend,friendGuide,playFriend,CouncilFriend].map(f=>f.toString()).join("\n")+"\n"+marker)
  const sky='a&&A.jsx(CouncilSky,{theme:E}),'
  swap(sky,sky+'a&&A.jsx(CouncilFriend,{theme:E,route:a}),')
  const cover='h(CouncilSky,{theme:GI(day||ka(),site),hero:true}),'
