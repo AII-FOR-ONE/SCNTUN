@@ -106,7 +106,6 @@ body dialog.sc-room.night{--sheet:#18233a;--paper:#253453;--txt:#f6f7ff;--accent
 
 body>.sc-talk{transition:none!important}
 /* The compact cover keeps its campus photo. */
-#app .service-tiles .sea-index,#app .service-tiles .sea-more{display:none}
 #app .hero .sc-dock{display:contents}
 #app .page.home #main section.hero .hero-copy #council-title span{color:#ffdaed!important}
 #app .page.home #main section.hero:has([data-scene=mourning]) .hero-copy #council-title span{color:white!important}
@@ -132,22 +131,6 @@ body>canvas.council-companion{pointer-events:none!important}
  #app .page.home #main .hero .sc-dock{display:flex;gap:8px;position:absolute;bottom:32px;left:max(4vw,(100vw - 1180px)/2);z-index:4}
  #app .page.home #main .hero .sc-dock button{position:static;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid #ffffff55;border-radius:12px;background:#15133ac9;color:white;font-size:14px;font-weight:600;padding:0 14px}
  #app .page.home #main .hero .sc-dock button:hover{background:#423183}
- #app #hub .student-hub .journal-heading{margin:8px 0 26px}
- #app .page #hub .service-tiles [data-service]{border-radius:20px;min-height:178px;align-content:center;gap:5px;padding:25px 36% 24px 24px;background:linear-gradient(116deg,#201953,#392e86 74%,#5454c0);color:white;box-shadow:0 9px 23px #0e08401c;isolation:isolate;border:1px solid #8988fc42}
- #app .page #hub .service-tiles [data-service]:after{display:none}
- #app .page #hub .service-tiles [data-service] i{display:block;position:absolute;right:0;top:50%;translate:0 -50%;width:38%;height:auto;aspect-ratio:1;filter:drop-shadow(0 10px 10px #06052e52);background:var(--icons) var(--pos,0 0)/300% 200% no-repeat;pointer-events:none}
- #app .page #hub .service-tiles [data-service] i svg{display:none}
- #app [data-service=portfolio-camp]{--pos:50% 0}
- #app [data-service=community]{--pos:100% 0}
- #app [data-service=pm25]{--pos:0 100%}
- #app [data-service=school-map]{--pos:50% 100%}
- #app [data-service=feedback]{--pos:100% 100%}
- #app .page #hub .service-tiles [data-service] strong{color:#fff;font-size:21px}
- #app .page #hub .service-tiles [data-service] span{color:#d6dafc;line-height:1.5;font-size:14px}
- #app #hub .service-tiles [data-service] .sea-more{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#bceaff;margin-top:12px;font-weight:600}
- #app #hub .service-tiles [data-service] .sea-more svg{color:inherit;width:15px;height:15px;margin:0}
- #app .page #hub .service-tiles [data-service] .tile-star{top:9px;right:9px;stroke:#fff}
- #app .page #hub .service-tiles [data-favourite=true]{border-color:#ffd679}
 }
 @media(prefers-reduced-motion:no-preference){
  #app .nav .campus-menu[open]>div{animation:openMenu .18s ease-out}

@@ -25,10 +25,8 @@ function QuickServices(){
       return h(edit?"button":"a",{key:id,"data-service":id,"data-favourite":active,
         ...edit?{type:"button","aria-pressed":active,onClick:()=>toggle(id)}:{href:id==="feedback"?"/feedback":"/policies/"+id}},
         h("i",{"aria-hidden":true},icon(symbol)),
-        h("b",{className:"sea-index","aria-hidden":true},String(catalog.findIndex(row=>row[0]===id)+1).padStart(2,"0")),
         h("strong",null,title),
         h("span",null,desc),
-        h("small",{className:"sea-more"},edit?(active?"เอาออก":"ปักหมุด"):"เปิดบริการ",h(Arrow,{size:15})),
         (active||edit)&&h("svg",{className:"tile-star",viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:"M12 2l3.2 6.4 7 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7-1Z"})))
     })))
 }
