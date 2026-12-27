@@ -3,10 +3,10 @@
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
 1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-voice-100`. The script verifies both inputs. Run `node --check council-voice-100/app.js`.
+2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-voice-101`. The script verifies both inputs. Run `node --check council-voice-101/app.js`.
 3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
-4. Upload the two assets to scntun-site/council-voice-100 in R2 and verify their digests. In the v99 Worker source replace the four council-wardrobe-99 prefixes with council-voice-100. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
-5. To roll back, redeploy scntun Worker version 99 (d9319943-74cf-401e-9680-4ebb63790fa5). Retain both asset prefixes and the database counters.
+4. Upload the two assets to scntun-site/council-voice-101 in R2 and verify their digests. In the v100 Worker source replace the four council-voice-100 prefixes with council-voice-101. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
+5. To roll back, redeploy scntun Worker version 100 (11700796-6297-4c50-ba30-823c7eec5c85). Retain both asset prefixes and the database counters.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
 
@@ -29,3 +29,4 @@ Version 98 moves the same mascot into a pointer-transparent viewport layer. Its 
 Version 99 dresses the companion according to the resolved calendar or admin theme. Switching the page to dark mode adds the moon cap with a matching holiday pin, including in reduced motion. Test all ten festive outfits and both modes. The default day appearance and the quiet mourning mode are unchanged.
 
 Tap the mascot or focus it and press Enter to hear a short Thai guide for the current page or tab. The browser uses speech synthesis, preferring a local Thai voice. Only preset text is spoken. Without Thai speech the bubble still works. Test replay, stop, Escape, scrolling and navigation on mobile and desktop.
+On iOS, check media volume during the short pop and narration. The audio session returns to its previous default on stop. Use the hearing help button and replay to test a second Thai voice or platform selection.

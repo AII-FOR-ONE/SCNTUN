@@ -71,3 +71,8 @@ body>.sc-talk[hidden],body>#sc-mascot-tip[hidden]{display:none}
  @keyframes friend-hello{from{opacity:.35;transform:scale(.92)}}
 }
 @media print{body>.sc-talk,body>#sc-mascot-tip{display:none}}
+
+body>#sc-mascot-tip button.sound-help{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+body>#sc-mascot-tip button.sound-help[hidden],#sc-mascot-tip small:empty{display:none}
+#sc-mascot-tip>div:last-child{flex-wrap:wrap;gap:6px}
+#sc-mascot-tip small:not(:empty){font-size:13px;flex-basis:100%}

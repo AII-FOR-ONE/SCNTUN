@@ -344,40 +344,102 @@ function friendGuide(canvas,lane,route){
  const synth=window.speechSynthesis
  words.id=id+"-text";read.setAttribute("aria-describedby",words.id)
  let utterance,guard,started=false,holding=false,anchorX=0,anchorY=0,head=0
+ let session,context,alternate=false,scrollOrigin=0
+ const help=document.createElement("button")
+ help.type="button";help.className="sound-help";help.textContent="ไม่ได้ยินเสียง?"
+ read.after(help)
+ help.onclick=()=>{
+   alternate=true
+   end()
+   status("ปิดโหมดเงียบ เช็กหูฟัง แล้วแตะฟังอีกครั้งพร้อมกดเพิ่มเสียงนะคะ")
+ }
+ function status(message=""){
+   notice.textContent=message
+   help.hidden=!!message
+   if(!box.hidden)position()
+ }
  function label(busy){
    read.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(busy?
      '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>':
      '<path d="M4 9h4l5-4v14l-5-4H4zM17 9q3 3 0 6M20 6q5 6 0 12"/>')+'</svg>'+(busy?'หยุดเสียง':'ฟังอีกครั้ง')
+ }
+ function thaiVoices(){
+   try{
+     return synth.getVoices().filter(v=>/^th(?:[-_]|$)/i.test(v.lang))
+       .sort((a,b)=>Number(b.localService)-Number(a.localService))
+   }catch{return []}
+ }
+ // Allow the browser to populate its voice list before the first gesture.
+ if(synth)thaiVoices()
+ function startAudio(){
+   // Ask WebKit for media playback only during this user-initiated guide.
+   try{
+     const audio=navigator.audioSession
+     if(audio?.type==="auto"){
+       audio.type="playback"
+       session=audio
+     }
+   }catch{}
+   // A soft bubble pop makes the media output audible even before speech starts.
+   try{
+     const AudioEngine=window.AudioContext||window.webkitAudioContext
+     if(!AudioEngine)return
+     context=new AudioEngine()
+     if(context.state!=="running")context.resume().catch(()=>{})
+     const t=context.currentTime,osc=context.createOscillator(),gain=context.createGain()
+     osc.frequency.setValueAtTime(410,t)
+     osc.frequency.exponentialRampToValueAtTime(965,t+.084)
+     gain.gain.setValueAtTime(0,t)
+     gain.gain.linearRampToValueAtTime(.065,t+.012)
+     gain.gain.exponentialRampToValueAtTime(.0001,t+.115)
+     osc.connect(gain);gain.connect(context.destination)
+     osc.start(t);osc.stop(t+.12)
+   }catch{}
  }
  function end(cancel=true){
    clearTimeout(guard)
    const old=utterance
    utterance=null;started=false
    if(old&&cancel)synth.cancel()
+   try{context?.close().catch(()=>{})}catch{}
+   context=null
+   try{if(session?.type==="playback")session.type="auto"}catch{}
+   session=null
    label(false)
  }
- function unavailable(){
-   end()
-   notice.textContent="ยังเล่นเสียงไทยไม่ได้ค่ะ"
+ function unavailable(message){
+   end();alternate=true
+   status(message||"ลองแตะฟังอีกครั้ง หรือเช็กเสียงภาษาไทยในเครื่องนะคะ")
  }
  function speak(){
-   end();notice.textContent=""
-   if(!synth||!window.SpeechSynthesisUtterance)return unavailable()
+   end();status()
+   if(!synth||!window.SpeechSynthesisUtterance)return unavailable("เปิดหน้านี้ใน Safari หรือ Chrome เพื่อฟังเสียงนะคะ")
    try{
-     // Start synchronously inside the tap gesture, also on mobile Safari.
-     const voices=synth.getVoices()
-     const voice=voices.filter(v=>/^th(?:[-_]|$)/i.test(v.lang))
-       .sort((a,b)=>Number(b.localService)-Number(a.localService))[0]
-     if(!voice&&voices.length)return unavailable()
+     const voices=thaiVoices()
      const line=new SpeechSynthesisUtterance(words.textContent.replace(/[“”]/g,""))
-     utterance=line;line.lang="th-TH"
+     line.lang="th-TH"
+     // On retry allow the platform to resolve Thai itself if the first voice failed.
+     const voice=voices[alternate?1:0]
      if(voice)line.voice=voice
-     line.pitch=1.32;line.rate=.98;line.volume=1
+     line.pitch=alternate?1.1:1.32;line.rate=.98;line.volume=1
+     alternate=false
+     utterance=line
      label(true)
-     line.onstart=()=>{if(utterance===line)started=true}
+     line.onstart=()=>{
+       if(utterance!==line)return
+       started=true
+       clearTimeout(guard)
+       guard=setTimeout(()=>{if(utterance===line)end()},25000)
+     }
      line.onend=()=>{if(utterance===line)end(false)}
-     line.onerror=()=>{if(utterance===line)unavailable()}
-     guard=setTimeout(()=>{if(utterance===line)unavailable()},20000)
+     line.onerror=e=>{
+       if(utterance===line)unavailable(["voice-unavailable","language-unavailable"].includes(e.error)?
+         "เลือกเสียงภาษาไทยในการตั้งค่าเครื่อง แล้วแตะฟังอีกครั้งนะคะ":"")
+     }
+     guard=setTimeout(()=>{if(utterance===line)unavailable()},4500)
+     startAudio()
+     if(synth.paused)synth.resume()
+     // Keep speak in the original tap, without awaiting audio startup.
      synth.speak(line)
    }catch{unavailable()}
  }
@@ -404,7 +466,7 @@ function friendGuide(canvas,lane,route){
    const [name,tip]=lesson()
    title.textContent=name;words.textContent=tip
    box.hidden=false;hit.setAttribute("aria-expanded","true")
-   speak();position()
+   scrollOrigin=window.scrollY;alternate=false; speak();position()
    if(e.detail===0)read.focus({preventScroll:true})
  }
  function outside(e){
@@ -433,7 +495,8 @@ function friendGuide(canvas,lane,route){
  document.body.append(hit,box)
  const listeners=[[document,"pointerdown",outside],[document,"pointerup",release],[document,"pointercancel",release],
    [document,"keydown",key],[document,"visibilitychange",hide],[window,"pagehide",()=>close()],
-   [window,"resize",()=>close()],[window,"scroll",()=>close()],[window,"blur",()=>close()]]
+   [window,"resize",()=>{if(!box.hidden)position()}],
+   [window,"scroll",()=>{if(Math.abs(window.scrollY-scrollOrigin)>20)close()}]]
  for(const [el,event,fn] of listeners)el.addEventListener(event,fn,{passive:true})
  return {place,dark,close,get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
    get talking(){return started},
