@@ -295,23 +295,23 @@ function friendGuide(canvas,lane,route){
  const lines={
  "guest": [
   "หน้าแรก",
-  "สวัสดีค่ะ แตะเข้าสู่บริการ แล้วใช้บัญชีโรงเรียนนะคะ"
+  "สวัสดีค่ะ กดเข้าสู่บริการตรงนี้ แล้วใช้บัญชีโรงเรียนได้เลยนะ"
  ],
  "home": [
   "หน้าแรก",
-  "มาแล้วค่ะ เลื่อนลงมาดูข่าวกับกิจกรรมกันนะ"
+  "วันนี้มีอะไรบ้างนะ? เลื่อนลงมาดูด้วยกันเลยค่ะ"
  ],
  "policies": [
   "บริการนักเรียน",
-  "เลือกการ์ดที่สนใจ หนูจะพาไปหน้าบริการค่ะ"
+  "อยากทำอะไรเอ่ย? แตะรูปที่สนใจได้เลยค่ะ"
  ],
  "bulletin": [
   "ข่าวประชาสัมพันธ์",
-  "ปัดดูข่าวข้าง ๆ แล้วแตะอ่านต่อได้เลยค่ะ"
+  "อยากอ่านเรื่องไหนเอ่ย? ปัดดูข่าวแล้วแตะอ่านต่อได้เลยค่ะ"
  ],
  "events": [
   "กิจกรรมที่กำลังจะมาถึง",
-  "ตรงนี้มีกิจกรรมใกล้ถึงแล้ว ลองดูวันจัดกันนะคะ"
+  "มีกิจกรรมไหนที่อยากไปบ้าง? ลองดูวันที่ตรงนี้นะคะ"
  ],
  "survey": [
   "แบบสอบถาม",
@@ -319,7 +319,7 @@ function friendGuide(canvas,lane,route){
  ],
  "calendar": [
   "ปฏิทิน",
-  "เลือกเดือน แล้วแตะวันที่อยากดูได้เลยค่ะ"
+  "วันไหนว่างบ้างนะ? ลองแตะวันที่อยากดูได้เลยค่ะ"
  ],
  "agenda": [
   "กำหนดการ",
@@ -331,7 +331,7 @@ function friendGuide(canvas,lane,route){
  ],
  "send": [
   "ส่งเสียงถึงสภา",
-  "อยากเสนอไอเดียไหมคะ แตะส่งเรื่องถึงสภาได้เลย"
+  "อยากเสนอไอเดียไหมคะ? แตะส่งเรื่องถึงสภาได้เลย"
  ],
  "inbox": [
   "เรื่องของฉัน",
@@ -339,7 +339,7 @@ function friendGuide(canvas,lane,route){
  ],
  "stats": [
   "สถิติผู้เข้าชม",
-  "หนูแยกจำนวนผู้เข้าชม กับจำนวนครั้งที่เปิดหน้าไว้ค่ะ"
+  "ฝั่งซ้ายนับเบราว์เซอร์ที่เข้ามา ส่วนฝั่งขวานับว่าเปิดหน้ากี่ครั้งค่ะ"
  ],
  "links": [
   "ลิงก์ท้ายหน้า",
@@ -379,7 +379,7 @@ function friendGuide(canvas,lane,route){
  ],
  "pdpa": [
   "ความเป็นส่วนตัว",
-  "อยากรู้ว่าเว็บเก็บอะไรบ้าง แตะเปิดทีละข้อได้เลย"
+  "อยากรู้ว่าเว็บเก็บอะไรบ้าง? แตะเปิดทีละข้อได้เลย"
  ],
  "admin": [
   "แผงผู้ดูแล",
@@ -621,7 +621,7 @@ function friendGuide(canvas,lane,route){
    guest:"ถ้าอยากอ่านข่าวก่อน เลื่อนลงไปที่ข่าวประชาสัมพันธ์ได้เลยค่ะ",
    policies:"ถ้าอยากหาค่าย ให้แตะการ์ดพอร์ตและค่ายนะคะ",
    bulletin:"ถ้าหาข่าวไม่เจอ แตะดูข่าวทั้งหมด แล้วพิมพ์คำที่จำได้ค่ะ",
-   announcements:"ยังหาไม่เจอเหรอคะ ลองเลือกทุกหมวดแล้วค้นหาอีกทีนะ",
+   announcements:"ยังหาไม่เจอเหรอคะ? ลองเลือกทุกหมวดแล้วค้นหาอีกทีนะ",
    news:"อ่านจบแล้ว แตะกากบาทเพื่อกลับมาดูข่าวอื่นค่ะ",
    calendar:"อยากดูเดือนอื่น ลองแตะลูกศรข้างชื่อเดือนนะคะ",
    agenda:"ถ้าอยากดูวันอื่น ลองแตะวันที่ในปฏิทินนะคะ",
@@ -662,6 +662,9 @@ function friendGuide(canvas,lane,route){
  box.setAttribute("aria-label","น้องสภาแนะนำหน้านี้")
  box.innerHTML='<div><strong></strong><button type="button" class="dismiss-tip" aria-label="ปิดคำแนะนำ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p></p><div><button class="read-tip" type="button"></button><small role="status"></small></div>'
  const title=box.querySelector("strong"),words=box.querySelector("p"),read=box.querySelector(".read-tip"),notice=box.querySelector("small")
+ // Only match a recording when its transcript matches exactly, including second hints.
+ const recordings=new Map([])
+ let player=null
  const synth=window.speechSynthesis
  words.id=id+"-text";read.setAttribute("aria-describedby",words.id)
  let utterance,guard,started=false,holding=false,anchorX=0,anchorY=0,head=0
@@ -687,7 +690,10 @@ function friendGuide(canvas,lane,route){
  function thaiVoices(){
    try{
      return synth.getVoices().filter(v=>/^th(?:[-_]|$)/i.test(v.lang))
-       .sort((a,b)=>Number(b.localService)-Number(a.localService))
+       .sort((a,b)=>{
+         const score=v=>Number(v.localService)*2+Number(/premium|enhanced|natural|คุณภาพสูง/i.test(v.name))
+         return score(b)-score(a)
+       })
    }catch{return []}
  }
  // Allow the browser to populate its voice list before the first gesture.
@@ -719,6 +725,14 @@ function friendGuide(canvas,lane,route){
  }
  function end(cancel=true){
    clearTimeout(guard)
+   const audio=player
+   player=null
+   if(audio){
+     audio.onplaying=audio.onwaiting=audio.onpause=audio.onended=audio.onerror=null
+     audio.pause()
+     audio.removeAttribute("src")
+     audio.load()
+   }
    const old=utterance
    utterance=null;started=false
    if(old&&cancel)synth.cancel()
@@ -734,34 +748,70 @@ function friendGuide(canvas,lane,route){
  }
  function speak(){
    end();status()
+   const file=recordings.get(words.textContent)
+   if(!file||alternate||!window.Audio)return speakDevice()
+   const audio=player=new Audio()
+   const fallback=()=>{
+     if(player!==audio)return
+     end()
+     speakDevice()
+   }
+   label(true)
+   audio.onplaying=()=>{
+     if(player!==audio)return
+     clearTimeout(guard);started=true
+   }
+   audio.onwaiting=()=>{if(player===audio){started=false;clearTimeout(guard);guard=setTimeout(fallback,5500)}}
+   audio.onpause=()=>{if(player===audio)started=false}
+   audio.onended=()=>{if(player===audio)end(false)}
+   audio.onerror=fallback
+   guard=setTimeout(fallback,5500)
+   try{
+     audio.src=file
+     audio.play()?.catch(fallback)
+   }catch{fallback()}
+ }
+ function speakDevice(){
    if(!synth||!window.SpeechSynthesisUtterance)return unavailable("เปิดหน้านี้ใน Safari หรือ Chrome เพื่อฟังเสียงนะคะ")
    try{
-     const voices=thaiVoices()
-     const line=new SpeechSynthesisUtterance(words.textContent.replace(/[“”]/g,""))
-     line.lang="th-TH"
-     // On retry allow the platform to resolve Thai itself if the first voice failed.
-     const voice=voices[alternate?1:0]
-     if(voice)line.voice=voice
-     line.pitch=alternate?1.1:1.32;line.rate=.98;line.volume=1
+     const voices=thaiVoices(),retryVoice=alternate
+     const voice=voices[retryVoice?1:0]
      alternate=false
-     utterance=line
+     // Keep connected Thai phrases together. Only break at a question or greeting.
+     const script=words.textContent.replace(/[“”]/g,"").replace(/ ๆ/g,"ๆ")
+     const parts=retryVoice?[script]:script.split(/(?<=สวัสดีค่ะ|[?!])\s+/u)
+     const queue=parts.map((text,i)=>{
+       const line=new SpeechSynthesisUtterance(text)
+       line.lang="th-TH"
+       if(voice)line.voice=voice
+       const opening=i===0&&parts.length>1
+       line.pitch=retryVoice?1:opening?1.16:1.08
+       line.rate=opening?1.03:text.length>55 ? .96 : .99
+       line.volume=1
+       line.onstart=()=>{
+         if(utterance!==queue)return
+         started=true
+         clearTimeout(guard)
+         guard=setTimeout(()=>{if(utterance===queue)end()},25000)
+       }
+       line.onend=()=>{
+         if(utterance!==queue)return
+         started=false
+         if(i===queue.length-1)end(false)
+       }
+       line.onerror=e=>{
+         if(utterance===queue)unavailable(["voice-unavailable","language-unavailable"].includes(e.error)?
+           "เลือกเสียงภาษาไทยในการตั้งค่าเครื่อง แล้วแตะฟังอีกครั้งนะคะ":"")
+       }
+       return line
+     })
+     utterance=queue
      label(true)
-     line.onstart=()=>{
-       if(utterance!==line)return
-       started=true
-       clearTimeout(guard)
-       guard=setTimeout(()=>{if(utterance===line)end()},25000)
-     }
-     line.onend=()=>{if(utterance===line)end(false)}
-     line.onerror=e=>{
-       if(utterance===line)unavailable(["voice-unavailable","language-unavailable"].includes(e.error)?
-         "เลือกเสียงภาษาไทยในการตั้งค่าเครื่อง แล้วแตะฟังอีกครั้งนะคะ":"")
-     }
-     guard=setTimeout(()=>{if(utterance===line)unavailable()},4500)
+     guard=setTimeout(()=>{if(utterance===queue)unavailable()},4500)
      startAudio()
      if(synth.paused)synth.resume()
-     // Keep speak in the original tap, without awaiting audio startup.
-     synth.speak(line)
+     // Queue both phrases during the gesture, including on mobile Safari.
+     for(const line of queue)if(utterance===queue)synth.speak(line)
    }catch{unavailable()}
  }
  function position(){
@@ -813,7 +863,7 @@ function friendGuide(canvas,lane,route){
  hit.onpointerleave=()=>{hovered=false}
  hit.onpointerdown=()=>{holding=true}
  hit.onclick=ask
- read.onclick=()=>utterance?end():speak()
+ read.onclick=()=>(player||utterance)?end():speak()
  box.querySelector(".dismiss-tip").onclick=()=>close(true)
  document.body.append(hit,box)
  const listeners=[[document,"pointerdown",outside],[document,"pointerup",release],[document,"pointercancel",release],
@@ -1176,13 +1226,21 @@ function CouncilFriend({hero=false,route,theme}){
  return hero&&theme!=="mourning"?Qt.createElement("div",{className:"friend-lane friend-cover",ref,"aria-hidden":true}):null
 }
 
-export function mascot97(source){
+export function mascot97(source,recordings=[]){
+ const seen=new Set()
+ for(const {text,file} of recordings){
+   if(typeof text!=="string"||!text.trim()||seen.has(text)||typeof file!=="string"||
+     !/^https:\/\/pub-cf2942af0b924250bed0728cf15c4623\.r2\.dev\/mascot\/[a-z0-9_-]+\.(mp3|m4a|wav)$/.test(file))
+     throw Error("Invalid mascot recording or duplicate transcript")
+   seen.add(text)
+ }
  const swap=(key,replacement)=>{
    if(source.split(key).length!==2)throw Error("Unexpected mascot anchor "+key)
    source=source.replace(key,()=>replacement)
  }
  const marker="function CouncilSky({theme,hero=false,preview=false})"
- swap(marker,[drawFriend,friendGuide,playFriend,CouncilFriend].map(f=>f.toString()).join("\n")+"\n"+marker)
+ const guide=friendGuide.toString().replace("new Map([])",()=>`new Map(${JSON.stringify(recordings.map(({text,file})=>[text,file]))})`)
+ swap(marker,[drawFriend,guide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
  const sky='a&&A.jsx(CouncilSky,{theme:E}),'
  swap(sky,sky+'a&&A.jsx(CouncilFriend,{theme:E,route:a}),')
  const cover='h(CouncilSky,{theme:GI(day||ka(),site),hero:true}),'
