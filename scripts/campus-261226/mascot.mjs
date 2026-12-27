@@ -41,6 +41,152 @@ function drawFriend(c,p){
      c.closePath();fill(color,color,r*.21)
    })
  }
+ // Each costume is anchored to the moving head and torso, not the screen.
+ const {theme,night}=p, gold="#ffcf50",snow="#fffaf1"
+ const palette={
+   newyear:["#4553af","#272257",gold], children:["#ffbe39","#df6729","#42cfbd"],
+   lunar:["#f74a41","#ac1138",gold], valentine:["#f6669c","#b6225d","#fff0e3"],
+   songkran:["#35d6db","#1081b8","#ffcd4b"], motherday:["#84dafa","#3072c2",snow],
+   science:["#ffffff","#a4bfec","#29a7bc"], halloween:["#7949a9","#321d59","#ff9528"],
+   loykrathong:["#36be9e","#0b776f","#ffc557"], christmas:["#f3474c","#a41737",snow]
+ }[theme]
+ const [base,shade,trim]=palette||["#9186f7","#5447a8","#ffdf89"]
+ function bloom(x,y,r,color,core){
+   at(x,y,.3,()=>{
+     for(let i=0;i<6;i++)at(0,0,i*Math.PI/3,()=>oval(0,-.62,.36,.52,color))
+     oval(0,0,.37,.37,core)
+   },r,r)
+ }
+ function heart(x,y,r){
+   at(x,y,0,()=>path("M0 10C-22 -4 -7 -16 0 -8C7 -16 22 -4 0 10Z","#fc345e","#fff2d7",2),r,r)
+ }
+ function badge(x,y,r){
+   at(x,y,0,()=>{
+     if(theme==="valentine")heart(0,0,1.12)
+     else if(theme==="motherday"||theme==="songkran"){
+       path("M0 0Q-22 4 -18 -10Q-5 -12 0 0Q12 -16 18 -6Q15 6 0 0","#28ac7e")
+       bloom(0,0,11,theme==="motherday"?snow:"#ff8952",gold)
+     }else if(theme==="halloween"){
+       path("M0 -6Q-1 -19 8 -13",null,"#9fd26d",4)
+       for(const j of [-1,1,0])oval(j*6,1,7,10,j?"#ff7325":"#ffaf2f")
+       path("M-8 1L-4 -4L-2 1ZM2 1L4 -4L8 1ZM-6 4Q0 6 6 4Q1 12 -6 4",shade)
+     }else if(theme==="loykrathong"){
+       for(const a of [-1,1,0])at(0,9,a*.82,()=>path("M0 0Q-12 -5 0 -24Q12 -5 0 0",a?"#ff77a9":"#ffcae1",cream,1.2))
+       oval(0,9,12,3,gold)
+     }else if(theme==="science"){
+       oval(0,0,10,10,"#60dbed","#473c85",1)
+       at(0,0,-.44,()=>oval(0,0,16,3.5,null,gold,3.5))
+     }else if(theme==="christmas"){
+       path("M0 0Q-20 2 -16 -12Q0 -12 0 0Q4 -15 18 -11Q16 3 0 0","#1a9a64")
+       for(const j of [-1,1])oval(j*5,3,5,5,"#eb2944",cream,1)
+     }else if(theme==="lunar"){
+       path("M0 -14L14 0L0 14L-14 0Z",gold)
+       oval(0,0,6,6,"#119883",cream,1.5)
+     }else star(0,0,12,5,gold)
+   },r,r)
+ }
+ function outfit(body){
+   if(!palette)return
+   c.save();c.clip(body)
+   c.fillStyle=band(0,-20,0,37,[0,shade],[.39,base],[1,shade])
+   c.fillRect(-44,-22,88,62)
+   const X=dir*16
+   path("M-43 19Q0 34 43 19",null,trim,theme==="christmas"?9:3)
+   at(X,0,0,()=>{
+     if(theme==="science"){
+       path("M-16 -21L0 26L16 -21","#2682ae")
+       path("M-24 -19L-16 -4L-22 0L0 26L-12 -19M24 -19L16 -4L22 0L0 26L12 -19",snow,"#7393c5",1.5)
+       path("M-8 -18L0 -8L8 -18L8 5L0 -1L-8 5","#ec3a6f")
+     }else if(theme==="lunar"){
+       path("M0 -15V28M-10 1H10M-10 14H10",null,gold,3)
+       for(const j of [-1,1])for(const k of [1,14])oval(j*9,k,3,3,gold)
+     }else if(theme==="christmas"){
+       path("M0 -22V25",null,cream,8)
+       path("M-56 5Q0 15 56 5",null,mud,10)
+       path("M-8 4H8V16H-8Z",mud,gold,3)
+     }else if(theme==="loykrathong"){
+       path("M-29 -21L29 23",null,gold,16)
+       path("M-29 -21L29 23",null,"#ff86aa",10)
+       star(0,1,7,4,cream)
+     }else if(theme==="children"){
+       path("M-16 -21V6H16V-21M-21 33V-4H21V33","#388ac9","#2b83c1",7)
+       star(0,8,9,5,gold)
+     }else if(theme==="songkran"||theme==="motherday"){
+       for(const [x,y] of [[0,8],[21,0],[-22,-3],[33,18],[-31,19]])bloom(x,y,8,snow,theme==="songkran"?"#fe7e45":gold)
+     }else badge(0,7,.94)
+   })
+   c.restore()
+ }
+ // The nightcap tip bends with each stride. The cuff carries the holiday pin.
+ function nightcap(santa){
+   const a=sin(clock*2.8)*.06+swing*.18-lean
+   const cap=santa?"#f64755":"#9187ff",edge=santa?"#a6163c":"#493495"
+   at(18,-88,a,()=>{
+     path("M-11 -13Q40 -25 47 24L32 26Q31 6 -7 9Z",band(10,-18,20,24,[0,cap],[1,edge]),edge,1.3)
+     oval(42,24,13,13,soft(39,20,18,[0,"#fff"],[.6,cream],[1,"#d1b9ee"]),edge,1)
+   })
+   path("M-43 -55C-41 -108 -3 -114 23 -101Q41 -93 42 -55Z",band(-20,-111,6,-53,[0,santa?"#ff96a4":"#c8baff"],[.42,cap],[1,edge]),edge,1.6)
+   if(!santa){
+     path("M-5 -97A14 14 0 1 0 9 -78Q-10 -76 -5 -97",gold,cream,1.2)
+     star(8,-90,4,4,snow);star(-28,-77,4.3,4,snow);star(22,-83,3,4,snow)
+   }
+   path("M-43 -68Q-1 -62 42 -68Q53 -66 46 -51Q0 -42 -46 -51Q-52 -61 -43 -68",band(0,-68,0,-45,[0,snow],[.57,cream],[1,"#e6c7e6"]),"#b797c3",1.3)
+   if(palette)badge(25,-58,.99)
+ }
+ function headwear(){
+   const wobble=.04*sin(clock*3)+swing*.1
+   if(night||theme==="christmas")return nightcap(!night&&theme==="christmas")
+   if(!palette)return
+   if(theme==="halloween"){
+     at(-10,-69,-.17+wobble,()=>{
+       path("M-29 0Q-16 -52 21 -48L12 -35L28 0Z",band(-30,0,18,-19,[0,base],[1,shade]),shade,2)
+       path("M-22 -14L24 -11L25 0L-28 1",trim)
+       oval(0,0,47,8,shade,base,2);badge(7,-6,1)
+     })
+   }else if(theme==="children"){
+     path("M-39 -62C-36 -106 35 -106 39 -62Z","#40c3c6",shade,1.4)
+     path("M-15 -62Q-12 -96 0 -95Q13 -95 14 -62",gold)
+     oval(0,-63,43,6,"#ff6463","#bc3858",1)
+     at(0,-102,wobble,()=>{
+       const spin=.32+.68*abs(cos(clock*5))
+       for(const i of [-1,1])oval(i*15*spin,0,16*spin,5,i===1?"#46b8ee":"#ff6767")
+       oval(0,2,5,6,gold)
+     })
+   }else if(theme==="newyear"){
+     at(-13,-73,-.18+wobble,()=>{
+       path("M-24 3L0 -36L24 3Q0 13 -24 3",base,shade,1.7)
+       path("M-15 -9L10 -18M-19 2L16 -7",null,gold,5)
+       star(0,-36,9,5,gold)
+     })
+   }else if(theme==="valentine"){
+     at(-24,-71,-.35+wobble,()=>{
+       path("M0 0Q-31 -36 -28 -4T0 0Q29 -36 28 -4T0 0",base,shade,2)
+       heart(0,0,1.12)
+     })
+   }else if(theme==="lunar"){
+     oval(0,-90,8,8,gold,shade,2)
+     path("M-33 -64Q-29 -94 0 -90Q29 -94 33 -64Z",base,shade,2)
+     path("M0 -90V-67",null,gold,3)
+     oval(0,-65,37,9,"#5a2247",gold,2);badge(0,-65,.82)
+   }else if(theme==="songkran"){
+     path("M-40 -56Q0 -62 40 -56",null,shade,6)
+     for(const i of [-1,1])at(i*18,-56,-.14*i,()=>{
+       oval(0,0,16,12,"#116392",trim,4)
+       path("M-7 3L-1 -4 M0 5L6 -2",null,"#98edff",3)
+     })
+   }else if(theme==="science"){
+     path("M-43 -49Q-37 -86 -26 -81M43 -49Q37 -86 26 -81",null,"#493b7e",4)
+     for(const i of [-1,1])oval(i*42,-50,8,13,trim,"#413275",2)
+     at(-29,-81,wobble,()=>{path("M0 0L-10 -18",null,shade,4);badge(-10,-18,1.12)})
+   }else if(theme==="loykrathong"){
+     path("M-42 -61Q0 -48 42 -61",null,trim,6)
+     for(const i of [-1,1])badge(i*22,-63,.76)
+     badge(0,-65,1.3)
+   }else if(theme==="motherday"){
+     path("M-40 -55Q0 -83 40 -55",null,"#5dba87",5)
+     for(let i=-2;i<=2;i++)bloom(i*17,-71+i*i*3,10,snow,gold)
+   }
+ }
  const spring=pace*(2.6+3.6*run)*step*step+lift
  const breath=1.35*sin(clock*3.2)*(1-pace)
  const lean=dir*pace*(.065+.09*run)
@@ -78,8 +224,9 @@ function drawFriend(c,p){
    }
    if(abs(dir)>.53&&wave<.02)paw(-near)
    at(0,0,0,()=>{
-     path("M-32 -24 C-53 12 -36 39 0 40 C36 41 54 12 32 -24 Q0 -49 -32 -24",fluff(-8,-8,57),"#e68bb2",1)
+     const body=path("M-32 -24 C-53 12 -36 39 0 40 C36 41 54 12 32 -24 Q0 -49 -32 -24",fluff(-8,-8,57),"#e68bb2",1)
      oval(dir*17,9,22-abs(dir)*5,23,soft(dir*17,4,29,[0,"#fffbef"],[.7,"#ffece1"],[1,"#ffdfdf00"]))
+     outfit(body)
    },1,1+breath*.013)
    if(abs(dir)<=.52)foot(-near)
    foot(near)
@@ -129,13 +276,14 @@ function drawFriend(c,p){
        star(0,0,5.2,4,cream);oval(2,-8,1.55,1.55,cream);oval(6,-5,1.15,1.15,cream)
      })
      c.restore()
+     headwear()
    },1,1+.009*sin(clock*3)-.026*pace*cycle*cycle)
  })
 }
 
 // The companion keeps a short, per-mount memory. All positions are viewport
 // coordinates at the feet. The reserved lane is still home at the top of the page.
-function playFriend(lane){
+function playFriend(lane,theme){
  const canvas=document.createElement("canvas"),c=canvas.getContext("2d")
  if(!c)return
  const {abs,min,max,hypot,sin,cos,exp,PI,random,sign}=Math
@@ -143,10 +291,11 @@ function playFriend(lane){
  const reduce=matchMedia("(prefers-reduced-motion: reduce)"),vv=window.visualViewport
  const ui='a,button,input,select,textarea,label,summary,video,iframe,[role="button"],[role="link"],[contenteditable="true"],[role="tab"]'
  const page=lane.closest(".page")
+ let night=!!page?.classList.contains("dark")
  canvas.setAttribute("aria-hidden","true")
  canvas.className="council-companion";canvas.dataset.action="watch"
  document.body.append(canvas)
- const side=158,dpr=min(3,devicePixelRatio||1)
+ const side=188,dpr=min(3,devicePixelRatio||1)
  canvas.width=canvas.height=Math.ceil(side*dpr)
  const pick=values=>values[Math.floor(random()*values.length)]
  let view,home,x,y,tx,ty,height,scale,free=false,dirty=true
@@ -273,14 +422,14 @@ function playFriend(lane){
    move(next,X,Y,pick(["watch","wave","rest"]))
  }
  function paint(air,squash,sleep){
-   const unit=height/204
+   const unit=height/(theme==="halloween"||theme==="newyear"?218:204)
    canvas.style.transform="translate3d("+(x-side/2)+"px,"+(y-side+2)+"px,0)"
    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,side,side)
    c.translate(side/2,side-3);c.scale(unit,unit)
    c.lineCap=c.lineJoin="round"
    const elapsed=now-since
    const blink=max(sleep,1-abs((now+.52)%3.35-1.8)*10,1-abs(now%8-2.1)*12)
-   drawFriend(c,{phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
+   drawFriend(c,{theme,night,phase,clock:now,face,look,tilt,wave,lift:air/unit,blink,run:clamp(0,1,pace*1.5-.5),pace,squash,sleep})
    const heart=mode==="love",dream=mode==="sleep"
    if(heart||dream||mode==="play"){
      c.translate(0,-160-air/unit)
@@ -306,8 +455,8 @@ function playFriend(lane){
        lane.append(canvas)
        height=home.height;face=-.14;look=0;wave=0;tilt=.08;pace=0;phase=0
        canvas.hidden=false;canvas.style.opacity="1"
-       paint(0,0,0)
      }
+     height=home.height;paint(0,0,0)
      canvas.style.transform="translate3d("+(lane.clientWidth*.71-side/2)+"px,"+(height-side)+"px,0)"
      return
    }
@@ -399,11 +548,19 @@ function playFriend(lane){
     [window,"scroll",scroll],[window,"resize",refresh],[document,"visibilitychange",refresh],
     [reduce,"change",refresh],[vv,"resize",refresh],[vv,"scroll",refresh]]
  for(const [node,event,fn] of listeners)node?.addEventListener(event,fn,{passive:true})
+ function wardrobe(){
+   night=!!page?.classList.contains("dark")
+   canvas.dataset.outfit=theme
+   canvas.dataset.night=String(night)
+   refresh()
+ }
+ const modeObserver=new MutationObserver(wardrobe)
+ if(page)modeObserver.observe(page,{attributes:true,attributeFilter:["class"]})
  const observer=new ResizeObserver(refresh)
  observer.observe(lane);observer.observe(page||lane)
- refresh()
+ wardrobe()
  return ()=>{
-   observer.disconnect();cancelAnimationFrame(raf);canvas.remove()
+   modeObserver.disconnect();observer.disconnect();cancelAnimationFrame(raf);canvas.remove()
    for(const [node,event,fn] of listeners)node?.removeEventListener(event,fn)
  }
 }
@@ -412,14 +569,14 @@ function CouncilFriend({hero=false,route,theme}){
  const ref=Qt.useRef(null)
  Qt.useLayoutEffect(()=>{
    if(theme==="mourning")return
-   if(hero)return playFriend(ref.current)
+   if(hero)return playFriend(ref.current,theme)
    const heading=document.querySelector("#main .page-title, #main .info-hero, #main .console-banner")
    if(!heading)return
    const lane=document.createElement("div")
    lane.className="friend-lane"
    lane.setAttribute("aria-hidden","true")
    heading.after(lane)
-   const stop=playFriend(lane)
+   const stop=playFriend(lane,theme)
    return ()=>{stop?.();lane.remove()}
  },[hero,route,theme])
  return hero&&theme!=="mourning"?Qt.createElement("div",{className:"friend-lane friend-cover",ref,"aria-hidden":true}):null
