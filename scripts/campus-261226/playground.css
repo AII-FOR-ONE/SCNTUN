@@ -106,7 +106,7 @@ body dialog.sc-room.night{--sheet:#18233a;--paper:#253453;--txt:#f6f7ff;--accent
 
 body>.sc-talk{transition:none!important}
 /* The compact cover keeps its campus photo. */
-#app .hero .orbiter,#app .hero .sc-scene,#app .service-tiles .sea-index,#app .service-tiles .sea-more{display:none}
+#app .service-tiles .sea-index,#app .service-tiles .sea-more{display:none}
 #app .hero .sc-dock{display:contents}
 #app .page.home #main section.hero .hero-copy #council-title span{color:#ffdaed!important}
 #app .page.home #main section.hero:has([data-scene=mourning]) .hero-copy #council-title span{color:white!important}
@@ -132,21 +132,6 @@ body>canvas.council-companion{pointer-events:none!important}
  #app .page.home #main .hero .sc-dock{display:flex;gap:8px;position:absolute;bottom:32px;left:max(4vw,(100vw - 1180px)/2);z-index:4}
  #app .page.home #main .hero .sc-dock button{position:static;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid #ffffff55;border-radius:12px;background:#15133ac9;color:white;font-size:14px;font-weight:600;padding:0 14px}
  #app .page.home #main .hero .sc-dock button:hover{background:#423183}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]){justify-content:center;align-items:center;min-height:clamp(620px,84svh,920px)!important;padding-top:calc(var(--navheight) + 18px)!important;padding-bottom:118px!important}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .campus-frame{background:#160941 var(--cosmos) center /100% 100% no-repeat}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .campus-frame>*{display:none!important}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .campus-frame:after{background:linear-gradient(#0e0b35a8,transparent 23%,transparent 79%,#0a0e3a61),radial-gradient(ellipse at 54% 35%,#8055b639,transparent 68%)}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .hero-copy{width:100%!important;text-align:center;display:flex;align-items:center;flex-direction:column}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .hero-copy .insignia{justify-content:center;margin-bottom:8px}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .hero-copy .insignia img{height:44px}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .hero-copy #council-title{font-size:clamp(52px,5.2vw,89px)!important;font-weight:700;letter-spacing:-.035em;max-width:100%;line-height:1.16!important;margin:18px auto 0!important;text-align:center;text-wrap:balance}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .hero-copy #council-title span{display:inline!important;margin-left:.21em;color:#fff!important}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .hero-copy #council-title span em{color:#ff739f!important}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .hero-copy p{text-align:center;margin:16px auto 0!important;color:#ecebff!important;font-size:18px;line-height:1.65;max-width:620px}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .hero-copy :is(.hero-buttons,.welcome-actions){justify-content:center;margin:28px 0 0!important}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .hero-copy :is(.pill,.start-service){border-radius:10px!important;border-color:#bcbffe99!important;background:#20194e8c!important}
- #app .page.home #main section.hero:has(.sc-scene[aria-pressed=false]) .hero-copy :is(.pill.primary,.start-service,.pill:hover){background:white!important;color:#241a56!important}
- #app .page.home #main .hero:has(.sc-scene[aria-pressed=false]) .orbiter{display:block;position:absolute;pointer-events:none;width:17vw;right:5%;bottom:11%;z-index:1;filter:drop-shadow(2px 2px 10px #8474ff80)}
  #app #hub .student-hub .journal-heading{margin:8px 0 26px}
  #app .page #hub .service-tiles [data-service]{border-radius:20px;min-height:178px;align-content:center;gap:5px;padding:25px 36% 24px 24px;background:linear-gradient(116deg,#201953,#392e86 74%,#5454c0);color:white;box-shadow:0 9px 23px #0e08401c;isolation:isolate;border:1px solid #8988fc42}
  #app .page #hub .service-tiles [data-service]:after{display:none}
@@ -165,8 +150,6 @@ body>canvas.council-companion{pointer-events:none!important}
  #app .page #hub .service-tiles [data-favourite=true]{border-color:#ffd679}
 }
 @media(prefers-reduced-motion:no-preference){
- #app .orbiter{animation:orbitShip 8s ease-in-out infinite alternate}
- @keyframes orbitShip{to{transform:translate(-18%,-24%) rotate(-5deg)}}
  #app .nav .campus-menu[open]>div{animation:openMenu .18s ease-out}
  @keyframes openMenu{from{transform:translateY(-6px);opacity:0}}
 }
@@ -177,7 +160,7 @@ body dialog.sc-room.night{--accent:#c9c2ff;--paper:#292e51}
 .sc-room .wallet{margin-left:auto;color:var(--accent);font-size:15px}
 .sc-room .room-body{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:start;gap:22px}
 .sc-room .room-side{display:grid;gap:14px}
-.sc-room .port{display:grid;place-items:center;height:clamp(155px,32vh,255px);background:#181748 var(--cosmos) center/cover;border-radius:18px}
+.sc-room .port{display:grid;place-items:center;height:clamp(155px,32vh,255px);background:linear-gradient(145deg,#99c8fa,#d6cefc 58%,#ffccdf);border-radius:18px}
 .sc-room .port canvas{height:90%;width:100%;object-fit:contain;max-height:inherit;min-height:0;pointer-events:none}
 .sc-room .tabs{display:grid;gap:6px}
 .sc-room .tabs button,.sc-room .outfits button,.sc-room .wear,.sc-room .no-moves button{border-radius:12px;background:var(--paper);font-weight:600;font-size:15px}

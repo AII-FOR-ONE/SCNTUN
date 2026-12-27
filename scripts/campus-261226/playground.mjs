@@ -32,14 +32,6 @@ function QuickServices(){
         (active||edit)&&h("svg",{className:"tile-star",viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:"M12 2l3.2 6.4 7 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7-1Z"})))
     })))
 }
-function SceneSwitch(){
- const [school,select]=React.useState(()=>{try{return localStorage.getItem("sc-cover")==="school"}catch{return false}})
- return h("button",{type:"button",className:"sc-scene","aria-pressed":school,onClick:()=>{
-   try{localStorage.setItem("sc-cover",school?"space":"school")}catch{}
-   select(!school)
- }},h("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,"aria-hidden":true},
- h("rect",{x:3,y:4,width:18,height:16,rx:3}),h("circle",{cx:8,cy:9,r:1.5}),h("path",{d:"M4 18l5-5 3 3 5-6 4 5"})),school?"ภาพอวกาศ":"ภาพโรงเรียน")
-}
 function Flight(){
   return h("svg",{className:"sc-flight",viewBox:"0 0 330 210","aria-hidden":true,fill:"none"},
     h("path",{className:"paper-route",d:"M4 202C91 201 156 137 123 109S55 177 145 148Q193 133 240 73",stroke:"white",strokeWidth:2.2,strokeLinecap:"round",strokeDasharray:"4 9"}),
@@ -56,16 +48,13 @@ export function playground(js){
    js=js.replace(a,()=>b)
  }
  replace(js.slice(js.indexOf(" function QuickServices(){"),js.indexOf(" let lastRoute,request;")),QuickServices.toString()+"\n")
- replace('function Cover({site,line,guest=false,request,day}){',SceneSwitch.toString()+Flight.toString()+'\nfunction Cover({site,line,guest=false,request,day}){')
+ replace('function Cover({site,line,guest=false,request,day}){',Flight.toString()+'\nfunction Cover({site,line,guest=false,request,day}){')
  replace('h("div",{className:"hero-copy"},',`
      GI(day||ka(),site)!=="mourning"&&h(React.Fragment,null,h(Flight),
        h("div",{className:"sc-dock"},h("button",{type:"button",className:"sc-play","aria-haspopup":"dialog"},
         h("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"currentColor","aria-hidden":true},
           h("path",{d:"M12 2Q13 10 21 12Q13 13 12 22Q11 13 3 12Q11 10 12 2M20 1L21 4L24 5L21 6L20 9L19 6L16 5L19 4Z"})),
-        "เล่นกับน้อง",arrow()),h(SceneSwitch)),
-     h("svg",{className:"orbiter",viewBox:"0 0 240 140","aria-hidden":true},
-       [["#c5aaf9","M3 4L105 55L93 73Z"],["#fff","M3 4L91 40L110 62Z"],["#ac75df","M3 4L72 64L94 72Z"],["#ff9fb9","M47 34L83 49L98 67Z"],["#6356c6","M3 4L53 25L62 34Z"],["#a2eaff","M28 16L44 23L54 30Z"],["#f4d9ff","M99 62L230 132L117 79Z"]].map(([fill,d])=>h("path",{key:d,fill,d})),
-       Array.from({length:18},(_,k)=>h("circle",{key:k,fill:k%2?"#a58ae1":"#fce6ff",cx:110+k*7,cy:68+k*3.9+Math.sin(k*4)*k*.37,r:2+k*.31,opacity:1-k*.053})))),
+        "เล่นกับน้อง",arrow()))),
      h("svg",{className:"sc-hill",viewBox:"0 0 1000 90",preserveAspectRatio:"none","aria-hidden":true},
        h("path",{fill:"currentColor",opacity:.38,d:"M0 8Q230 74 560 38T1000 23V90H0Z"}),
        h("path",{fill:"currentColor",d:"M0 48Q154 12 390 50T1000 35V90H0Z"})),
