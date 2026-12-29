@@ -1,3 +1,4 @@
+import {approaches,canal} from './approaches.mjs'
 // Stall categories and counts only, not tenant names or surveyed positions.
 // School concession notice for 2568, section 1.1 and 1.2, pp 1-2.
 // https://fth1.com/uppic/10106510/news/10106510_1_20250305-121442.pdf
@@ -15,82 +16,35 @@ export function directory(){
 export function places111(places,menu){
  if(places.length!==33)throw Error("campus places changed")
  const hint="หมวดร้านตามประกาศปี 2568 · ตำแหน่งจำลอง ยังไม่ยืนยันร้านปัจจุบัน"
- Object.assign(places[26],{x:17.5,y:5.1,z:54,span:40,aliases:places[26].aliases+" หน้าโรงเรียน สโมสรว่ายน้ำ",hint:"นอกเขตโรงเรียน ข้างเซเว่น · รูปทรงอาคารจำลอง เลือกริมสระเพื่อชมระยะใกล้"})
+ Object.assign(places[26],{x:31.9,y:6,z:64.9,span:47,aliases:places[26].aliases+" หน้าโรงเรียน สโมสรว่ายน้ำ",hint:"ศาลาวงกลมข้างเซเว่น · ทางซ้ายเชื่อมร้านกาแฟและห้องซ้อมปิงปอง"})
  Object.assign(places[7],{aliases:"เซเว่น เซเวน 7-11 ร้านสะดวกซื้อ 04069 หน้าโรงเรียน",hint:"สาขาสโมสรหมู่บ้านสัมมากร · จำลองหน้าร้านและทางเข้า"})
  Object.assign(places[32],{aliases:"โรงอาหาร ตึก 1 โรงอาหารใหญ่ กินข้าว",hint:"ชั้น 1 อาคาร 1 · 17 จุด · "+hint})
  places.push({title:"โรงอาหารเล็ก",aliases:"โรงอาหาร ตึก 3 กินข้าว",x:-16,z:-22,y:3,span:37,hint:"ชั้น 1 อาคาร 3 · 7 จุด · "+hint},
-   {...places[26],title:"ริมสระสโมสร",full:"ริมสระ · สโมสรสัมมากร 2",hint:"มองจากขอบสระไปยังอาคารสโมสร · รูปแบบสถาปัตยกรรมจำลอง"})
+   {...places[26],title:"ริมสระสโมสร",x:22,z:54,full:"ริมสระ · สโมสรสัมมากร 2",hint:"มองจากขอบสระไปยังอาคารสโมสร · รูปแบบสถาปัตยกรรมจำลอง"})
  for(const {name,building,label,x,z,aliases} of menu.stalls){
    places.push({title:name+" · "+(building===1?"ใหญ่":"เล็ก"),full:name+" · "+label,aliases:["ร้าน"+name,aliases,"โรงอาหาร "+building].join(" "),hint:label+" · "+hint,x,z,y:1.5,span:14})
  }
+ places[16].hint="ออกประตูบ้าน AI เลี้ยวขวาไปที่จอดรถ เลี้ยวซ้ายไปทางไม้ริมคลอง"
+ for(const [title,x,z,span,aliases,hint] of [
+   ["ประตูบ้าน AI",129,20,71,"บ้านเอไอ รั้ว ทางออก ที่จอดรถ",places[16].hint],
+   ["ทางไม้ริมคลอง",151,23,54,"ทางเดินไม้ คลอง กระดานไม้","ออกประตูบ้าน AI แล้วเลี้ยวซ้าย เดินตามทางไม้ไปถึงคลอง"],
+   ["ร้านกาแฟ",19,66,18,"คาเฟ่ กาแฟ","ฝั่งซ้ายของศาลาสโมสร ติดห้องซ้อมปิงปอง"],
+   ["ห้องซ้อมปิงปอง",8,65,24,"กีฬา ปิงปอง ปิ้งปิง เทเบิลเทนนิส","ห้องซ้อมกีฬาข้างร้านกาแฟ"],
+   ["หน้าสโมสร",32,70,22,"ศาลาวงกลม ป้ายสโมสร","สโมสรสัมมากร 2 · ศาลานั่งพักข้างเซเว่น"],
+   ["มองออกจากประตู",129,20,21,"ทางออกบ้าน AI",places[16].hint]
+ ])places.push({title,x,z,span,y:3,aliases,hint:hint+" · ระยะโดยประมาณ"})
 }
 function cameras(views,menu){
+ views[34]={eye:[12.5,1.9,47],aim:[32,2.86,64.9],fov:64}
+ views[60]={eye:[129,1.97,23],aim:[171,1.74,23],fov:65}
+ views[61]={eye:[20,1.7,74],aim:[19.3,2,66],fov:60}
+ views[62]={eye:[14.65,1.83,65.41],aim:[5,1.38,65.4],fov:68}
+ views[63]={eye:[32,1.75,81.5],aim:[32,2.98,66],fov:53}
+ views[64]={eye:[129,1.74,15.5],aim:[129,1.38,23],fov:78}
  views[32]={eye:[40.2,2.16,-20.1],aim:[44.2,1.87,-31],fov:67}
  views[33]={eye:[-13.1,2.12,-20.3],aim:[-16.2,1.9,-31],fov:72}
- views[34]={eye:[31.1,1.86,60.96],aim:[8,2.8,54.8],fov:64}
+
  menu.stalls.forEach(({x,z},j)=>{views[j+35]={eye:[x,2,z+5.05],aim:[x,1.99,z],fov:51}})
-}
-function club(i){
- const {box:b,form:f,roof,sign,rod}=i
- const ivory=0xfff4dc,teak=0x955937,navy=0x164658,tile=0x235761,trim=0xf6c475,glass=0x497887
- b(5.85,.14,54,9.3,.3,17.7,0xd8c5ad)
- b(5.2,2,54,7.4,3.48,16,ivory)
- b(5.2,1.95,54,7.6,2.84,16.1,glass)
- for(let j=0;j<=4;j++){
-   const z=46+j*4
-   for(const x of [8.99,10.16]){
-     b(x,2.12,z,.23,3.8,.25,ivory)
-     b(x,.64,z,.31,.74,.32,teak)
-     b(x,3.72,z,.32,.24,.48,trim)
-   }
-   if(j===4)break
-   for(let h=1;h<4;h++)b(9.04,1.97,z+h,.06,2.85,.05,navy)
-   b(9.09,2.95,z+2,.13,.13,3.96,ivory)
-   b(9.1,.76,z+2,.14,.16,3.95,teak)
-   b(9.57,.64,z+1.96,.55,.16,2.5,teak)
-   for(const end of [-.96,.96])b(9.57,.45,z+1.96+end,.48,.36,.17,ivory)
- }
- b(5.86,3.92,54,9.42,.36,17.35,teak)
- b(5.86,4.1,54,9.65,.16,17.48,trim)
- f("gable",5.86,4.14,54,9.5,2.7,17.2,ivory)
- roof(5.86,4.12,54,18.65,10.64,2.94,tile,true)
- for(const side of [-1,1]){
-   rod([5.86,7.06,63.37],[5.86+side*5.35,4.1,63.37],.21,trim)
-   rod([5.86,6.72,62.65],[5.86+side*4.4,4.19,62.65],.14,teak)
-   for(let m=0;m<4;m++)b(5.86+side*(.85+m*.94),1.95,62.1,.085,2.8,.1,navy)
-   b(5.86+side*3.48,1.82,63.86,.24,3.38,.24,ivory)
-   for(let h=0;h<4;h++)b(5.86+side*(2.12+h*.24),2,62.25,.1,2.84,.13,teak)
- }
- f("cylinder",5.86,5.17,62.75,1.32,.16,1.32,teak,Math.PI/2)
- for(let h=-2;h<=2;h++)b(5.86,5.17+h*.18,62.86,1.09-.08*h*h,.075,.05,trim)
- b(5.86,3.57,63.06,7.82,.19,2.48,navy)
- b(5.86,3.37,64.28,7.84,.23,.13,trim)
- sign("สโมสรสัมมากร 2","#104452","#ffe6ad",5.86,3.35,64.38,6.28,1.03)
- for(let h=0;h<3;h++)b(5.86,.15-h*.046,63+h*.76,7.8+h*.28,.3-h*.092,1.8,0xdac9b0)
- for(const [x,z] of [[1.1,63.5],[10.6,63.6],[10,44.8]]){
-   b(x,.32,z,1.54,.64,1.52,teak)
-   b(x,.64,z,1.63,.14,1.62,ivory)
-   rod([x,.6,z],[x-.14,4.07,z],.22,teak)
-   for(let j=0;j<9;j++){
-     const a=j*2.4
-     for(let k=0;k<3;k++){
-       const d=(k+.48)*.67
-       f("leaf",x-.14+Math.sin(a)*d,4.13+.27*k-.21*k*k+j*.045,z+Math.cos(a)*d,.58,.21,1.16,j%2?0x4f904d:0x287357,k*.52-.52,a)
-     }
-   }
- }
- for(const x of [14,20,26]){
-   const z=61.17
-   f("cylinder",x,1.39,z,.078,2.2,.078,ivory)
-   f("cone",x,2.56,z,2.42,.65,2.42,x===20?0xffbd60:0x2f8893)
-   f("cylinder",x,2.25,z,2.41,.09,2.41,ivory)
-   f("cylinder",x,.85,z,.96,.1,.96,ivory)
-   for(const d of [-.94,.94]){
-     b(x+d,.74,z,.61,.14,.75,teak)
-     b(x+d,.54,z,.42,.45,.52,navy)
-     b(x+d*1.29,1.01,z,.09,.64,.76,teak)
-   }
- }
 }
 function frontage({box:b,form:f}){
  for(const x of [15.1,18.7,22.3,25.9,29.5,33.1]){
@@ -202,7 +156,7 @@ function patch(source){
    const start=source.indexOf(a),stop=end?source.indexOf(end,start+a.length):start+a.length
    if(start<0||stop<0||source.lastIndexOf(a)!==start)throw Error("campus anchor "+a)
    source=source.slice(0,start)+b+source.slice(stop)
- },result:()=>source.replaceAll('bundle-HALLDATA72.js','bundle-HALLDATA111.js').replaceAll('bundle-HALL3D72.js','bundle-HALL3D111.js')}
+ },result:()=>source.replaceAll('bundle-HALLDATA72.js','bundle-HALLDATA114.js').replaceAll('bundle-HALL3D72.js','bundle-HALL3D114.js')}
 }
 export function atlasData(source){
  const {edit,result}=patch(source)
@@ -211,12 +165,20 @@ export function atlasData(source){
 }
 export function atlasScene(source){
  const {edit,result}=patch(source)
- edit(';(function clubhouse(box,sign){',';('+club+')(i);','let a=i.finish();return a.userData.place=26')
- edit('[6,57],[6,70],[6,48]','[-1,57],[-2,73],[-1,48]')
- edit('[20,71],[31,71]','[19,81],[37,79]')
+ edit('for(let l of[51.5,56.5])t(33.54','const wing=('+approaches+')(i);wing.userData.place=26;return wing}','function fr(i,t)')
+ edit('l(108,41,121,41)','l(108,41,118,29),l(118,29,124,20)')
+ edit('Nt=new L(Z.x,A?b?b*ue:Z.y*.36:3,Z.z)','Nt=new L(A===26?24:A===59?122:Z.x,A?b?b*ue:Z.y*.36:3,A===26?60:A===59?28:Z.z)')
+ edit('l(113,20,167,20,!0)','l(113,20,126,20),l(132,20,167,20)')
+ edit('...Og(i),Ig(i)','...Og(i),('+canal+')(i),Ig(i)')
+ edit('[119,34],[126,37]','[110,30],[124,38]')
+ edit('[164,25],[126,-3]','[164,31],[126,-3]')
+ edit('[38,70],[-78,34]','[44,73],[-78,34]')
+ edit('[8,42],[6,57]','[4,42],[6,57]')
+ edit('[6,57],[6,70],[6,48]','[-5,54],[-6,76],[-4,48]')
+ edit('[20,71],[31,71]','[13,88],[45,81]')
  edit('[-43,76,4,-2.5]','[-49,81,4,-2.5]')
  edit(';let u=i.finish();return u.rotation.y=Mt/2',';('+frontage+')(i);let u=i.finish();return u.userData.place=7,u.rotation.y=Mt/2')
- edit('26:[-.35,.89]','26:[.35,.49]')
+ edit('26:[-.35,.89]','26:[.22,.57],59:[3.08,1.18]')
  edit('function su(i){','const campusMenu=('+directory+')();('+cameras+')(iu,campusMenu);function su(i){')
  edit('      if(t===3){','      if(t===1){('+littleHall+')(i);('+kiosks+')(i,campusMenu,3);return}\n      if(t===3){')
  edit('function Tg(i){','function Tg(i){('+kiosks+')(i,campusMenu,1);')
@@ -231,7 +193,7 @@ export function atlasApp(js){
  const {edit,result}=patch(js)
  edit("let ne=TI[B];","let ne=TI[B]||TI[7];")
  edit("let pt=TI[ne];","let pt=TI[ne]||TI[7];")
- edit("Yf=[0,Pl,28,..._a.map((e,t)=>t).filter(e=>e!==0&&e!==Pl&&e!==28)]","Yf=[...new Set([0,26,7,32,33,Pl,28,..._a.map((e,t)=>t)])]")
- edit("sub:B.i<=3?Qs[B.i]",'sub:B.i>=35?"หมวดร้านปี 2568 · จำลอง":B.i<=3?Qs[B.i]')
+ edit("Yf=[0,Pl,28,..._a.map((e,t)=>t).filter(e=>e!==0&&e!==Pl&&e!==28)]","Yf=[...new Set([0,26,63,61,62,59,64,60,16,7,32,33,Pl,28,..._a.map((e,t)=>t)])]")
+ edit("sub:B.i<=3?Qs[B.i]",'sub:B.i>=35&&B.i<59?"หมวดร้านปี 2568 · จำลอง":B.i<=3?Qs[B.i]')
  return result()
 }

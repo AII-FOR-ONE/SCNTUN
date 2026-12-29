@@ -9,7 +9,9 @@ test('the two dining halls preserve place IDs and a searchable record for every 
  assert.equal(places[32].id,32)
  assert.equal(places[33].title,"โรงอาหารเล็ก")
  assert.equal(places[34].title,"ริมสระสโมสร")
- assert.equal(places.length,59)
+ assert.equal(places.length,65)
+ assert.ok(places[60].x>places[59].x)
+ assert.ok(places[62].x<places[61].x&&places[61].x<places[26].x)
  for(const [building,count] of [[1,17],[3,7]]){
    const stalls=menu.stalls.filter(s=>s.building===building)
    assert.equal(stalls.length,count)
