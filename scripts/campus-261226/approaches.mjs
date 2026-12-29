@@ -99,14 +99,7 @@ export function canal(i){
    for(const y of [.22,1.63])b(x+2*d,y,20.35,4,.09,.09,steel)
    for(let j=0;j<10;j++)b(x+j*.44*d,.92,20.35,.063,1.42,.09,steel)
  }
- b(129,.1,20.5,5.86,.2,6.4,0xc7c7b9)
  sign("ประตูบ้าน AI","#214b4b","white",124,1.17,20.49,3,.62)
- const path=(x,z,X,Z,w)=>{
-   const dx=X-x,dz=Z-z
-   b((x+X)/2,.1,(z+Z)/2,Math.hypot(dx,dz)+.3,.18,w,0xc7c7b9,0,-Math.atan2(dz,dx))
- }
- path(129,22,117,39,3.45);path(117,39,99,52,3.45)
- path(129,18,130,9,3)
  for(let j=0;j<100;j++)b(129.3+j*.447,.29,23,.429,.24,2.86,[0xbd8a58,0xae754a,0xc39464][j%3])
  for(const z of [21.68,24.32]){
    for(let j=0;j<=20;j++)b(130.7+j*2.14,.74,z,.115,1.6,.115,rail)

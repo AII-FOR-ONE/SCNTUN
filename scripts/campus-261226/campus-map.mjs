@@ -1,3 +1,4 @@
+import {grounds} from './grounds.mjs'
 import {approaches,canal} from './approaches.mjs'
 // Stall categories and counts only, not tenant names or surveyed positions.
 // School concession notice for 2568, section 1.1 and 1.2, pp 1-2.
@@ -156,7 +157,7 @@ function patch(source){
    const start=source.indexOf(a),stop=end?source.indexOf(end,start+a.length):start+a.length
    if(start<0||stop<0||source.lastIndexOf(a)!==start)throw Error("campus anchor "+a)
    source=source.slice(0,start)+b+source.slice(stop)
- },result:()=>source.replaceAll('bundle-HALLDATA72.js','bundle-HALLDATA114.js').replaceAll('bundle-HALL3D72.js','bundle-HALL3D114.js')}
+ },result:()=>source.replaceAll('bundle-HALLDATA72.js','bundle-HALLDATA115.js').replaceAll('bundle-HALL3D72.js','bundle-HALL3D115.js')}
 }
 export function atlasData(source){
  const {edit,result}=patch(source)
@@ -182,7 +183,7 @@ export function atlasScene(source){
  edit('function su(i){','const campusMenu=('+directory+')();('+cameras+')(iu,campusMenu);function su(i){')
  edit('      if(t===3){','      if(t===1){('+littleHall+')(i);('+kiosks+')(i,campusMenu,3);return}\n      if(t===3){')
  edit('function Tg(i){','function Tg(i){('+kiosks+')(i,campusMenu,1);')
- edit('[-18.4,-23.5,-30.6]','[-18.4,-23.5,-33.55]')
+ grounds(edit)
  edit('t(o+3.25,1.13,-32.1,5.84','', 'for(let a of[-25,-28.5])')
  edit('let Et=!D&&!u&&k.place!==5','let Et=A<34&&!D&&!u&&k.place!==5')
  edit('||A<=7||c.position.distanceTo','||A<=7||A===26||c.position.distanceTo')

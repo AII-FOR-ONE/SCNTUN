@@ -6,3 +6,10 @@ export function mapRelease(source){
    .replaceAll("111.js","114.js")
    .replace('"/bundle-HALLDATA72.js":','"/bundle-HALLDATA111.js":"scntun-site/council-guide-111/bundle-HALLDATA111.js","/bundle-HALL3D111.js":"scntun-site/council-guide-111/bundle-HALL3D111.js","/bundle-HALLDATA72.js":')
 }
+
+export function groundsRelease(source){
+ if(source.split('council-guide-114').length!==7)throw Error('Expected Worker 114')
+ return source.replaceAll('council-guide-114','council-guide-115')
+   .replaceAll("114.js","115.js")
+   .replace('"/bundle-HALLDATA111.js":','"/bundle-HALLDATA114.js":"scntun-site/council-guide-114/bundle-HALLDATA114.js","/bundle-HALL3D114.js":"scntun-site/council-guide-114/bundle-HALL3D114.js","/bundle-HALLDATA111.js":')
+}
