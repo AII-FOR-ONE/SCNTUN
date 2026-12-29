@@ -13,3 +13,10 @@ export function groundsRelease(source){
    .replaceAll("114.js","115.js")
    .replace('"/bundle-HALLDATA111.js":','"/bundle-HALLDATA114.js":"scntun-site/council-guide-114/bundle-HALLDATA114.js","/bundle-HALL3D114.js":"scntun-site/council-guide-114/bundle-HALL3D114.js","/bundle-HALLDATA111.js":')
 }
+
+export function shoreRelease(source){
+ if(source.split('council-guide-115').length!==7)throw Error('Expected Worker 115')
+ return source.replaceAll('council-guide-115','council-guide-116')
+   .replaceAll("115.js","116.js")
+   .replace('"/bundle-HALLDATA114.js":','"/bundle-HALLDATA115.js":"scntun-site/council-guide-115/bundle-HALLDATA115.js","/bundle-HALL3D115.js":"scntun-site/council-guide-115/bundle-HALL3D115.js","/bundle-HALLDATA114.js":')
+}

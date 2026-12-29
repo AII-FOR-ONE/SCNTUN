@@ -21,12 +21,12 @@ export function approaches(i){
  }
  for(let j=0;j<6;j++)f("cone",x,5.34+j*.29,z,9.63-j*1.45,.59,9.63-j*1.45,clay,0,(j%2)*.03)
  ring(x,7.1,z,1.13,.24,teal)
- b(x,.11,70.85,7.7,.2,5.4,0xc89e82)
- for(const d of [-4.7,-3,3,4.7])post(x+d,70.25,3.67,.42)
- for(let j=-9;j<=9;j++)b(x+j*.52,3.65,68,.19,.22,4.8,white)
- b(x,3.82,70.36,10.5,1.31,.36,white)
- sign("สโมสรสัมมากร 2","#fff9ee","#3d3a37",x,3.83,70.56,9.51,1.31)
- for(let j=0;j<3;j++)b(x,.13+j*.046,72.93-j*.41,6,.25+j*.092,.42,0xebd2bd)
+ b(x,.11,68.15,7.7,.2,2.8,0xc89e82)
+ for(const d of [-4.7,-3,3,4.7])post(x+d,69.15,3.67,.42)
+ for(let j=-9;j<=9;j++)b(x+j*.52,3.65,67.5,.19,.22,3.7,white)
+ b(x,3.82,69.15,10.5,1.31,.36,white)
+ sign("สโมสรสัมมากร 2","#fff9ee","#3d3a37",x,3.83,69.35,9.51,1.31)
+ for(let j=0;j<3;j++)b(x,.13+j*.046,69.86-j*.41,6,.25+j*.092,.42,0xebd2bd)
  for(let j=0;j<5;j++)post(34.48,47+j*3.38,3,.19)
  b(34.48,3,54,2.38,.19,14.6,teal)
  sign("สระว่ายน้ำ","#185962","white",34.48,2.7,61.32,2.48,.49)
@@ -75,10 +75,10 @@ export function approaches(i){
    for(const d of [-.65,.65])for(const v of [-1,1])b(p+d,.7,65.45+v,.075,.8,.075,teal)
  }
  for(const p of [5,25.4,40]){
-   rod([p,0,70],[p+.42,4.9,70],.23,wood)
+   rod([p,0,68.5],[p+.42,4.9,68.5],.23,wood)
    for(let j=0;j<9;j++)for(let k=0;k<3;k++){
      const a=j*2.4,d=(k+.42)*.68
-     f("leaf",p+.42+Math.sin(a)*d,5.1+.22*k-.21*k*k+j*.04,70+Math.cos(a)*d,.57,.21,1.15,j%2?0x59853e:0x32704d,k*.5-.51,a)
+     f("leaf",p+.42+Math.sin(a)*d,5.1+.22*k-.21*k*k+j*.04,68.5+Math.cos(a)*d,.57,.21,1.15,j%2?0x59853e:0x32704d,k*.5-.51,a)
    }
  }
  // South gable of the store, facing the same street as the club sign.
@@ -100,14 +100,18 @@ export function canal(i){
    for(let j=0;j<10;j++)b(x+j*.44*d,.92,20.35,.063,1.42,.09,steel)
  }
  sign("ประตูบ้าน AI","#214b4b","white",124,1.17,20.49,3,.62)
- for(let j=0;j<100;j++)b(129.3+j*.447,.29,23,.429,.24,2.86,[0xbd8a58,0xae754a,0xc39464][j%3])
- for(const z of [21.68,24.32]){
-   for(let j=0;j<=20;j++)b(130.7+j*2.14,.74,z,.115,1.6,.115,rail)
-   for(const y of [.87,1.53])rod([130.7,y,z],[173.5,y,z],.094,rail)
+ // One bridge. Both approaches and the towpath are cast concrete.
+ const slab=(x,z,w,d)=>b(x,.085,z,w,.15,d,0xd3d0c5)
+ slab(137.6,23,17.4,2.8)
+ slab(144.9,26.7,2.8,4.6)
+ slab(145.75,29,4.5,2.8)
+ slab(168.77,4.5,2.8,68)
+ for(let j=0;j<32;j++)b(168.77,.166,-29+j*2.12,2.8,.012,.024,0x9c9a90)
+ for(let j=0;j<48;j++)b(148.2+j*.405,.229,29,.392,.14,2.8,[0xbd8a58,0xae754a,0xc39464][j%3])
+ for(const z of [27.7,30.3]){
+   b(157.72,.122,z,19.45,.18,.18,rail)
+   for(let j=0;j<=10;j++)b(148.12+j*1.92,.79,z,.11,1.62,.11,rail)
+   for(const y of [.91,1.53])rod([148.12,y,z],[167.32,y,z],.09,rail)
  }
- for(let j=0;j<3;j++)b(129+j*.36,.12+j*.049,23,.36,.24+j*.098,2.82,rail)
- for(let j=0;j<14;j++)b(174,.29,20+j*.45,3.5,.24,.43,0xb98958)
- for(const z of [20,23,26])b(175.64,.78,z,.16,1.59,.16,rail)
- for(const y of [.87,1.53])b(175.64,y,23,.12,.1,6.12,rail)
  return i.finish()
 }
