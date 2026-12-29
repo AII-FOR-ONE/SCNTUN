@@ -74,7 +74,7 @@ export function approaches(i){
    b(p,1.29,65.45,1.7,.24,.043,white)
    for(const d of [-.65,.65])for(const v of [-1,1])b(p+d,.7,65.45+v,.075,.8,.075,teal)
  }
- for(const p of [5,25.4,40]){
+ for(const p of [25.4,40]){
    rod([p,0,68.5],[p+.42,4.9,68.5],.23,wood)
    for(let j=0;j<9;j++)for(let k=0;k<3;k++){
      const a=j*2.4,d=(k+.42)*.68

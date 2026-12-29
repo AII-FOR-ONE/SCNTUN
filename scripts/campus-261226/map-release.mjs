@@ -20,3 +20,10 @@ export function shoreRelease(source){
    .replaceAll("115.js","116.js")
    .replace('"/bundle-HALLDATA114.js":','"/bundle-HALLDATA115.js":"scntun-site/council-guide-115/bundle-HALLDATA115.js","/bundle-HALL3D115.js":"scntun-site/council-guide-115/bundle-HALL3D115.js","/bundle-HALLDATA114.js":')
 }
+
+export function frontageRelease(source){
+ if(source.split('council-guide-116').length!==7)throw Error('Expected Worker 116')
+ return source.replaceAll('council-guide-116','council-guide-117')
+   .replaceAll("116.js","117.js")
+   .replace('"/bundle-HALLDATA115.js":','"/bundle-HALLDATA116.js":"scntun-site/council-guide-116/bundle-HALLDATA116.js","/bundle-HALL3D116.js":"scntun-site/council-guide-116/bundle-HALL3D116.js","/bundle-HALLDATA115.js":')
+}

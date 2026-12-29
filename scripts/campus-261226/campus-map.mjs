@@ -29,7 +29,7 @@ export function places111(places,menu){
  places[16].hint="ออกประตูบ้าน AI เลี้ยวขวาไปที่จอดรถ เลี้ยวซ้ายไปสะพานไม้และทางปูนริมคลอง"
  for(const [title,x,z,span,aliases,hint] of [
    ["ประตูบ้าน AI",129,20,71,"บ้านเอไอ รั้ว ทางออก ที่จอดรถ",places[16].hint],
-   ["ทางไม้ริมคลอง",157,29,54,"ทางเดินไม้ คลอง กระดานไม้","ออกประตูบ้าน AI แล้วเลี้ยวซ้าย เดินตามทางปูน ข้ามสะพานไม้ไปทางเดินปูนริมคลอง"],
+   ["ทางไม้ริมคลอง",157,29,54,"ทางเดินไม้ คลอง กระดานไม้","ออกประตูบ้าน AI แล้วเลี้ยวซ้าย เดินตามทางปูน ข้ามสะพานไม้ เลี้ยวขวาตามทางปูนไปทางข้ามคลอง"],
    ["ร้านกาแฟ",19,66,18,"คาเฟ่ กาแฟ","ฝั่งซ้ายของศาลาสโมสร ติดห้องซ้อมปิงปอง"],
    ["ห้องซ้อมปิงปอง",8,65,24,"กีฬา ปิงปอง ปิ้งปิง เทเบิลเทนนิส","ห้องซ้อมกีฬาข้างร้านกาแฟ"],
    ["หน้าสโมสร",32,70,22,"ศาลาวงกลม ป้ายสโมสร","สโมสรสัมมากร 2 · ศาลานั่งพักข้างเซเว่น"],
@@ -39,9 +39,9 @@ export function places111(places,menu){
 function cameras(views,menu){
  views[34]={eye:[12.5,1.9,47],aim:[32,2.86,64.9],fov:64}
  views[60]={eye:[145,2.15,28.8],aim:[169,1.44,29],fov:65}
- views[61]={eye:[20,1.7,74],aim:[19.3,2,66],fov:60}
+ views[61]={eye:[20,1.7,75],aim:[19.3,2,66],fov:60}
  views[62]={eye:[14.65,1.83,65.41],aim:[5,1.38,65.4],fov:68}
- views[63]={eye:[32,1.75,81.5],aim:[32,2.98,66],fov:53}
+ views[63]={eye:[32,1.75,83],aim:[32,2.98,66],fov:53}
  views[64]={eye:[129,1.74,15.5],aim:[129,1.38,23],fov:78}
  views[32]={eye:[40.2,2.16,-20.1],aim:[44.2,1.87,-31],fov:67}
  views[33]={eye:[-13.1,2.12,-20.3],aim:[-16.2,1.9,-31],fov:72}
@@ -158,7 +158,7 @@ function patch(source){
    const start=source.indexOf(a),stop=end?source.indexOf(end,start+a.length):start+a.length
    if(start<0||stop<0||source.lastIndexOf(a)!==start)throw Error("campus anchor "+a)
    source=source.slice(0,start)+b+source.slice(stop)
- },result:()=>source.replaceAll('bundle-HALLDATA72.js','bundle-HALLDATA116.js').replaceAll('bundle-HALL3D72.js','bundle-HALL3D116.js')}
+ },result:()=>source.replaceAll('bundle-HALLDATA72.js','bundle-HALLDATA117.js').replaceAll('bundle-HALL3D72.js','bundle-HALL3D117.js')}
 }
 export function atlasData(source){
  const {edit,result}=patch(source)
@@ -174,11 +174,11 @@ export function atlasScene(source){
  edit('...Og(i),Ig(i)','...Og(i),('+canal+')(i),Ig(i)')
  edit('[119,34],[126,37]','[110,30],[124,38]')
  edit('[164,25],[126,-3]','[141,39],[126,-3]')
- edit('[38,70],[-78,34]','[44,68],[-78,34]')
+ edit('[38,70],[-78,34]','[49,70],[-78,34]')
  edit('[8,42],[6,57]','[4,42],[6,57]')
  edit('[6,57],[6,70],[6,48]','[-5,54],[-6,68],[-4,48]')
- edit('[20,71],[31,71]','[13,87],[44,86]')
- edit('[-43,76,4,-2.5]','[-49,91,4,-1.5]')
+ edit('[20,71],[31,71]','[-12,82],[46,90]')
+ edit('[-43,76,4,-2.5]','[-52,85,4,-4]')
  edit(';let u=i.finish();return u.rotation.y=Mt/2',';('+frontage+')(i);let u=i.finish();return u.userData.place=7,u.rotation.y=Mt/2')
  edit('26:[-.35,.89]','26:[.22,.57],59:[3.08,1.18]')
  edit('function su(i){','const campusMenu=('+directory+')();('+cameras+')(iu,campusMenu);function su(i){')
