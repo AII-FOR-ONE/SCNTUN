@@ -2,6 +2,16 @@
 
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
+## Campus 110
+
+Tap the mascot once to start a guided tour. Speech follows the section in focus after a 460 ms scroll pause. The guide remembers finished topics until dismissed. Stop or dismiss to end automatic playback. Text and audio use a single manifest in `voice/th`. Build verification covers both the Thai text and MP3 bytes. The voice is original synthetic Thai speech. This release does not use the legacy Tatoeba cues, browser speech synthesis, or audio from a reference song.
+
+New single and batch sheet uploads start in สรุปก่อนสอบ. Check the grade and subject, then choose เก็บไว้ข้ามรอบสอบ for permanent content. Student search and grouping leave sheet IDs and quiz associations intact. The original server review and confirmation still govern deletion. The archive in `archive.mjs` withdraws sheets last updated on or before 29 December 2026 at 20:10:02.356 ICT from student listings. It keeps files, admin records and attached quizzes. Authorized staff can edit and save a withdrawn row to publish again. This affects visibility in the app and does not revoke previously shared PDF URLs.
+
+1. Run `node --test scripts/campus-261226/puzzle.test.mjs`. Use the original journal assets described below as input to `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-110` and check syntax with `node --check council-guide-110/app.js`.
+2. Publish the new JS and CSS under `scntun-site/council-guide-110/` and the MP3 files from `voice/th` under its `voice/` subdirectory. Verify hashes. The intro and game clips are also embedded to avoid startup delay.
+3. Apply `release110` from `archive.mjs` to the active v109 Worker. Preserve all bindings, compatibility settings, routes and schedules. Check assets and test both roles. Rolling back to v109 will also restore pre-cutoff sheets to the student view.
+
 ## Upgrade from campus 108 to 109
 
 1. Obtain app.js and app.css from the scntun bucket under `scntun-site/journal-f24133-v3`. Their original SHA-256 values are checked by the build.

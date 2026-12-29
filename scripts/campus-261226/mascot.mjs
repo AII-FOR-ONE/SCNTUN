@@ -1,5 +1,6 @@
 import {puzzleRules} from './puzzle.mjs'
-import {createVoices,guideCue} from './voice.mjs'
+import {tour} from './guide.mjs'
+import {createVoices} from './voice.mjs'
 import {companionRoom} from './blocks.mjs'
 // Local coordinates are in plush-toy units. +x is right, y=0 is the ground.
 // Each limb has a separate stride, pivot and depth relative to the belly.
@@ -304,224 +305,7 @@ function friendGuide(canvas,lane,route){
  const main=lane.closest("main")
  const selected=selector=>main?.querySelector(selector)?.textContent.trim()
  // Match the reading position at tap time. Only fixed, reviewed scripts are spoken.
- const lines={
- "guest": [
-  "หน้าแรก",
-  "แตะ “เข้าสู่บริการนักเรียน” แล้วใช้บัญชีโรงเรียนได้เลยนะคะ"
- ],
- "home": [
-  "หน้าแรก",
-  "วันนี้มีอะไรบ้างนะ? เลื่อนลงมาดูด้วยกันเลยค่ะ"
- ],
- "policies": [
-  "บริการนักเรียน",
-  "อยากทำอะไรเอ่ย? แตะรูปที่สนใจได้เลยค่ะ"
- ],
- "bulletin": [
-  "ข่าวประชาสัมพันธ์",
-  "อยากอ่านเรื่องไหนเอ่ย? ปัดดูข่าวแล้วแตะอ่านต่อได้เลยค่ะ"
- ],
- "events": [
-  "กิจกรรมที่กำลังจะมาถึง",
-  "มีกิจกรรมไหนที่อยากไปบ้าง? ลองดูวันที่ตรงนี้นะคะ"
- ],
- "survey": [
-  "แบบสอบถาม",
-  "มีเรื่องอยากถามค่ะ แตะแบบสอบถามที่เปิดอยู่ได้เลย"
- ],
- "calendar": [
-  "ปฏิทิน",
-  "วันไหนว่างบ้างนะ? ลองแตะวันที่อยากดูได้เลยค่ะ"
- ],
- "agenda": [
-  "กำหนดการ",
-  "ตรงนี้รวมกำหนดการไว้ให้แล้ว เช็กวันกันนะคะ"
- ],
- "feedback": [
-  "แจ้งปัญหา",
-  "เลือกประเภท แล้วเล่าเรื่องที่อยากให้สภาช่วยนะคะ"
- ],
- "send": [
-  "ส่งเสียงถึงสภา",
-  "อยากเสนอไอเดียไหมคะ? แตะส่งเรื่องถึงสภาได้เลย"
- ],
- "inbox": [
-  "เรื่องของฉัน",
-  "เลือกเรื่องที่เคยส่ง เพื่ออ่านคำตอบจากสภาค่ะ"
- ],
- "stats": [
-  "สถิติผู้เข้าชม",
-  "ฝั่งซ้ายนับเบราว์เซอร์ที่เข้ามา ส่วนฝั่งขวานับว่าเปิดหน้ากี่ครั้งค่ะ"
- ],
- "links": [
-  "ลิงก์ท้ายหน้า",
-  "ตรงนี้มีทางลัดกับช่องทางติดต่อ ลองแตะดูนะคะ"
- ],
- "announcements": [
-  "ข่าวสภา",
-  "พิมพ์คำสั้น ๆ แล้วเลือกหมวดข่าวที่อยากอ่านค่ะ"
- ],
- "news": [
-  "อ่านประกาศ",
-  "ดูวันที่โพสต์กับวันหมดอายุ แล้วแตะอ่านต่อค่ะ"
- ],
- "filter": [
-  "ค้นหาในปฏิทิน",
-  "ลองพิมพ์ชื่อกิจกรรม เพื่อหาวันจัดนะคะ"
- ],
- "directory": [
-  "ทำเนียบ",
-  "เลือกกลุ่มกับปี แล้วพิมพ์ชื่อที่อยากหาค่ะ"
- ],
- "council-policies": [
-  "นโยบายสภา",
-  "เลือกปี แล้วแตะอ่านรายละเอียดของแต่ละนโยบายค่ะ"
- ],
- "contact": [
-  "ติดต่อเรา",
-  "อยากคุยกับสภา แตะช่องทางที่สะดวกได้เลยค่ะ"
- ],
- "guide": [
-  "วิธีใช้เว็บไซต์",
-  "แตะหัวข้อที่สงสัย แล้วลองทำตามทีละขั้นนะคะ"
- ],
- "terms": [
-  "ข้อกำหนด",
-  "มาอ่านกติกากันค่ะ แตะเปิดได้ทีละข้อนะ"
- ],
- "pdpa": [
-  "ความเป็นส่วนตัว",
-  "อยากรู้ว่าเว็บเก็บอะไรบ้าง? แตะเปิดทีละข้อได้เลย"
- ],
- "admin": [
-  "แผงผู้ดูแล",
-  "เลือกหมวดที่อยากจัดการ แล้วเลือกสิ่งที่จะแก้ค่ะ"
- ],
- "save": [
-  "แก้ไขข้อมูล",
-  "ตรวจดูข้อมูลอีกที แล้วอย่าลืมกดบันทึกนะคะ"
- ],
- "pm25": [
-  "ฝุ่นและอากาศ",
-  "ดูค่าฝุ่นแถวโรงเรียน แล้วเช็กเวลาอัปเดตด้วยนะคะ"
- ],
- "weather": [
-  "พยากรณ์อากาศ",
-  "เลื่อนดูพยากรณ์ จะได้รู้ว่าต้องพกร่มไหมคะ"
- ],
- "school-map": [
-  "แผนที่โรงเรียน",
-  "พิมพ์ชื่ออาคารหรือเลขห้อง แล้วแตะผลค้นหาค่ะ"
- ],
- "academic": [
-  "คำนวณเกรด",
-  "เลือกสัดส่วนคะแนน แล้วกรอกคะแนนเก็บดูนะคะ"
- ],
- "gpa": [
-  "เกรดเฉลี่ย",
-  "ใส่เกรดกับหน่วยกิตของแต่ละวิชา เพื่อดูเกรดเฉลี่ยค่ะ"
- ],
- "sheet": [
-  "ชีทและแบบทดสอบ",
-  "เลือกชั้นกับวิชา แล้วแตะเปิดชีทได้เลยค่ะ"
- ],
- "portfolio-camp": [
-  "เก็บพอร์ตเก็บค่าย",
-  "ดูพอร์ตตรงนี้ หรือแตะค่ายและแข่งขันได้เลยค่ะ"
- ],
- "camp": [
-  "ค่ายและแข่งขัน",
-  "ค้นหาเรื่องที่ชอบ แล้วเช็กวันปิดรับสมัครนะคะ"
- ],
- "uni": [
-  "มหาวิทยาลัย",
-  "พิมพ์ชื่อมหาวิทยาลัยที่สนใจ แล้วแตะดูข้อมูลค่ะ"
- ],
- "saved": [
-  "บันทึกไว้",
-  "ตรงนี้รวมสิ่งที่เก็บไว้ แตะเปิดดูอีกครั้งได้ค่ะ"
- ],
- "community": [
-  "คอมมูนิตี้",
-  "แตะเลือกหมวดก่อน แล้วกดเขียนโพสต์ได้เลยค่ะ"
- ],
- "chat": [
-  "ห้องพูดคุย",
-  "เลือกห้องที่อยากคุย แล้วพิมพ์ข้อความได้เลยค่ะ"
- ],
- "mine": [
-  "โพสต์ของฉัน",
-  "มาดูกันค่ะ ว่าโพสต์ของเราผ่านการตรวจหรือยัง"
- ],
- "poll": [
-  "โพล",
-  "มาโหวตกันค่ะ อ่านคำถามแล้วแตะข้อที่ชอบนะ"
- ],
- "team": [
-  "หาเพื่อนร่วมทีม",
-  "อยากได้เพื่อนร่วมทีม ลองเขียนโพสต์ชวนดูนะคะ"
- ],
- "found": [
-  "พบของ",
-  "บอกว่าเก็บอะไรได้ แล้วนัดรับที่ห้องสภานะคะ"
- ],
- "lost": [
-  "ของหาย",
-  "บอกลักษณะของที่หาย ไม่ต้องใส่เบอร์โทรนะคะ"
- ],
- "search": [
-  "ค้นหาโพสต์",
-  "ลองพิมพ์คำสั้น ๆ เช่น นาฬิกา เพื่อหาโพสต์ค่ะ"
- ],
- "help": [
-  "ต้องการความช่วยเหลือ",
-  "ยังติดตรงไหนอยู่ไหมคะ ลองติดต่อสภาได้เลย"
- ],
- "atlas": [
-  "หมุนแผนที่",
-  "แตะปุ่มหมุนหรือซูม แล้วลองลากแผนที่ดูค่ะ"
- ],
- "courses": [
-  "ข้อมูลอาคาร",
-  "ดูข้อมูลจุดที่เลือก หรือเปิดคู่มือนักเรียนได้ค่ะ"
- ],
- "place": [
-  "สถานที่เกิดเหตุ",
-  "ถ้าจำได้ บอกอาคารกับชั้นที่เจอปัญหาด้วยนะคะ"
- ],
- "privacy": [
-  "ก่อนส่งเรื่อง",
-  "อ่านว่าใครเห็นเรื่องนี้ได้ แล้วค่อยส่งนะคะ"
- ],
- "item": [
-  "กิจกรรมที่สนใจ",
-  "เปิดดูรายละเอียด หรือกดบันทึกไว้ดูก่อนก็ได้ค่ะ"
- ],
- "tab": [
-  "คู่มือและข้อมูล",
-  "แตะเลือกเรื่องที่อยากรู้ แล้วเปิดอ่านทีละข้อได้ค่ะ"
- ],
- "policy": [
-  "รายละเอียดนโยบาย",
-  "แตะอ่านรายละเอียด เพื่อดูว่าสภาจะทำอะไรบ้างค่ะ"
- ],
- "school": [
-  "ข้อมูลโรงเรียน",
-  "ตรงนี้มีข้อมูลโรงเรียน ลองดูที่อยู่กับช่องทางติดต่อค่ะ"
- ],
- "grade": [
-  "คะแนนที่ต้องทำ",
-  "ดูผลตรงนี้ ว่าต้องทำอีกกี่คะแนนถึงจะได้เกรดที่หวังค่ะ"
- ],
- "people": [
-  "รายชื่อ",
-  "ดูชื่อกับหน้าที่ของแต่ละคนได้ตรงนี้เลยค่ะ"
- ],
- "post": [
-  "ติดตามเรื่อง",
-  "แตะเรื่องของฉัน เพื่อกลับมาดูคำตอบจากสภาค่ะ"
- ]
-}
+ const lines=tour()
  function lesson(){
    const key=route||"home"
    const tab=selected(".pf-tabs [aria-pressed=true]")||""
@@ -530,11 +314,14 @@ function friendGuide(canvas,lane,route){
    let current=key.split("/").pop()
    if(key==="home"&&guest)current="guest"
    if(key==="feedback"&&main?.querySelector(".sc-inbox"))current="inbox"
+   if(key==="feedback"&&main?.querySelector(".review-report"))return "review"
+   if(key==="admin"&&main?.querySelector(".exam-round"))current="round"
    if(key==="policies/community")
-     current=({"ห้องพูดคุย":"chat","โพสต์ของฉัน":"mine","โพล":"poll","หาเพื่อนร่วมทีม":"team"})[board]||"community"
+     current=({"ของหาย":"lost","พบของ":"found","ห้องพูดคุย":"chat","โพสต์ของฉัน":"mine","โพล":"poll","หาเพื่อนร่วมทีม":"team"})[board]||"community"
    if(key==="policies/academic"&&selected(".tabs .active")?.includes("ชีท"))current="sheet"
    if(key==="policies/portfolio-camp")
      current=tab.includes("บันทึก")?"saved":tab.includes("ค่าย")?"camp":tab.includes("มหาวิทยาลัย")?"uni":current
+   if(key==="policies/academic"&&main?.querySelector(".results.sheet,.sheet-links"))current="sheet"
    if(scrollY<24)return current
    const H=window.visualViewport?.height||innerHeight
    const focus=68+(H-68)*.46
@@ -608,6 +395,9 @@ function friendGuide(canvas,lane,route){
      if(key==="admin"){
        one(".console-grid>nav","admin")
        one(".workspace","save")
+       one(".exam-round","round",32)
+       one(".exam-round+.panel","import",32)
+       one(".editor-sheet .edit-form","editSheet",36)
      }
      if(key==="contact"){
        one("main .panel.t0","school")
@@ -626,43 +416,16 @@ function friendGuide(canvas,lane,route){
    one("main .calendar-layout>.panel:nth-child(2)","agenda",10)
    return current
  }
- // Memory is per page. Replay keeps the same sentence; reopening offers a next step.
- const asked=new Set()
- const followUp={
-   home:"เลื่อนมาถึงส่วนไหน แตะหนูตรงนั้นได้เลยนะคะ",
-   guest:"ถ้าอยากอ่านข่าวก่อน เลื่อนลงไปที่ข่าวประชาสัมพันธ์ได้เลยค่ะ",
-   policies:"ถ้าอยากหาค่าย ให้แตะการ์ดพอร์ตและค่ายนะคะ",
-   bulletin:"ถ้าหาข่าวไม่เจอ แตะดูข่าวทั้งหมด แล้วพิมพ์คำที่จำได้ค่ะ",
-   announcements:"ยังหาไม่เจอเหรอคะ? ลองเลือกทุกหมวดแล้วค้นหาอีกทีนะ",
-   news:"อ่านจบแล้ว แตะกากบาทเพื่อกลับมาดูข่าวอื่นค่ะ",
-   calendar:"อยากดูเดือนอื่น ลองแตะลูกศรข้างชื่อเดือนนะคะ",
-   agenda:"ถ้าอยากดูวันอื่น ลองแตะวันที่ในปฏิทินนะคะ",
-   stats:"เปิดหลายหน้าจากเครื่องเดิม ยอดเปิดหน้าก็เพิ่มได้นะคะ",
-   send:"ถ้าเคยส่งไปแล้ว แตะเรื่องของฉันเพื่อดูคำตอบค่ะ",
-   feedback:"บอกแค่สิ่งที่เกิดขึ้น ไม่ต้องใส่เบอร์โทรในรายละเอียดนะคะ",
-   gpa:"วิชาที่มีหน่วยกิตเยอะ จะมีผลกับเกรดเฉลี่ยมากขึ้นค่ะ",
-   academic:"เลื่อนลงอีกนิด หนูมีที่ให้ลองคำนวณเกรดเฉลี่ยด้วยค่ะ",
-   "school-map":"อยากดูใกล้กว่านี้ แตะปุ่มบวกเพื่อซูมได้ค่ะ",
-   community:"ถ้าเคยลงประกาศไว้ ลองเปิดหมวดโพสต์ของฉันนะคะ",
-   camp:"สนใจรายการไหน กดบันทึกไว้กลับมาดูได้นะคะ",
-   pm25:"เลื่อนลงมาดูพยากรณ์แถวโรงเรียนต่อได้เลยค่ะ",
-   admin:"ลองเปิดวิธีใช้ของหมวดนี้ก่อนแก้ข้อมูลได้นะคะ"
- }
- function hint(point,tip){
-   if(point==="events"&&main.querySelector(".section-title + .council-empty")&&!main.querySelector(".activities"))
-     return "ตอนนี้ยังไม่มีกิจกรรมค่ะ ลองดูวันสำคัญในปฏิทินข้างล่างนะคะ"
-   if(point==="bulletin"&&!main.querySelector(".bulletin .journal-item"))
-     return "ยังไม่มีข่าวใหม่ค่ะ ประกาศจากสภาจะมาอยู่ตรงนี้นะคะ"
-   if(point==="bulletin"&&main.querySelectorAll(".bulletin .journal-item").length===1)
-     return "มีข่าวหนึ่งเรื่องค่ะ แตะอ่านต่อเพื่อดูรายละเอียดนะคะ"
-   if(point==="send"&&main.querySelector(".start-service"))return "แตะส่งเรื่องถึงสภา แล้วเข้าสู่ระบบก่อนเขียนนะคะ"
-   if(point==="news"&&!main.querySelector(".journal-item"))return "ไม่เจอข่าวเลยค่ะ ลองค้นด้วยคำสั้นลงนะคะ"
-   if(point==="portfolio-camp"&&main.querySelector(".pf-empty"))return "ตรงนี้ยังไม่มีพอร์ตค่ะ ลองเปิดค่ายและแข่งขันก่อนได้นะ"
-   if(point==="directory"&&main.querySelector(".empty"))return "ยังไม่เจอรายชื่อค่ะ ลองเปลี่ยนกลุ่มหรือปีที่เลือกนะคะ"
-   if(point==="council-policies"&&main.querySelector(".scPolicy-empty"))return "ยังไม่มีนโยบายของปีนี้ค่ะ ลองเลือกปีอื่นนะคะ"
-   if(asked.has(point)&&followUp[point]){asked.delete(point);return followUp[point]}
-   asked.add(point)
-   return tip
+ function context(){
+   const point=lesson(),has=selector=>!!main?.querySelector(selector)
+   if(point==="events"&&has(".section-title + .council-empty")&&!has(".activities .activity,.activities a,.activities button"))return "emptyEvents"
+   if(point==="bulletin"&&!has(".bulletin .journal-item"))return "emptyNews"
+   if(["announcements","news"].includes(point)&&has(".journal-search")&&!has(".journal-item"))return "noNews"
+   if(point==="portfolio-camp"&&has(".pf-empty"))return "camp"
+   if(point==="send"&&!has(".start-service"))return "message"
+   if(point==="sheet"&&has(".empty"))return has(".empty button")?"filtered":"noSheets"
+   if(point==="sheet"&&main?.querySelector('.filter-line select')?.value)return "subjects"
+   return Object.hasOwn(lines,point)?point:"intro"
  }
  const hit=document.createElement("button"),box=document.createElement("section")
  const id="sc-mascot-tip"
@@ -674,65 +437,58 @@ function friendGuide(canvas,lane,route){
  box.setAttribute("aria-label","น้องสภาแนะนำหน้านี้")
  box.innerHTML='<div><strong></strong><button type="button" class="dismiss-tip" aria-label="ปิดคำแนะนำ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p></p><div><button class="read-tip" type="button"></button><small role="status"></small></div>'
  const title=box.querySelector("strong"),words=box.querySelector("p"),read=box.querySelector(".read-tip"),notice=box.querySelector("small")
- // Only match a recording when its transcript matches exactly, including second hints.
- const recordings=new Map([])
- let cue="hi"
+ let heading="",steps=[],step=0,following=false,aloud=false,settleTimer
+ let started=false,holding=false,anchorX=0,anchorY=0,head=0
+ const played=new Set()
  words.id=id+"-text";read.setAttribute("aria-describedby",words.id)
- let utterance,guard,started=false,holding=false,anchorX=0,anchorY=0,head=0
  let scrollOrigin=0
  const help=document.createElement("button")
- help.type="button";help.className="sound-help";help.textContent="อ่านด้วยเครื่อง"
- help.title="ให้ระบบอ่านออกเสียงของอุปกรณ์อ่านข้อความทั้งหมด"
+ help.type="button";help.className="sound-help";help.textContent="ถัดไป"
+ help.title="เปลี่ยนขั้นตอนคำแนะนำ"
  read.after(help)
  const voice=companionVoice((busy,speaking)=>{
    started=speaking
    label(busy)
- },()=>status("ลองเพิ่มเสียงแล้วแตะฟังน้องอีกครั้งนะคะ"))
- help.onclick=readAloud
+ },()=>{aloud=false;status("แตะฟังน้องเพื่อลองอีกครั้ง")})
+ help.onclick=()=>{showStep((step+1)%steps.length)}
  function status(message=""){
    notice.textContent=message
-   help.hidden=!!message||!("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window)
+   help.hidden=steps.length<2
    if(!box.hidden)position()
  }
  function label(busy){
    box.classList.toggle("speaking",busy)
-   help.disabled=!!utterance
+   hit.classList.toggle("speaking",started)
    read.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(busy?
      '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>':
      '<path d="M4 9h4l5-4v14l-5-4H4zM17 9q3 3 0 6M20 6q5 6 0 12"/>')+'</svg>'+(busy?'หยุดเสียง':'ฟังน้อง')
  }
- function end(){
-   clearTimeout(guard)
-   const old=utterance
-   utterance=null
-   if(old)try{window.speechSynthesis.cancel()}catch{}
-   voice.stop()
- }
+ function end(){voice.stop()}
  function speak(){
-   end();status()
-   voice.play(cue,room.speed,recordings.get(words.textContent))
+   status()
+   voice.play(steps[step],room.speed,()=>{
+     if(box.hidden||!aloud)return
+     if(step+1<steps.length)showStep(step+1)
+     else played.add(box.dataset.topic)
+   })
  }
- // Optional accessibility action only. The mascot never falls back to device TTS.
- function readAloud(){
-   end();status()
-   const fail=()=>{
-     end()
-     status("เครื่องนี้อ่านภาษาไทยไม่ได้ ลองแตะฟังน้องนะคะ")
-   }
-   try{
-     const line=utterance=new SpeechSynthesisUtterance(words.textContent)
-     line.lang="th-TH";line.rate=room.speed
-     line.onstart=()=>{
-       if(utterance!==line)return
-       clearTimeout(guard)
-       guard=setTimeout(()=>{if(utterance===line)end()},25000)
-     }
-     line.onerror=()=>{if(utterance===line)fail()}
-     line.onend=()=>{if(utterance===line){utterance=null;end()}}
-     label(true)
-     guard=setTimeout(()=>{if(utterance===line)fail()},5000)
-     window.speechSynthesis.speak(line)
-   }catch{fail()}
+ function showStep(index){
+   end();step=index
+   title.textContent=heading+(steps.length>1?" · "+(step+1)+"/"+steps.length:"")
+   words.textContent=companionLines[steps[step]].text
+   help.textContent=step===steps.length-1?"เริ่มใหม่":"ถัดไป"
+   status()
+   if(aloud)speak()
+   position()
+   if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+     words.animate?.([{opacity:.54,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"})
+ }
+ function explain(point){
+   box.dataset.topic=point
+   ;[heading,...steps]=lines[point]
+   box.hidden=false;hit.setAttribute("aria-expanded","true")
+   scrollOrigin=window.scrollY
+   showStep(0)
  }
  function position(){
    const view=window.visualViewport,L=view?.offsetLeft||0,T=view?.offsetTop||0
@@ -754,7 +510,7 @@ function friendGuide(canvas,lane,route){
    box.classList.toggle("below",!above)
  }
  function close(focus=false){
-   holding=false
+   holding=false;following=false;aloud=false;clearTimeout(settleTimer)
    if(box.hidden)return
    end();box.hidden=true;hit.setAttribute("aria-expanded","false")
    if(focus)hit.focus({preventScroll:true})
@@ -762,22 +518,32 @@ function friendGuide(canvas,lane,route){
  function ask(e){
    holding=false
    if(!box.hidden){close();return}
-   const point=lesson()
-   box.dataset.topic=point
-   const [name,tip]=lines[point]||lines.guide
-   cue=guideCue(point,asked.has(point))
-   title.textContent=name;words.textContent=hint(point,tip)
-   box.hidden=false;hit.setAttribute("aria-expanded","true")
-   scrollOrigin=window.scrollY
-   if(room.auto)speak()
-   else{status();label(false)}
-   position()
+   following=true;aloud=room.auto;played.clear()
+   explain(context())
    if(e.detail===0)read.focus({preventScroll:true})
  }
  function outside(e){
    if(!hit.contains(e.target)&&!box.contains(e.target))close()
  }
- function key(e){if(e.key==="Escape"&&!box.hidden)close(true)}
+ function onScroll(){
+   hovered=false
+   if(!following)return
+   clearTimeout(settleTimer)
+   const moved=Math.abs(window.scrollY-scrollOrigin)
+   if(moved<8)return
+   settleTimer=setTimeout(()=>{
+     if(!following||document.hidden||hit.hidden)return
+     const point=context()
+     if(point===box.dataset.topic)return
+     if(played.has(point)){
+       end();box.hidden=true;hit.setAttribute("aria-expanded","false")
+       box.dataset.topic=point;scrollOrigin=window.scrollY
+       return
+     }
+     explain(point)
+   },460)
+ }
+ function key(e){if(e.key==="Escape"&&(following||!box.hidden))close(!box.hidden)}
  function release(){holding=false}
  function hide(){if(document.hidden)close()}
  function place(x,y,h,air,hidden,width=46){
@@ -797,16 +563,20 @@ function friendGuide(canvas,lane,route){
  hit.onclick=ask
  hit.onpointercancel=release
  hit.onblur=release
- read.onclick=()=>(voice.busy||utterance)?end():speak()
+ read.onclick=()=>{
+   clearTimeout(settleTimer)
+   if(voice.busy){following=false;aloud=false;end()}
+   else{following=true;aloud=true;speak()}
+ }
  box.querySelector(".dismiss-tip").onclick=()=>close(true)
  const room=companionRoom(hit,box,close,()=>canvas.dispatchEvent(new Event("dress")))
  document.body.append(hit,box)
- const listeners=[[document,"pointerdown",outside],[document,"pointerup",release],[document,"pointercancel",release],
+ const listeners=[[document,"click",outside],[document,"pointerup",release],[document,"pointercancel",release],
    [document,"keydown",key],[document,"visibilitychange",hide],[window,"pagehide",()=>close()],
    [window,"resize",()=>{if(!box.hidden)position()}],
-   [window,"scroll",()=>{hovered=false;if(Math.abs(window.scrollY-scrollOrigin)>20)close()}]]
+   [window,"scroll",onScroll]]
  for(const [el,event,fn] of listeners)el.addEventListener(event,fn,{passive:true})
- return {place,dark,close,get style(){return room.style},get outfit(){return room.outfit},set theme(value){hit.dataset.theme=value},get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
+ return {place,dark,close,get style(){return room.style},get outfit(){return room.outfit},set theme(value){hit.dataset.theme=value},get topic(){return box.dataset.topic},get open(){return !box.hidden},get held(){return holding||hovered||document.activeElement===hit&&hit.matches(":focus-visible")},
    get talking(){return started},
    destroy(){room.destroy();close();hit.remove();box.remove()
      for(const [el,event,fn] of listeners)el.removeEventListener(event,fn)
@@ -1049,11 +819,24 @@ function playFriend(lane,theme,route){
      if(mode!=="guide"){
        act("guide",1);leap=-5;tx=x;ty=y;rest=now;call=null
      }
+     if(guide.open&&free&&!blocked){
+       // Keep the explanation below the reading line. The footer needs room below.
+       const footer=["stats","links"].includes(guide.topic)
+       const aimX=view.right-height*.28
+       const aimY=footer?view.top+height*.6:view.bottom-3
+       x=approach(x,aimX,10);y=approach(y,aimY,10)
+       if(abs(x-aimX)<.3)x=aimX
+       if(abs(y-aimY)<.3)y=aimY
+       tx=x;ty=y
+     }
      face=approach(face,0,12);look=approach(look,guide.open?0:sin(now*2)*.27,9);pace=approach(pace,0,19);wave=approach(wave,(now-since)%4<.76?1:0,11)
-     tilt=.09*sin(4*now)
+     const beat=guide.talking?sin((now-since)*6.3):0
+     const nod=guide.talking?max(0,beat)**3:0
+     tilt=.068*sin(now*2.9)+.055*beat
+     look=approach(look,guide.talking?-.22+.18*sin(now*2.1):0,11)
      canvas.style.opacity="1"
      if(blocked&&free){dock();return}
-     guide.place(x,y,height,0,false);paint(0,0,0);return
+     guide.place(x,y,height,0,false);paint(1.8*nod,.026*nod,0);return
    }
    if(mode==="guide"){rest=now;settle(blocked?"wave":"love")}
    decide()
@@ -1162,22 +945,14 @@ function CouncilFriend({hero=false,route,theme}){
  return hero&&theme!=="mourning"?Qt.createElement("div",{className:"friend-lane friend-cover",ref,"aria-hidden":true}):null
 }
 
-export function mascot97(source,recordings=[],clips={}){
- const seen=new Set()
- for(const {text,file} of recordings){
-   if(typeof text!=="string"||!text.trim()||seen.has(text)||typeof file!=="string"||
-     !/^https:\/\/pub-cf2942af0b924250bed0728cf15c4623\.r2\.dev\/mascot\/[a-z0-9_-]+\.(mp3|m4a|wav)$/.test(file))
-     throw Error("Invalid mascot recording or duplicate transcript")
-   seen.add(text)
- }
+export function mascot97(source,clips){
  const swap=(key,replacement)=>{
    if(source.split(key).length!==2)throw Error("Unexpected mascot anchor "+key)
    source=source.replace(key,()=>replacement)
  }
  const marker="function CouncilSky({theme,hero=false,preview=false})"
- const guide=friendGuide.toString().replace("new Map([])",()=>`new Map(${JSON.stringify(recordings.map(({text,file})=>[text,file]))})`)
- const voice="/* ThaiVoice via https://tatoeba.org/en/audio/of/ThaiVoice – CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (trim, pitch, tempo, EQ and level adjusted) */\nconst companionVoice=("+createVoices+")("+JSON.stringify(clips)+");"
- swap(marker,[puzzleRules,guideCue,voice,drawFriend,companionRoom,guide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
+ const voice="const companionLines="+JSON.stringify(clips)+";const companionVoice=("+createVoices+")(companionLines);"
+ swap(marker,[puzzleRules,tour,voice,drawFriend,companionRoom,friendGuide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
  const sky='a&&A.jsx(CouncilSky,{theme:E}),'
  swap(sky,sky+'a&&A.jsx(CouncilFriend,{theme:E,route:a}),')
  const cover='h(CouncilSky,{theme:GI(day||ka(),site),hero:true}),'

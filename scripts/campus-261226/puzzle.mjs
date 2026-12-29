@@ -82,5 +82,26 @@ export function puzzleRules(){
    }
    return tray
  }
- return {shapes,choices,tap,snap,place,deal}
+ // Rank once per placement. If the first move blocks the next piece,
+ // try a different footprint before changing the selected slot.
+ function assist(board,tray){
+   const options=tray.map(i=>choices(board,i))
+   const fits=(b,id)=>shapes[id].anchors.some(m=>free(b,m))
+   let first=options.findIndex(a=>a.length),found=false
+   if(first<0)return {options,first}
+   for(let slot=0;slot<tray.length;slot++){
+     if(!options[slot].length)continue
+     const rest=tray.filter((id,i)=>i!==slot&&id>=0)
+     if(!rest.length)break
+     const safe=options[slot].findIndex(move=>{
+       const next=place(board,move,1).board
+       return rest.some(id=>fits(next,id))
+     })
+     if(safe<0)continue
+     if(safe)options[slot].unshift(...options[slot].splice(safe,1))
+     if(!found){first=slot;found=true}
+   }
+   return {options,first}
+ }
+ return {shapes,choices,tap,snap,place,deal,assist}
 }

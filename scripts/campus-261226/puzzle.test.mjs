@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {puzzleRules} from './puzzle.mjs'
-import {createVoices,guideCue} from './voice.mjs'
-import {readFileSync} from 'node:fs'
+import {createVoices} from './voice.mjs'
+import {recordings} from './recordings.mjs'
+import {sheetVisibility} from './archive.mjs'
+import {sheetLibrary} from './sheets.mjs'
 
 const {choices,tap,snap,place,deal,shapes}=puzzleRules()
 const blank=()=>Array(49).fill(0)
@@ -79,38 +81,82 @@ test('1,000 seeded deals each have a playable route, including crowded boards',(
     }
   }
 })
-test('Voice cues resolve to recorded clips for every topic, replay and game outcome',()=>{
-  const clips=JSON.parse(readFileSync(new URL('./voice/cues.json',import.meta.url)))
-  for(const topic of ['guest','home','poll','feedback','school-map','academic','news','calendar','other']){
-    for(const repeat of [true,false])assert.ok(clips[guideCue(topic,repeat)])
-  }
-  for(const id of ['ready','perfect','done','great','amazing','wow'])assert.ok(clips[id])
-  for(const {audioId} of Object.values(clips)){
-    const data=readFileSync(new URL('./voice/'+audioId+'.mp3',import.meta.url))
-    assert.equal(data[0],255)
-    assert.ok(data.length>1500&&data.length<15000)
-  }
+test('The hint keeps the next piece playable when another placement permits it',()=>{
+  const {assist}=puzzleRules()
+  const board=Array(49).fill(3)
+  for(let i=0;i<49;i+=8)board[i]=0
+  board[1]=board[7]=0
+  // Sparse diagonal openings plus one 2x2 gap.
+  const {options,first}=assist(board,[0,6,-1])
+  const next=place(board,options[first][0],1).board
+  assert.ok(choices(next,first===0?6:0).length)
 })
-test('Missing exact narration plays the bundled clip. Old events never interrupt replay.',()=>{
-  const players=[]
+test('Narration and game captions share verified recordings',()=>{
+ const clips=recordings()
+ assert.equal(Object.keys(clips).length,64)
+ assert.match(clips.guest.src,/^data:audio/)
+ assert.ok(clips.sheet.src.endsWith('/sheet.mp3'))
+ for(const {text} of Object.values(clips))assert.ok(text.length>=3)
+})
+test('An error or late audio callback cannot play an unrelated sentence',()=>{
   globalThis.window={Audio:class {
-    constructor(){players.push(this)}
+    constructor(){globalThis.lastAudio=this}
     play(){this.onplaying();return Promise.resolve()}
     pause(){}
     load(){}
     removeAttribute(){}
   }}
   globalThis.Audio=window.Audio
-  const speech=createVoices({hi:'clip'})()
+  let failed=0,done=0
+  const speech=createVoices({a:{src:'a.mp3'},b:{src:'b.mp3'}})(undefined,()=>failed++)
   try{
-    speech.play('hi',1.15,'https://example.invalid/hi.mp3')
-    const oldEnd=players[0].onended
-    players[0].onerror()
-    assert.equal(players[1].src,'data:audio/mpeg;base64,clip')
-    assert.equal(players[1].playbackRate,1.15)
-    oldEnd()
+    speech.play('a',1,()=>done++)
+    const stale=lastAudio.onended
+    speech.play('b',1.15)
+    stale()
+    assert.equal(done,0)
+    assert.equal(lastAudio.src,'b.mp3')
+    assert.equal(lastAudio.playbackRate,1.15)
     assert.ok(speech.sounding)
-    speech.stop()
+    lastAudio.onerror()
+    assert.equal(failed,1)
     assert.ok(!speech.busy)
-  }finally{delete globalThis.Audio;delete globalThis.window}
+    speech.play('missing')
+    assert.equal(failed,2)
+    assert.ok(!speech.busy)
+  }finally{speech.stop();delete globalThis.Audio;delete globalThis.window;delete globalThis.lastAudio}
+})
+test('Class, subject and chapter are separate and conflicting folders are held for review',()=>{
+ const lib=sheetLibrary()
+ for(const path of ['สรุปก่อนสอบ/ม.๑/วิทยาศาสตร์ บทที่ 2.pdf','ม.1_วิทยาศาสตร์_บทที่ 2.pdf','M1/วิทยาศาสตร์/เซลล์.pdf','มัธยมศึกษาปีที่ 1/วิทยาศาสตร์.pdf']){
+   const d=lib.infer(path)
+   assert.equal(d.grade,'ม.1')
+   assert.equal(d.subject,'วิทยาศาสตร์')
+ }
+ assert.equal(lib.infer('ม.1/ม.๒_คณิตศาสตร์.pdf').grade,'')
+ assert.equal(lib.infer('ฟิสิกส์.pdf','ม.4').grade,'ม.4')
+ assert.equal(lib.infer('ฟิสิกส์.pdf').grade,'')
+ assert.equal(lib.infer('สารบัญ.pdf').manual,true)
+ assert.equal(lib.level('เทอม1'),'')
+ assert.equal(lib.level('ม.12'),'')
+})
+test('Old mixed subjects, numeric Thai queries, archived entries and separate IDs',()=>{
+ const lib=sheetLibrary()
+ const rows=['ม.1','ม.1','ม.2'].map((grade,id)=>({id,data:{grade,subject:grade+' วิทยาศาสตร์',title:'บท '+id}}))
+ const result=lib.grouped(rows)
+ assert.deepEqual(result.map(r=>r.heading),['ม.1 · 2 ชีท',undefined,'ม.2 · 1 ชีท'])
+ assert.deepEqual(result.map(r=>r.id),[0,1,2])
+ assert.equal(result[0].data.subject,'วิทยาศาสตร์')
+ assert.equal(rows[0].data.subject,'ม.1 วิทยาศาสตร์')
+ assert.equal(lib.lookup(rows,'หาชีท ม.๑ วิทย์').length,2)
+ rows[0].sheetArchived=true
+ assert.equal(lib.lookup(rows,'วิทย์ ม1').length,1)
+})
+test('Withdrawing old sheets leaves originals and follows quiz dependencies',()=>{
+ const rows=[{id:'s',kind:'sheet',updated:'2026-12-28'},{kind:'quiz',data:{sheetId:'s'}},{kind:'news'}]
+ assert.deepEqual(sheetVisibility(rows,false),[rows[2]])
+ assert.equal(sheetVisibility(rows,true).filter(r=>r.sheetArchived).length,2)
+ assert.ok(rows.every(r=>!r.sheetArchived))
+ rows[0].updated='2026-12-30'
+ assert.deepEqual(sheetVisibility(rows,false),rows)
 })

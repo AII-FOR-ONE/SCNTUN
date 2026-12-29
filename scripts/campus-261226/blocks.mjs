@@ -25,7 +25,7 @@ export function companionRoom(hit,box,close,refresh){
  <label class="voice-pace">ความเร็วเสียง<select><option value="0.85">ช้าลง</option><option value="1">ปกติ</option><option value="1.15">เร็วขึ้น</option></select></label>
  <div class="room-style"><button data-style="plain">แบบเดิม</button><button data-style="bow">โบชมพู</button><button data-style="bloom">ดอกไม้</button><button data-style="star">ดาวคู่</button></div>
  <p>วางบล็อกได้ช่องละ 1 แต้ม เต็มแถวหรือคอลัมน์ได้อีกเส้นละ 20 แต้ม เคลียร์หลายเส้นพร้อมกันได้โบนัส</p>
- <p>เกมและชุดบันทึกในเบราว์เซอร์นี้ · เสียงโดย ThaiVoice จาก Tatoeba (CC BY 4.0) ปรับโทนและจังหวะ</p></div>
+ <p>เกมและชุดบันทึกในเบราว์เซอร์นี้ · เสียงน้องสร้างด้วย AI · แตะน้องครั้งเดียวเพื่อฟังตามที่เลื่อน กดหยุดเสียงหรือปิดเพื่อจบ</p></div>
  <div class="storage-note" role="status"></div>
  </div></div>`
  const q=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)]
@@ -36,8 +36,8 @@ export function companionRoom(hit,box,close,refresh){
  speed.onchange=()=>set("speed",speed.value)
  voice.checked=get("voice")!=="off"
  voice.onchange=()=>set("voice",voice.checked?"on":"off")
- const outfits=[["","ตามธีมเว็บ",0],["children","นักสำรวจ",30],["science","นักวิทย์",70],["songkran","สงกรานต์",100],["valentine","หัวใจ",140],["lunar","ตรุษจีน",180],["halloween","แม่มด",220],["christmas","ซานตา",280]]
- const {shapes,choices,tap,snap,place,deal}=puzzleRules()
+ const outfits=[["","ตามธีมเว็บ",0],["children","นักสำรวจ",90],["science","นักวิทย์",150],["songkran","สงกรานต์",220],["valentine","หัวใจ",300],["lunar","ตรุษจีน",390],["halloween","แม่มด",490],["christmas","ซานตา",600]]
+ const {shapes,assist,tap,snap,place,deal}=puzzleRules()
  const fresh=()=>({board:Array(49).fill(0),score:0,tray:[2,6,1]})
  let state={...fresh(),best:0,bank:0,owned:[""],wear:""}
  const natural=v=>Number.isSafeInteger(v)&&v>=0
@@ -105,6 +105,7 @@ export function companionRoom(hit,box,close,refresh){
    if(!reduced.matches&&el.animate)el.animate(frames,{duration,delay,easing:"cubic-bezier(.2,.72,.26,1)"})
  }
  function put(move){
+   speech.stop()
    if(over)return
    if(!move||!selected().includes(move)){
      tip.textContent="ลองแตะช่องที่มีเส้นประได้เลย"
@@ -117,10 +118,10 @@ export function companionRoom(hit,box,close,refresh){
    const before=state.board
    state.board=result.board
    state.score+=gain;state.bank+=gain;state.best=Math.max(state.best,state.score)
+   const cue=count>1?"amazing":["done","perfect","great"][praise%3]
    if(count){
      cheer=performance.now();set("stars","yes")
-     const cue=count>1?"amazing":["done","perfect","great"][praise++%3]
-     if(voice.checked)speech.play(cue,Number(speed.value))
+     if(count===1)praise++
    }
    state.tray[sel]=-1
    if(state.tray.every(i=>i<0))state.tray=deal(state.board)
@@ -135,11 +136,16 @@ export function companionRoom(hit,box,close,refresh){
    }
    animate(q(".tally b"),[{transform:"scale(1)"},{transform:"scale(1.1)"},{transform:"scale(1)"}],280)
    tip.textContent=(count?"เคลียร์ "+count+" เส้น! ":"")+"+"+gain+" แต้ม"+(over?" · จบรอบแล้ว":count?" · เก่งมากเลย":" · แตะเส้นประเพื่อวางต่อ")
+   if(count&&voice.checked){
+     const points=tip.textContent
+     tip.textContent=companionLines[cue].text
+     speech.play(cue,Number(speed.value),()=>{tip.textContent=points})
+   }
    if(over)q(".no-moves button").focus({preventScroll:true})
  }
  function pick(idx){
    if(!options[idx]?.length)return
-   sel=idx
+   speech.stop();sel=idx
    for(const [n,el] of slots.entries())el.setAttribute("aria-pressed",String(sel===n))
    board.style.setProperty("--preview",colours[colour(state.tray[sel])])
    if(!board.contains(document.activeElement))setFocus(hint().ids[0])
@@ -202,11 +208,11 @@ export function companionRoom(hit,box,close,refresh){
    b.onclick=e=>{if(e.detail===0)pick(idx)}
    return b
  })
- q(".no-moves button").onclick=()=>{Object.assign(state,fresh());save();render();slots[0].focus()}
+ q(".no-moves button").onclick=()=>{speech.stop();Object.assign(state,fresh());save();render();slots[0].focus()}
  function render(){
    show()
-   options=state.tray.map(i=>choices(state.board,i))
-   sel=options.findIndex(moves=>moves.length);over=sel<0
+   const plan=assist(state.board,state.tray)
+   options=plan.options;sel=plan.first;over=sel<0
    q(".wallet").textContent="★ "+state.bank+" แต้ม"
    q(".tally b").textContent="คะแนน "+state.score
    q(".tally span").textContent="สูงสุด "+state.best
@@ -245,7 +251,7 @@ export function companionRoom(hit,box,close,refresh){
    const avatar=document.createElement("canvas");avatar.width=172;avatar.height=152
    const label=document.createElement("span");label.textContent=name
    btn.append(avatar,label,document.createElement("small"));wardrobe.append(btn)
-   btn.onclick=()=>{trial=id;shop()}
+   btn.onclick=()=>{speech.stop();trial=id;shop()}
    return btn
  })
  function avatar(canvas,id,clock,joy=false){
@@ -309,8 +315,11 @@ export function companionRoom(hit,box,close,refresh){
      if(cost>state.bank)return
      state.bank-=cost;state.owned.push(trial)
    }
-   if(voice.checked)speech.play("wow",Number(speed.value))
    state.wear=trial;cheer=performance.now();save();render();shop();refresh()
+   if(voice.checked){
+     q(".try-on").textContent=companionLines.wow.text
+     speech.play("wow",Number(speed.value),shop)
+   }
  }
  function accessories(){
    for(const el of all("[data-style]")){
@@ -361,7 +370,10 @@ export function companionRoom(hit,box,close,refresh){
    document.body.append(dialog);dialog.showModal();choose("game");refresh()
    document.dispatchEvent(new Event("sc-room-change"))
    q("[data-tab]").focus({preventScroll:true})
-   if(voice.checked&&!over&&!state.score)speech.play("ready",Number(speed.value))
+   if(voice.checked&&!over&&!state.score){
+     tip.textContent=companionLines.ready.text
+     speech.play("ready",Number(speed.value))
+   }
    document.addEventListener("visibilitychange",pause)
    window.addEventListener("resize",resetDrag)
    reduced.addEventListener("change",draw)
