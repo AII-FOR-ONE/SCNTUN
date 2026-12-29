@@ -50,9 +50,11 @@ function paintSky(canvas,theme,hero){
      }else dot(x,y,r,i%3?white:"#ffc4df")
    }
    ctx.globalAlpha=1
-   const u=(t%8)/3.1
+   const u=((t+.23)%7.7)/2.45
    if(theme!=="default"||u>1||reduce.matches)return
    const X=v=>w*(1.06-v*(w<650 ? .48:.55)),Y=v=>h*(.1+.59*v**1.7)
+   const tilt=Math.atan2(Y(Math.min(1,u+.02))-Y(u),X(Math.min(1,u+.02))-X(u))-Math.PI
+   comet(X(u),Y(u),Math.min(1.18,w/540),Math.min(1,u*7,(1-u)*5),tilt)
    const tone=grad(X(u),Y(u),X(u-.28),Y(Math.max(0,u-.28)),white,"#ffbadea6","#a8c7ff00")
    ctx.globalAlpha=Math.min(1,u*8,(1-u)*4)
    for(let j=0;j<2;j++){
@@ -87,6 +89,7 @@ function paintSky(canvas,theme,hero){
      local(29,0,1,0,()=>{
        ctx.scale(4,1);glow(0,0,13,blue+"66");glow(6,3,8,pink+"55")
      })
+     local(1,0,.82+.23*sin(t*6),Math.sin(t*2)*.32,()=>path(glint,white))
      glow(1,0,21,blue+"bb");glow(1,0,9,"#ebfafffc");dot(1,0,5,white,2.4)
      for(let i=1;i<15;i++){
        const a=(noise(i)+t*.84)%1
@@ -99,7 +102,7 @@ function paintSky(canvas,theme,hero){
    for(let i=0;i<3;i++){
      const u=(t/6.6+i*.333)%1
      if(u>.43)continue
-     const k=u/.43
+     const k=(u/.43)**1.48
      comet(w*[1,.91,.8][i]-k*Math.min(228,w*.44),-14+Math.min(h,165)*k,[1.13,.81,.65][i],
        Math.min(k*7,1,(1-k)*3)*(i===2?.61:1),-.68)
    }
@@ -268,10 +271,26 @@ function paintSky(canvas,theme,hero){
    path("M-18 23L7 -16Q0 -26 -9 -14L-12 -20Q1 -38 12 -20Q17 -10 10 0L-10 30Z","#363a45")
    path("M-12 -20Q-6 -12 18 23L10 30L-9 0Q-17 -10 -12 -20","#12151e")
  }
+ // Slow far field, light accents at the crests, then a soft fade.
+ const tones={newyear:"#ffd68e",children:"#f9be4a",lunar:"#ff9b45",valentine:"#ff86ab",songkran:"#66dff9",motherday:"#80d7da",science:"#9895fc",halloween:"#ff963c",loykrathong:"#ffb554",christmas:"#bddff9"}
+ function seasonLight(){
+   const color=tones[theme]||gold,petals=theme==="valentine"||theme==="motherday"
+   for(let i=0;i<(w<600?9:17);i++){
+     const a=(noise(i+12)+t*(.049+.024*noise(i+2)))%1,depth=noise(i+72)
+     const x=w*(.43+.52*noise(i+20))+sin(t*.66+i+depth)*16
+     const y=h*(petals?a:1-a)
+     local(x,y,.49+depth*.63,i+.51*sin(t*.84+i),()=>{
+       if(petals)path("M-7 0Q-4 -8 6 -3Q6 4 -7 0",i%2?white:color)
+       else if(i%3===0){glow(0,0,15,color+"88");path(glint,night?white:color)}
+       else dot(0,0,1.4+depth*1.54,color)
+     },Math.sin(Math.PI*a)*(.61+.24*cos(i+t*2)))
+   }
+ }
  function draw(){
    ctx.clearRect(0,0,w,h)
    if(hero&&(theme==="default"||theme==="newyear"))campusLights()
    if(theme==="default")return hero?undefined:meteors()
+   if(theme!=="mourning")seasonLight()
    if(theme==="newyear")return fireworks()
    if(theme==="lunar")return dragon()
    const isWinter=theme==="christmas",sad=theme==="mourning",loy=theme==="loykrathong"
@@ -302,6 +321,7 @@ function paintSky(canvas,theme,hero){
        x=w*.865;y=h*.35;angle=0
      }else{x+=6*cos(t*.57+i);if(i===3&&w<490)opacity=.28}
      local(x,y,scale,angle,()=>{
+       if(!sad&&tones[theme])glow(0,0,48+5*sin(t*2+i),tones[theme]+"48")
        if(sad)ribbon()
        else if(loy)floatLotus()
        else if(isWinter)winter(i)

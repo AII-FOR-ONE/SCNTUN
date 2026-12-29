@@ -1,0 +1,42 @@
+/* SCNTUN night garden. Restyle the existing map surfaces and controls. */
+#app .page .cm-atlas{
+ --pool:#04675f;--lagoon:#124574;
+ border-color:color-mix(in srgb,var(--pool) 16%,var(--line));
+ border-radius:22px;
+ box-shadow:0 2px 4px #08447108,0 15px 35px -22px #1043666e
+}
+#app .page.dark .cm-atlas{--pool:#085e60;--lagoon:#26447c}
+#app .page .cm-places{scroll-padding-inline:12px;overscroll-behavior-inline:contain}
+#app .page .cm-places button[aria-pressed=true],#app .page .cm-switch button[aria-pressed=true]{
+ background:linear-gradient(122deg,var(--pool),var(--lagoon));color:white;
+ box-shadow:inset 0 1px #ffffff20,0 3px 9px #154f7025
+}
+#app .page .cm-atlas button:focus-visible,#app .cm-search button:focus-visible{
+ outline:3px solid #dd8d35;outline-offset:-3px
+}
+#app .page .cm-info{line-height:1.62;background-image:linear-gradient(115deg,#09b4a20a,transparent 55%,#ffbb560d)}
+#app .page .cm-hits button[aria-selected=true]{box-shadow:inset 3px 0 #1baf99}
+#app .page .cm-hit small,#app .page .cm-hits small{white-space:normal;min-width:5.6rem}
+#app .page button[data-archived=true]{
+ background:color-mix(in srgb,#e6a444 10%,var(--card));
+ border:1px solid color-mix(in srgb,#d39237 55%,var(--line));font-weight:600;
+ line-height:1.7;overflow-wrap:anywhere
+}
+#app .page .exam-round{background-image:linear-gradient(140deg,#0991820e,transparent 50%)}
+#app .page .exam-round summary{padding-block:8px;color:inherit}
+@media(prefers-reduced-motion:no-preference){
+ #app .page .cm-atlas button,#app .page .cm-search button,#app .page button[data-archived]{
+   transition:box-shadow .24s,background-color .2s,transform .22s cubic-bezier(.22,.68,.3,1.26)
+ }
+ #app .page .cm-stage[data-mode=ready] canvas{animation:campusResolve .46s ease-out}
+ #app .page .cm-hits{animation:campusLift .24s cubic-bezier(.18,.68,.28,1)}
+ #app .page .cm-atlas :is(.cm-tools,.cm-places,.cm-switch) button:active{transform:scale(.945)}
+ @media(hover:hover){
+   #app .page .cm-places button:not([aria-pressed=true]):hover,
+   #app .page .cm-tools button:hover,#app .page button[data-archived=true]:hover{
+     box-shadow:inset 0 0 0 2px #0eb49a55;transform:translateY(-1px)
+   }
+ }
+}
+@keyframes campusResolve{from{opacity:.55}to{opacity:1}}
+@keyframes campusLift{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}

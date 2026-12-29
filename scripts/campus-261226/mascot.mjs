@@ -48,6 +48,7 @@ function drawFriend(c,p){
  // Each costume is anchored to the moving head and torso, not the screen.
  const {theme,night}=p, gold="#ffcf50",snow="#fffaf1"
  const palette={
+   default:["#ff96b8","#bf386b","#fff1cc"],plain:["#ff96b8","#bf386b","#fff1cc"],
    newyear:["#4553af","#272257",gold], children:["#ffbe39","#df6729","#42cfbd"],
    lunar:["#f74a41","#ac1138",gold], valentine:["#f6669c","#b6225d","#fff0e3"],
    songkran:["#35d6db","#1081b8","#ffcd4b"], motherday:["#84dafa","#3072c2",snow],
@@ -197,6 +198,7 @@ function drawFriend(c,p){
  const swing=pace*step
  oval(0,-1,Math.max(15,59-lift*.16),6,soft(0,-1,55,[0,"#40134254"],[1,"#46205b00"]))
  at(0,-48-spring,lean,()=>{
+   c.translate(0,4);c.scale(1.035,.91)
    c.translate(0,48*(p.squash+.18*p.sleep));c.scale(1+p.squash*.48+p.sleep*.06,1-p.squash-.18*p.sleep+.06*p.stretch)
    // Puff tail stays behind the hip when the body turns around.
    const tail=42-100*max(0,dir)+9*max(0,-dir)
@@ -231,6 +233,18 @@ function drawFriend(c,p){
      const body=path("M-32 -24 C-53 12 -36 39 0 40 C36 41 54 12 32 -24 Q0 -49 -32 -24",fluff(-8,-8,57),"#e68bb2",1)
      oval(dir*17,9,22-abs(dir)*5,23,soft(dir*17,4,29,[0,"#fffbef"],[.7,"#ffece1"],[1,"#ffdfdf00"]))
      outfit(body)
+     if(palette){
+       // Scalloped hem and moving pleats hang from the waist.
+       at(0,11,.034*sin(clock*3)+swing*.074,()=>{
+         const hem="M-36 1Q0 13 36 1L43 15Q40 23 30 19Q22 26 14 22Q3 29 -6 24Q-16 28 -24 21Q-34 25 -37 18Q-47 18 -43 11Z"
+         at(0,2,0,()=>path(hem,snow,shade,.9))
+         path(hem,band(0,1,1,24,[0,shade],[.5,base],[1,shade]),shade,1.1)
+         for(let side=-2;side<=2;side++)at(side*13,3-side*side*.65,-side*.14,()=>{
+           path("M0 1Q-1 8 -5 18Q-1 20 3 18Z","#fff9ef47")
+         })
+         path("M-37 1Q0 14 37 1",null,trim,3)
+       })
+     }
    },1,1+breath*.013)
    if(abs(dir)<=.52)foot(-near)
    foot(near)
@@ -267,12 +281,14 @@ function drawFriend(c,p){
      const yaw=face*.76+look*.12,dx=29*yaw
      for(const side of [-1,1]){
        const x=dx+side*19*(1-.22*yaw*yaw)
-       oval(x+side*9,-14,6.8,4.1,"#ff719d91")
+       oval(x+side*9,-14,9,5.5,"#ff719d83")
+       for(const k of [-1,1])oval(x+side*9+k*2,-14,.72,1.44,"#fff0f2c2")
        if(p.sleep>.55||p.stretch>.55||(side===-1&&p.groom>.5)){path('M'+(x-5)+' -21q5 5 10 0',null,mud,2.4);continue}
        at(x,-21,0,()=>{
-         oval(0,0,5.65,6.1,band(0,-5,0,6,[0,"#331d2d"],[.53,"#140d19"],[1,"#553145"]),mud,.7)
-         oval(1.6+look*.75,-2.4,1.72,1.6,"#fff")
-         oval(-2,1.9,.72,.72,"#ffcedc")
+         at(0,0,0,()=>path("M4 -3Q7 -3 8 -6M5 -1Q8 0 9 -2",null,mud,1.37),side,1)
+         oval(0,0,6.36,7.24,band(0,-5,0,6,[0,"#331d2d"],[.53,"#140d19"],[1,"#553145"]),mud,.7)
+         oval(1.6+look*.75,-2.4,2.17,2.04,"#fff")
+         oval(-1.85,2.49,1.1,1.1,"#ffcedc")
        },1-.16*side*yaw,1-blink*.94)
      }
      if(p.talking){
@@ -286,7 +302,13 @@ function drawFriend(c,p){
      c.restore()
      headwear()
      at(-32,-48,-.32,()=>{
-       if(p.style==="bow"){
+       if((!p.style||p.style==="plain")&&theme!=="mourning"){
+         at(0,1,.12*sin(clock*3.4)+swing*.11,()=>{
+           path("M-3 1Q-21 -17 -16 0Q-19 14 -2 5L0 3Q18 16 16 -1Q18 -16 0 1Z",silk(0,-12,23),"#a83068",1.2)
+           path("M-11 -2L-4 2M11 -3L4 2",null,"#ffd4e3",1.62)
+           oval(0,1,4.2,4.2,cream,gold,1.5)
+         })
+       }else if(p.style==="bow"){
          path("M0 0Q-18 -18 -14 -2Q-18 14 0 3Q18 14 14 -2Q18 -18 0 0Z","#ff549e","#bb2167",1.6)
          oval(0,0,4,5,"#ffd0e8",berry,1)
        }else if(p.style==="bloom")bloom(0,0,12,snow,gold)

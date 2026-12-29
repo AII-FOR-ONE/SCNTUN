@@ -2,6 +2,18 @@
 
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
+## Campus 111
+
+The active map uses the previous place IDs plus the small cafeteria, a poolside view and 24 dining locations. Stall categories follow the school’s [2568 concession notice](https://fth1.com/uppic/10106510/news/10106510_1_20250305-121442.pdf). Stall placement and architectural details are estimates. Confirm tenants and dimensions with the school before updating the directory in `campus-map.mjs`.
+
+Manual content deletion keeps the same ID in a staff-only bin for 48 hours. Restore from the record list for the corresponding content type. Old shared R2 links can remain reachable until cleanup. The hourly sweep takes expired rows out of the bin before deleting owned, unshared uploads. Storage errors leave a hidden marker for retry. Account, case and community workflows use their own rules.
+
+Automatic retirement skips the bin. Dated camps expire after their last Bangkok day. Exam summaries need at least 365 days since their last update and a replacement from the last 365 days with the same grade, subject and title. The Worker excludes exam preparation resources, protected collections, attached quizzes, practice, certified and multipart sheets. To keep an exam summary explicitly, choose เก็บไว้ข้ามรอบสอบ. No blanket bucket purge runs. The previously withdrawn 110 set was retired separately. Do not replay that maintenance job.
+
+1. Add the two original HALLDATA72 and HALL3D72 bundles under their full bundle-*.js filenames from `scntun-site/identity-c096b1df-v2/` to the v85 journal input directory. The builder verifies all four inputs.
+2. Run `node --test scripts/campus-261226/*.test.mjs` and `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-111`. Publish the four outputs under `scntun-site/council-guide-111/`. Keep the 110 voice assets.
+3. Use `patchWorker` from `cleanup.mjs` on the original v110 module. Preserve bindings, compatibility and schedules. Verify the JS and CSS hashes through Pages and check map cameras and a staged restore. Earlier versions lack support for retired rows and bins.
+
 ## Campus 110
 
 Tap the mascot once to start a guided tour. Speech follows the section in focus after a 460 ms scroll pause. The guide remembers finished topics until dismissed. Stop or dismiss to end automatic playback. Text and audio use a single manifest in `voice/th`. Build verification covers both the Thai text and MP3 bytes. The voice is original synthetic Thai speech. This release does not use the legacy Tatoeba cues, browser speech synthesis, or audio from a reference song.
