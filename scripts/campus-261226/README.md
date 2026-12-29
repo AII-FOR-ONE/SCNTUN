@@ -2,11 +2,13 @@
 
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
-1. Obtain app.js and app.css from the scntun bucket under scntun-site/journal-f24133-v3.
-2. Run `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-108`. The script verifies both inputs. Run `node --check council-guide-108/app.js`.
-3. Apply visits.sql once in Supabase. It stores aggregate Bangkok-day counts only. The browser stores the last day seen locally. A new browser or cleared storage counts as a new visit.
-4. Upload the two assets to scntun-site/council-guide-108 in R2 and verify their digests. In the v107 Worker source replace the four council-guide-107 prefixes with council-guide-108. The guest footer shows the latest school year and the council address. Publish with the original runtime, bindings and secrets. The homepage only receives published, non-future announcements and public cover images.
-5. To roll back, redeploy scntun Worker version 103 (20e0bf8e-ef6a-4517-9adf-e48ffe1b6d21). Retain both asset prefixes and the database counters.
+## Upgrade from campus 108 to 109
+
+1. Obtain app.js and app.css from the scntun bucket under `scntun-site/journal-f24133-v3`. Their original SHA-256 values are checked by the build.
+2. Run `node --test scripts/campus-261226/puzzle.test.mjs`, then `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-109` and `node --check council-guide-109/app.js`.
+3. Upload only the two built assets to the new R2 prefix `scntun-site/council-guide-109/`. Compare downloaded SHA-256 values with the build output before switching the Worker. Keep 108 intact. Version 109 requires no new Supabase migration, secrets, schedule, or Pages changes.
+4. Record the active Worker version for rollback. Starting with the active scntun Worker module, verify that all four asset prefix references still point to `council-guide-108`. Change those four references to `council-guide-109` and retain the runtime, bindings, other modules and secrets. The Next deployment from main is a different application.
+5. Verify the HTML references the new CSS and JS and that both digests match. Test a guest session, opening and closing the game, playback, mute, a line clear and the theme switch. For rollback, restore the prior Worker version.
 
 Smoke checks cover guest and student layouts, grouped navigation, calendar filters, overflow at 320–1440 CSS pixels and theme transitions in both directions. Use a test session to check restricted account actions separately.
 
@@ -28,16 +30,18 @@ Version 98 moves the same mascot into a pointer-transparent viewport layer. Its 
 
 Version 99 dresses the companion according to the resolved calendar or admin theme. Switching the page to dark mode adds the moon cap with a matching holiday pin, including in reduced motion. Test all ten festive outfits and both modes. The default day appearance and the quiet mourning mode are unchanged.
 
-Tap the mascot or focus it and press Enter to hear a short Thai guide for the current page or tab. The browser uses speech synthesis, preferring a local Thai voice. Only preset text is spoken. Without Thai speech the bubble still works. Test replay, stop, Escape, scrolling and navigation on mobile and desktop.
-On iOS, check media volume during the short pop and narration. The audio session returns to its previous default on stop. Use the hearing help button and replay to test a second Thai voice or platform selection.
-The guide chooses the section near the reading position at each tap. The optional second hint is remembered only in the current page mount. Test scrolling through news, calendar, statistics and grade panels, reduced motion and header docking on small screens.
+## Version 109
+
+Tap the mascot or use Enter to open the Thai hint for the nearest section. The default voice uses [short recorded Thai phrases](voice/README.md). Complete instructions stay visible. The optional “อ่านด้วยเครื่อง” action explicitly requests device narration of the entire hint. Playback failures never invoke device speech. Replay, stop, Escape, changing pages, opening the room and muting should interrupt or suppress playback. The speed and sound preferences apply to cheers too.
+
+Select a piece, then tap any dashed cell, slide on the board or drag from the tray. The whole row or column lights up before a clear. Drop outside to cancel. Try the bottom-right corner with a square. Three opening suggestions yield 29 points. New trays are dealt from simulated moves on the current board, with a small piece reserved for the third slot. Alternate choices can still end the round. Old shape IDs, saved board, high score, wallet, outfits and unlocks stay in `sc-friend-puzzle-v1` and existing preference keys.
 
 ## Recorded mascot lines
 Add cleared Thai narration to the public scntun bucket under `mascot/` (lowercase filename, MP3, M4A or WAV). Set the matching audio content type. Add a separate entry to `voices.json` for each spoken variant and rebuild. Example entry:
 ```json
-{"text":"สวัสดีค่ะ กดเข้าสู่บริการตรงนี้ แล้วใช้บัญชีโรงเรียนได้เลยนะ","file":"https://pub-cf2942af0b924250bed0728cf15c4623.r2.dev/mascot/welcome-v1.mp3"}
+{"text":"แตะ “เข้าสู่บริการนักเรียน” แล้วใช้บัญชีโรงเรียนได้เลยนะคะ","file":"https://pub-cf2942af0b924250bed0728cf15c4623.r2.dev/mascot/welcome-v1.mp3"}
 ```
-Exact text matching prevents an outdated clip being played for an edited hint. Missing entries or failed media use the device voice. The alternate voice button bypasses recordings. The default manifest is empty.
+Exact text matching prevents an outdated clip being played for an edited hint. Missing entries or failed media use the matching short cue. The full-line manifest is optional and empty by default.
 
 ## Version 104
 Open the star game from the home cover or a guide bubble. Collect five stars to unlock the twin-star pin, then verify that the pin, narration speed and automatic speech preference persist after navigation. Test escape, keyboard play, reduced motion, dark mode and the mourning theme. Stars have no timer, currency or online leaderboard. Service shortcuts are pinned using the home edit button after sign-in. The browser stores only the chosen service IDs and companion preferences for these features. Shared devices share these preferences. No account or database migration is required.

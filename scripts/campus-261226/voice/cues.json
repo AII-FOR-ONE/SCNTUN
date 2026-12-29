@@ -1,0 +1,77 @@
+{
+  "hi": {
+    "audioId": 991105,
+    "sentenceId": 7784257,
+    "words": "สวัสดี!"
+  },
+  "welcome": {
+    "audioId": 987362,
+    "sentenceId": 7878427,
+    "words": "ยินดีต้อนรับ"
+  },
+  "look": {
+    "audioId": 991090,
+    "sentenceId": 7766152,
+    "words": "มาดูซิ"
+  },
+  "read": {
+    "audioId": 987527,
+    "sentenceId": 10504632,
+    "words": "ลองอ่านดูนะ"
+  },
+  "here": {
+    "audioId": 991214,
+    "sentenceId": 7878995,
+    "words": "นี่ไง"
+  },
+  "calendar": {
+    "audioId": 991092,
+    "sentenceId": 7766178,
+    "words": "เลือกวัน"
+  },
+  "survey": {
+    "audioId": 991193,
+    "sentenceId": 7878656,
+    "words": "ตอบคำถาม"
+  },
+  "relax": {
+    "audioId": 987364,
+    "sentenceId": 7878434,
+    "words": "ไม่ต้องกังวล"
+  },
+  "practice": {
+    "audioId": 991360,
+    "sentenceId": 8817556,
+    "words": "มาฝึกกัน"
+  },
+  "ready": {
+    "audioId": 991085,
+    "sentenceId": 4846815,
+    "words": "พร้อมรึยัง"
+  },
+  "done": {
+    "audioId": 991117,
+    "sentenceId": 7784283,
+    "words": "ทำได้แล้ว!"
+  },
+  "perfect": {
+    "audioId": 991152,
+    "sentenceId": 7784326,
+    "words": "พอดีเป๊ะ!"
+  },
+  "amazing": {
+    "audioId": 991163,
+    "sentenceId": 7784341,
+    "words": "สุดยอด!"
+  },
+  "wow": {
+    "audioId": 991195,
+    "sentenceId": 7878663,
+    "words": "ว้าว!"
+  },
+  "great": {
+    "audioId": 991230,
+    "sentenceId": 8669267,
+    "words": "เยี่ยม!"
+  }
+}

@@ -1,0 +1,176 @@
+/* Match the companion's cap, scarf and star pin. Keep the board's geometry
+   identical in both themes so a change of palette cannot move a drop target. */
+body dialog.sc-room{
+ --txt:#1d2051;--sheet:#fff;--paper:#f0f0ff;--accent:#5443bd;
+ --line:#dcdff6;--muted:#5a617f;--picked:#f7f4ff;--pocket:#e9ecfa;
+ width:min(790px,96vw);max-width:96vw;max-height:96dvh;
+ padding:0 22px 20px;border-radius:30px;
+ background:linear-gradient(152deg,#f4f3ff,var(--sheet) 53%,#fff6fa);
+ box-shadow:inset 0 0 0 1px #fff7,0 22px 70px #08072155,0 3px 10px #07072f22
+}
+body dialog.sc-room.night{
+ --sheet:#1a1e3c;--paper:#292e53;--txt:#f8f8ff;--accent:#cfbfff;
+ --line:#444876;--muted:#c3c7e1;--picked:#393565;--pocket:#202547;
+ background:linear-gradient(152deg,#24254d,#171c36 60%,#252042);
+ box-shadow:inset 0 0 0 1px #a5a3f045,0 20px 70px #06062299
+}
+.sc-room::backdrop{background:radial-gradient(ellipse at 52% 36%,#1b1e4761,#050525c9)}
+@supports(backdrop-filter:blur(5px)){
+ .sc-room::backdrop{backdrop-filter:blur(5px)}
+}
+.sc-room .room-top{padding:13px 0 14px 3px;background:transparent;font-weight:700;letter-spacing:-.015em}
+.sc-room .room-top strong{font-weight:750}
+.sc-room .wallet{
+ background:linear-gradient(110deg,#fff4cd,#ffe4b3);color:#864008;line-height:1.4;
+ box-shadow:inset 0 0 0 1px #e5a3404a;border-radius:20px;padding:6px 13px;
+ font-weight:700;white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums
+}
+.sc-room button[data-close]{background:var(--paper);font-size:25px;color:var(--muted)}
+.sc-room .room-body{grid-template-columns:39% minmax(0,1fr);gap:26px}
+.sc-room .room-side{gap:19px}
+.sc-room .port{
+ --fog:#ffdbed;--horizon:#ffaaca;--dusk:#8884e9;--sky:#5053c6;
+ width:100%;height:clamp(182px,33dvh,270px);isolation:isolate;overflow:hidden;border-radius:23px;
+ background:
+  radial-gradient(ellipse 35% 23% at 9% 106%,var(--fog) 98%,transparent),
+  radial-gradient(ellipse 41% 26% at 96% 111%,var(--fog) 98%,transparent),
+  radial-gradient(ellipse 75% 29% at 55% 118%,var(--fog) 97%,transparent),
+  radial-gradient(ellipse 40% 19% at 7% 95%,color-mix(in srgb,var(--fog) 68%,transparent) 98%,transparent),
+  radial-gradient(ellipse 25% 22% at 99% 92%,color-mix(in srgb,var(--fog) 74%,transparent) 98%,transparent),
+  radial-gradient(ellipse 54% 63% at 50% 74%,#fff7d588,transparent 84%),
+  radial-gradient(circle at 14% 22%,#fff 1px,transparent 1.8px) 0 0/53px 61px,
+  radial-gradient(circle at 71% 44%,#fff9 1px,transparent 1.6px) 0 0/77px 51px,
+  linear-gradient(166deg,var(--sky),var(--dusk) 46%,var(--horizon) 90%);
+ box-shadow:inset 0 0 0 1px #aaa6ff42
+}
+.sc-room.night .port{--fog:#9d91e6;--horizon:#835886;--dusk:#4642a2;--sky:#141642}
+.sc-room .port canvas{grid-area:1/1;max-width:100%;height:98%;align-self:end}
+.sc-room .tabs{gap:8px;margin:0}
+.sc-room :is(.tabs,.room-style,.outfits) button,.sc-room .wear,.sc-room .no-moves button{
+ background:var(--paper);border:1px solid var(--line);border-radius:15px;line-height:1.45;
+ font-weight:600;box-shadow:0 2px 2px #20245605
+}
+.sc-room .tabs button{min-height:50px}
+.sc-room .tabs button[aria-pressed=true],.sc-room .wear:not(:disabled),.sc-room .no-moves button,.sc-room .room-style button[aria-pressed=true]{
+ color:white;border:1px solid #6954d0;background:linear-gradient(122deg,#6753db,#493ab5);
+ box-shadow:0 5px 12px #463aa327,inset 0 1px #ffffff38
+}
+.sc-room .room-page{align-self:start}
+.sc-room [data-panel=game]{max-width:min(414px,calc(96dvh - 255px));min-width:min(255px,100%)}
+.sc-room .tally{margin:0 3px 9px;line-height:1.45;font-variant-numeric:tabular-nums}
+.sc-room .tally b{font-size:19px;transform-origin:left}
+.sc-room .tally span{color:var(--muted);font-weight:550}
+.sc-room .sea-board{
+ position:relative;touch-action:none;user-select:none;-webkit-touch-callout:none;contain:layout;
+ background:linear-gradient(149deg,#302f74,#171744 53%,#262455);padding:10px;gap:4px;
+ border-radius:21px;box-shadow:inset 0 0 0 1px #a299ff80,inset 0 3px 0 #acb7ff40,0 6px 14px #16123926
+}
+.sc-room .sea-board button{
+ background:#3b4075;cursor:pointer;border-radius:21%;-webkit-tap-highlight-color:transparent;
+ box-shadow:inset 0 3px 4px #15123a57,inset 0 0 0 1px #25204a70,0 1px #a299ff38
+}
+.sc-room .sea-board button:nth-child(even){background-color:#393c71}
+.sc-room .sea-board .filled,.sc-room .pieces i{
+ background-image:radial-gradient(ellipse 32% 16% at 25% 15%,#ffffffa8,transparent 93%),
+ linear-gradient(155deg,#ffffff30 6%,#fff1 51%,transparent 52%,#28165c26)!important;
+ box-shadow:inset 0 2px 0 #ffffff83,inset 0 -4px 0 #3e1b5d38,inset 0 0 0 1px #fff4,0 2px 4px #0a0d3e36
+}
+.sc-room .sea-board button.ghost{
+ background:color-mix(in srgb,var(--preview) 74%,#343267);opacity:1;
+ box-shadow:inset 0 0 0 2px #fff,inset 0 -4px #19144830,0 0 12px color-mix(in srgb,var(--preview) 44%,transparent)
+}
+.sc-room .sea-board.suggesting button.ghost{
+ background:color-mix(in srgb,var(--preview) 25%,#282659);box-shadow:none;
+ outline:2px dashed var(--preview);outline-offset:-3px
+}
+.sc-room .sea-board button.link{box-shadow:inset 0 0 0 2px #fff9be,0 0 8px #fff1a199}
+.sc-room .sea-board button.blocked{box-shadow:inset 0 0 0 2px #ff90ac}
+.sc-room .sea-board button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.sc-room .sea-board.aiming{cursor:grabbing}
+.sc-room .pieces{gap:10px;margin-top:13px}
+.sc-room .pieces button{height:clamp(68px,10dvh,86px);background:var(--pocket);border-radius:17px;box-shadow:inset 0 0 0 1px var(--line)}
+.sc-room .pieces button[aria-pressed=true],.sc-room .outfits button[aria-pressed=true]{
+ background:var(--picked);box-shadow:inset 0 0 0 2px var(--accent),0 4px 10px #38238a13
+}
+.sc-room .pieces button:empty{opacity:.55;background:transparent;border:2px dashed var(--line);box-shadow:none}
+.sc-room .pieces i{border-radius:24%;width:clamp(15px,min(4.6vw,2.6dvh),21px)}
+.sc-room .play-tip{min-height:1.55em;line-height:1.55;font-size:14px;font-weight:550;color:var(--muted);text-wrap:balance}
+.sc-room .no-moves{z-index:1;background:#101035da;border-radius:21px}
+.sc-room .no-moves button{padding-inline:24px}
+.sc-room :is(.outfits,.room-style){gap:9px}
+.sc-room .outfits button{padding:9px 0}
+.sc-room .try-on{margin:11px 0;font-weight:600}
+.sc-room button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sc-room [data-panel=options] p{color:var(--muted)}
+@media(max-width:650px){
+ body dialog.sc-room{padding:0 12px 12px;border-radius:23px;width:min(450px,96vw)}
+ .sc-room .room-top{padding:6px 0;gap:7px;font-size:16px}
+ .sc-room .wallet{font-size:13px;padding:6px 9px}
+ .sc-room .room-body,.sc-room .room-side{gap:9px}
+ .sc-room .room-body{grid-template-columns:1fr}
+ .sc-room .port{height:clamp(76px,13dvh,127px);border-radius:16px}
+ .sc-room .port canvas{width:auto;height:inherit}
+ .sc-room .tabs{gap:5px}
+ .sc-room .tabs button{min-height:44px;font-size:clamp(12px,3.65vw,15px);border-radius:12px}
+ .sc-room .tally{margin-bottom:5px;font-size:14px}
+ .sc-room .tally b{font-size:16px}
+ .sc-room .sea-board{gap:3px;padding:7px;border-radius:17px}
+ .sc-room [data-panel=game]{max-width:min(410px,calc(83dvh - 271px));min-width:min(252px,100%)}
+ .sc-room .pieces{margin-top:9px;gap:7px}
+ .sc-room .pieces button{height:65px;border-radius:13px}
+ .sc-room .pieces i{width:15px}
+ .sc-room .play-tip{font-size:13px;margin-top:6px}
+ .sc-room .outfits button{padding:5px 0}
+}
+@media(max-width:650px) and (max-height:700px){
+ .sc-room:has([data-tab=game][aria-pressed=true]) .port{display:none}
+ .sc-room [data-panel=game]{max-width:min(380px,calc(96dvh - 267px))}
+}
+@media(max-height:540px) and (min-width:480px){
+ body dialog.sc-room{width:min(650px,96vw);padding:0 14px 10px}
+ .sc-room .room-body{grid-template-columns:31% minmax(0,1fr);gap:12px}
+ .sc-room .room-top{font-size:16px;padding:3px 0}
+ .sc-room .port{height:112px;max-height:28dvh}
+ .sc-room .room-side,.sc-room .tabs{gap:5px}
+ .sc-room .tabs{grid-template-columns:1fr}
+ .sc-room .tabs button{min-height:42px}
+ .sc-room [data-panel=game]{max-width:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:4px 12px}
+ .sc-room .puzzle{width:min(100%,calc(96dvh - 133px));margin:auto}
+ .sc-room .tally{grid-column:1/-1;margin:0}
+ .sc-room .pieces{grid-template-columns:1fr;gap:4px;margin:0}
+ .sc-room .pieces button{height:auto;min-height:50px}
+ .sc-room .pieces i{width:13px}
+ .sc-room .play-tip{grid-column:1/-1;font-size:12px;margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sc-room :is(.tabs,.pieces,.outfits,.room-style) button,.sc-room .wear,.sc-room button[data-close]{transition:transform .19s,box-shadow .2s,background-color .2s}
+ .sc-room :is(.tabs,.outfits,.room-style) button:active,.sc-room .wear:active{transform:scale(.96)}
+ .sc-room .pieces button:active span{transform:translateY(-3px) scale(1.05)}
+ .sc-room .pieces span{transition:transform .17s}
+ .sc-room .sea-board.suggesting .ghost{animation:scBreathe 1.65s ease-in-out infinite alternate}
+ .sc-room [data-panel]:not([hidden]){animation:scSwitch .24s ease-out}
+ .sc-room .no-moves:not([hidden]){animation:scSwitch .32s ease-out}
+ @keyframes scSwitch{from{opacity:.4;transform:translateY(5px)}}
+ @keyframes scBreathe{from{opacity:.74}to{opacity:1}}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .sc-room :is(.tabs,.outfits,.room-style) button:not(:disabled):hover,.sc-room .wear:not(:disabled):hover{transform:translateY(-2px)}
+ .sc-room button[data-close]:hover{transform:rotate(8deg);color:var(--accent)}
+}
+.sc-room .voice-pace select{width:auto;min-width:45%;max-width:60%}
+.sc-room .voice-pace{white-space:nowrap}
+@media(max-height:740px){
+ .sc-room .room-top{background:var(--sheet);box-shadow:0 2px 0 var(--line);margin-bottom:8px;padding-inline:4px}
+ .sc-room:has([data-panel=game]:not([hidden])) .room-top{position:static;background:transparent;box-shadow:none;margin-bottom:0}
+}
+@media(min-width:651px) and (min-height:720px){
+ .sc-room .room-side{gap:22px;align-content:start}
+ .sc-room .port{height:clamp(252px,37dvh,330px)}
+}
+@media(max-height:400px) and (min-width:480px){
+ .sc-room .sea-board{gap:2px;padding:6px;border-radius:15px}
+ .sc-room .room-body{grid-template-columns:28% minmax(0,1fr)}
+ .sc-room .puzzle{width:min(100%,calc(96dvh - 120px))}
+ .sc-room .tally b{font-size:16px}
+ .sc-room .play-tip{white-space:normal;line-height:1.4}
+}

@@ -33,6 +33,39 @@ function paintSky(canvas,theme,hero){
  }
  const white="#fffffa",ink="#26375a",gold="#ffd477",red="#d84239",mint="#44c6ac",rose="#f276a5"
  const glint="M0 -8Q1 -1 6 0Q1 1 0 8Q-1 1 -6 0Q-1 -1 0 -8Z"
+ // A single arc of drifting light on the photo. Keep trails out of the
+ // typography and out of themed scenes with their own large foreground art.
+ function campusLights(){
+   const count=w<650?14:32
+   const start=w<650 ? .53:.47
+   for(let i=0;i<count;i++){
+     const f=(noise(i+67)+t*(.033+.022*noise(i)))%1
+     const x=w*(start+noise(i+144)*(1-start)) + 11*sin(t*.44+i)
+     const y=h*(1-f),k=sin(Math.PI*f)*(.7+.3*sin(i+t*1.7))
+     const r=.7+noise(i+17)*1.3
+     ctx.globalAlpha=.78*k
+     if(i%6===0){
+       glow(x,y,12,"#ffe6a851")
+       local(x,y,.37+r*.21,.15*sin(i+t),()=>path(glint,"#fff4c7"))
+     }else dot(x,y,r,i%3?white:"#ffc4df")
+   }
+   ctx.globalAlpha=1
+   const u=(t%8)/3.1
+   if(theme!=="default"||u>1||reduce.matches)return
+   const X=v=>w*(1.06-v*(w<650 ? .48:.55)),Y=v=>h*(.1+.59*v**1.7)
+   const tone=grad(X(u),Y(u),X(u-.28),Y(Math.max(0,u-.28)),white,"#ffbadea6","#a8c7ff00")
+   ctx.globalAlpha=Math.min(1,u*8,(1-u)*4)
+   for(let j=0;j<2;j++){
+     ctx.beginPath()
+     for(let i=0;i<=14;i++){
+       const v=Math.max(0,u-i*.02)
+       ctx.lineTo(X(v),Y(v)+j*i*.53)
+     }
+     ctx.strokeStyle=tone;ctx.lineWidth=j?1:2.5;ctx.stroke()
+   }
+   local(X(u),Y(u),1.3,.2,()=>{glow(0,0,27,"#fff1da9e");path(glint,white)})
+   ctx.globalAlpha=1
+ }
  function stardust(){
    for(let i=1;i<Math.min(w*.46,480);i++){
      const x=w*noise(i),y=noise(490+i)*h
@@ -74,23 +107,29 @@ function paintSky(canvas,theme,hero){
  function sparks(x,y,r,u,c){
    const k=1-(1-u)**3
    local(x,y,r,0,()=>{
-     for(let j=0;j<38;j++){
-       const a=j*2.4,dist=24+noise(j)*29,dy=12*u*u
+     for(let j=0;j<(w<650?28:44);j++){
+       const a=j*2.4,dist=24+noise(j)*29,dy=20*u*u
        const X=cos(a)*dist,Y=sin(a)*dist
        const color=j%4?c:night?gold:"#e69632"
-       line(X*k,Y*k+dy,X*k*.81,Y*k*.81+dy-2,color,1.3)
-       dot(X*k,Y*k+dy,1.35,night?white:color)
+       const tail=k*(.69+.31*u)
+       line(X*k,Y*k+dy,X*tail,Y*tail+dy*.73,color,1.2)
+       dot(X*k,Y*k+dy,1.52-u,night?white:color)
+       if(j%3===0&&u>.22)local(X*k,Y*k+dy,.4*(1-u),a,()=>path(glint,white))
+
      }
-     glow(0,0,27,c+"66")
+     glow(0,0,22+u*22,c+"66")
+     if(u<.27)glow(0,0,31*(1-u/.27),"#fffadbcc")
    },Math.min(u*9,(1-u)*1.85))
  }
  function fireworks(){
    for(let i=0;i<3;i++){
-     const u=(t/3.6+i/3)%1,x=w*(.84-.27*(i===1))+(i===2?24:0),y=h*[.37,.57,.28][i],c=[night?"#ffc168":"#ed7440",night?"#77deff":"#388fff","#f76cab"][i]
+     const u=(t/4.5+i/3)%1
+     const x=w*(w<650?[.84,.61,.91]:[.847,.606,.945])[i],y=h*[.37,.56,.27][i]
+     const c=[night?"#ffc168":"#ed7440",night?"#77deff":"#388fff","#f76cab"][i]
      if(u<.21){
        const Y=y+(h-y)*(1-u/.21)**2
        line(x,Y,x,Y+42,grad(x,Y,x,Y+42,c,c+"00"),2);dot(x,Y,2.4,white)
-     }else sparks(x,y,i===1?.67:1,(u-.21)/.79,c)
+     }else sparks(x,y,Math.min(1,w/620+.14)*[1.35,1,.72][i],(u-.21)/.79,c)
    }
  }
  function candy(i){
@@ -231,7 +270,8 @@ function paintSky(canvas,theme,hero){
  }
  function draw(){
    ctx.clearRect(0,0,w,h)
-   if(theme==="default")return meteors()
+   if(hero&&(theme==="default"||theme==="newyear"))campusLights()
+   if(theme==="default")return hero?undefined:meteors()
    if(theme==="newyear")return fireworks()
    if(theme==="lunar")return dragon()
    const isWinter=theme==="christmas",sad=theme==="mourning",loy=theme==="loykrathong"
@@ -278,7 +318,7 @@ function paintSky(canvas,theme,hero){
  }
  function update(){
    cancelAnimationFrame(raf)
-   if(!seen||document.hidden)return
+   if(!seen||document.hidden||document.querySelector("dialog.sc-room[open]"))return
    const d=Math.min(2,devicePixelRatio||1)
    w=canvas.clientWidth;h=canvas.clientHeight
    if(!w||!h)return
@@ -293,15 +333,16 @@ function paintSky(canvas,theme,hero){
  resize.observe(canvas);observe.observe(canvas)
  const mode=new MutationObserver(update)
  mode.observe(canvas.closest(".page")||canvas,{attributes:true,attributeFilter:["class"]})
- reduce.addEventListener("change",update);document.addEventListener("visibilitychange",update);update()
+ reduce.addEventListener("change",update);document.addEventListener("visibilitychange",update)
+ document.addEventListener("sc-room-change",update);update()
  return ()=>{cancelAnimationFrame(raf);resize.disconnect();observe.disconnect();mode.disconnect()
-   reduce.removeEventListener("change",update);document.removeEventListener("visibilitychange",update)}
+   reduce.removeEventListener("change",update);document.removeEventListener("visibilitychange",update)
+   document.removeEventListener("sc-room-change",update)}
 }
 
 function CouncilSky({theme,hero=false,preview=false}){
  const el=Qt.useRef(null)
  Qt.useEffect(()=>el.current?paintSky(el.current,theme,hero):undefined,[theme,hero])
- if(hero&&theme==="default")return null
  return Qt.createElement("div",{className:"council-sky "+(preview?"preview-sky":hero?"cover-sky":"inner-sky"),"data-scene":theme,"aria-hidden":true},
    Qt.createElement("canvas",{ref:el}))
 }

@@ -1,3 +1,5 @@
+import {puzzleRules} from './puzzle.mjs'
+import {createVoices,guideCue} from './voice.mjs'
 import {companionRoom} from './blocks.mjs'
 // Local coordinates are in plush-toy units. +x is right, y=0 is the ground.
 // Each limb has a separate stride, pivot and depth relative to the belly.
@@ -276,7 +278,7 @@ function drawFriend(c,p){
        const h=3.2+1.45*sin(clock*23)+.8*cos(clock*15)
        oval(dx,-16,4.2,h,mud)
        oval(dx,-16+h*.47,2.9,h*.36,"#ff7d9c")
-     }else at(dx,-17,0,()=>path("M-3.9 1L0 -2L3.9 1",null,mud,2.65))
+     }else at(dx,-17,0,()=>path(p.sleep>.5?"M-3 0Q0 -2 3 0":"M-4 0Q0 5 4 0",null,mud,2.35))
      at(dx*.65+22,-44,.09,()=>{
        star(0,0,5.2,4,cream);oval(2,-8,1.55,1.55,cream);oval(6,-5,1.15,1.15,cream)
      })
@@ -305,7 +307,7 @@ function friendGuide(canvas,lane,route){
  const lines={
  "guest": [
   "หน้าแรก",
-  "สวัสดีค่ะ กดเข้าสู่บริการตรงนี้ แล้วใช้บัญชีโรงเรียนได้เลยนะ"
+  "แตะ “เข้าสู่บริการนักเรียน” แล้วใช้บัญชีโรงเรียนได้เลยนะคะ"
  ],
  "home": [
   "หน้าแรก",
@@ -674,155 +676,63 @@ function friendGuide(canvas,lane,route){
  const title=box.querySelector("strong"),words=box.querySelector("p"),read=box.querySelector(".read-tip"),notice=box.querySelector("small")
  // Only match a recording when its transcript matches exactly, including second hints.
  const recordings=new Map([])
- let player=null
- const synth=window.speechSynthesis
+ let cue="hi"
  words.id=id+"-text";read.setAttribute("aria-describedby",words.id)
  let utterance,guard,started=false,holding=false,anchorX=0,anchorY=0,head=0
- let session,context,alternate=false,scrollOrigin=0
+ let scrollOrigin=0
  const help=document.createElement("button")
- help.type="button";help.className="sound-help";help.textContent="ไม่ได้ยินเสียง?"
+ help.type="button";help.className="sound-help";help.textContent="อ่านด้วยเครื่อง"
+ help.title="ให้ระบบอ่านออกเสียงของอุปกรณ์อ่านข้อความทั้งหมด"
  read.after(help)
- help.onclick=()=>{
-   alternate=true
-   end()
-   status("ปิดโหมดเงียบ เช็กหูฟัง แล้วแตะฟังอีกครั้งพร้อมกดเพิ่มเสียงนะคะ")
- }
+ const voice=companionVoice((busy,speaking)=>{
+   started=speaking
+   label(busy)
+ },()=>status("ลองเพิ่มเสียงแล้วแตะฟังน้องอีกครั้งนะคะ"))
+ help.onclick=readAloud
  function status(message=""){
    notice.textContent=message
-   help.hidden=!!message
+   help.hidden=!!message||!("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window)
    if(!box.hidden)position()
  }
  function label(busy){
+   box.classList.toggle("speaking",busy)
+   help.disabled=!!utterance
    read.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(busy?
      '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>':
-     '<path d="M4 9h4l5-4v14l-5-4H4zM17 9q3 3 0 6M20 6q5 6 0 12"/>')+'</svg>'+(busy?'หยุดเสียง':'ฟังอีกครั้ง')
+     '<path d="M4 9h4l5-4v14l-5-4H4zM17 9q3 3 0 6M20 6q5 6 0 12"/>')+'</svg>'+(busy?'หยุดเสียง':'ฟังน้อง')
  }
- function thaiVoices(){
-   try{
-     return synth.getVoices().filter(v=>/^th(?:[-_]|$)/i.test(v.lang))
-       .sort((a,b)=>{
-         const score=v=>Number(v.localService)*2+Number(/premium|enhanced|natural|คุณภาพสูง/i.test(v.name))
-         return score(b)-score(a)
-       })
-   }catch{return []}
- }
- // Allow the browser to populate its voice list before the first gesture.
- if(synth)thaiVoices()
- function startAudio(){
-   // Ask WebKit for media playback only during this user-initiated guide.
-   try{
-     const audio=navigator.audioSession
-     if(audio?.type==="auto"){
-       audio.type="playback"
-       session=audio
-     }
-   }catch{}
-   // A soft bubble pop makes the media output audible even before speech starts.
-   try{
-     const AudioEngine=window.AudioContext||window.webkitAudioContext
-     if(!AudioEngine)return
-     context=new AudioEngine()
-     if(context.state!=="running")context.resume().catch(()=>{})
-     const t=context.currentTime,osc=context.createOscillator(),gain=context.createGain()
-     osc.frequency.setValueAtTime(410,t)
-     osc.frequency.exponentialRampToValueAtTime(965,t+.084)
-     gain.gain.setValueAtTime(0,t)
-     gain.gain.linearRampToValueAtTime(.065,t+.012)
-     gain.gain.exponentialRampToValueAtTime(.0001,t+.115)
-     osc.connect(gain);gain.connect(context.destination)
-     osc.start(t);osc.stop(t+.12)
-   }catch{}
- }
- function end(cancel=true){
+ function end(){
    clearTimeout(guard)
-   const audio=player
-   player=null
-   if(audio){
-     audio.onplaying=audio.onwaiting=audio.onpause=audio.onended=audio.onerror=null
-     audio.pause()
-     audio.removeAttribute("src")
-     audio.load()
-   }
    const old=utterance
-   utterance=null;started=false
-   if(old&&cancel)synth.cancel()
-   try{context?.close().catch(()=>{})}catch{}
-   context=null
-   try{if(session?.type==="playback")session.type="auto"}catch{}
-   session=null
-   label(false)
- }
- function unavailable(message){
-   end();alternate=true
-   status(message||"ลองแตะฟังอีกครั้ง หรือเช็กเสียงภาษาไทยในเครื่องนะคะ")
+   utterance=null
+   if(old)try{window.speechSynthesis.cancel()}catch{}
+   voice.stop()
  }
  function speak(){
    end();status()
-   const file=recordings.get(words.textContent)
-   if(!file||alternate||!window.Audio)return speakDevice()
-   const audio=player=new Audio()
-   const fallback=()=>{
-     if(player!==audio)return
-     end()
-     speakDevice()
-   }
-   label(true)
-   audio.onplaying=()=>{
-     if(player!==audio)return
-     clearTimeout(guard);started=true
-   }
-   audio.onwaiting=()=>{if(player===audio){started=false;clearTimeout(guard);guard=setTimeout(fallback,5500)}}
-   audio.onpause=()=>{if(player===audio)started=false}
-   audio.onended=()=>{if(player===audio)end(false)}
-   audio.onerror=fallback
-   guard=setTimeout(fallback,5500)
-   try{
-     audio.src=file;audio.playbackRate=room.speed
-     audio.play()?.catch(fallback)
-   }catch{fallback()}
+   voice.play(cue,room.speed,recordings.get(words.textContent))
  }
- function speakDevice(){
-   if(!synth||!window.SpeechSynthesisUtterance)return unavailable("เปิดหน้านี้ใน Safari หรือ Chrome เพื่อฟังเสียงนะคะ")
+ // Optional accessibility action only. The mascot never falls back to device TTS.
+ function readAloud(){
+   end();status()
+   const fail=()=>{
+     end()
+     status("เครื่องนี้อ่านภาษาไทยไม่ได้ ลองแตะฟังน้องนะคะ")
+   }
    try{
-     const voices=thaiVoices(),retryVoice=alternate
-     const voice=voices[retryVoice?1:0]
-     alternate=false
-     // Keep connected Thai phrases together. Only break at a question or greeting.
-     const script=words.textContent.replace(/[“”]/g,"").replace(/ ๆ/g,"ๆ")
-     const parts=retryVoice?[script]:script.split(/(?<=สวัสดีค่ะ|[?!])\s+/u)
-     const queue=parts.map((text,i)=>{
-       const line=new SpeechSynthesisUtterance(text)
-       line.lang="th-TH"
-       if(voice)line.voice=voice
-       const opening=i===0&&parts.length>1
-       line.pitch=retryVoice?1:opening?1.16:1.08
-       line.rate=room.speed*(opening?1.03:text.length>55 ? .96 : .99)
-       line.volume=1
-       line.onstart=()=>{
-         if(utterance!==queue)return
-         started=true
-         clearTimeout(guard)
-         guard=setTimeout(()=>{if(utterance===queue)end()},25000)
-       }
-       line.onend=()=>{
-         if(utterance!==queue)return
-         started=false
-         if(i===queue.length-1)end(false)
-       }
-       line.onerror=e=>{
-         if(utterance===queue)unavailable(["voice-unavailable","language-unavailable"].includes(e.error)?
-           "เลือกเสียงภาษาไทยในการตั้งค่าเครื่อง แล้วแตะฟังอีกครั้งนะคะ":"")
-       }
-       return line
-     })
-     utterance=queue
+     const line=utterance=new SpeechSynthesisUtterance(words.textContent)
+     line.lang="th-TH";line.rate=room.speed
+     line.onstart=()=>{
+       if(utterance!==line)return
+       clearTimeout(guard)
+       guard=setTimeout(()=>{if(utterance===line)end()},25000)
+     }
+     line.onerror=()=>{if(utterance===line)fail()}
+     line.onend=()=>{if(utterance===line){utterance=null;end()}}
      label(true)
-     guard=setTimeout(()=>{if(utterance===queue)unavailable()},4500)
-     startAudio()
-     if(synth.paused)synth.resume()
-     // Queue both phrases during the gesture, including on mobile Safari.
-     for(const line of queue)if(utterance===queue)synth.speak(line)
-   }catch{unavailable()}
+     guard=setTimeout(()=>{if(utterance===line)fail()},5000)
+     window.speechSynthesis.speak(line)
+   }catch{fail()}
  }
  function position(){
    const view=window.visualViewport,L=view?.offsetLeft||0,T=view?.offsetTop||0
@@ -830,7 +740,15 @@ function friendGuide(canvas,lane,route){
    const w=box.offsetWidth,h=box.offsetHeight
    const above=anchorY-head-h-12>T+68||anchorY+12+h>T+H
    const left=Math.max(L+10,Math.min(L+W-w-10,anchorX-w/2))
-   const top=Math.max(T+8,Math.min(T+H-h-8,above?anchorY-head-h-12:anchorY+12))
+   let top=Math.max(T+8,Math.min(T+H-h-8,above?anchorY-head-h-12:anchorY+12))
+   // Leave the action being explained within reach on narrow displays.
+   if(["home","guest"].includes(box.dataset.topic)){
+     const target=main?.querySelector(".welcome-actions,.hero-buttons")?.getBoundingClientRect()
+     if(target&&left<target.right&&left+w>target.left&&top<target.bottom&&top+h>target.top){
+       if(target.top-h-12>=T+64)top=target.top-h-12
+       else if(target.bottom+h+12<T+H-8)top=target.bottom+12
+     }
+   }
    box.style.left=left+"px";box.style.top=top+"px"
    box.style.setProperty("--tip-x",Math.max(20,Math.min(w-20,anchorX-left))+"px")
    box.classList.toggle("below",!above)
@@ -847,11 +765,12 @@ function friendGuide(canvas,lane,route){
    const point=lesson()
    box.dataset.topic=point
    const [name,tip]=lines[point]||lines.guide
+   cue=guideCue(point,asked.has(point))
    title.textContent=name;words.textContent=hint(point,tip)
    box.hidden=false;hit.setAttribute("aria-expanded","true")
-   scrollOrigin=window.scrollY;alternate=false
+   scrollOrigin=window.scrollY
    if(room.auto)speak()
-   else{status();help.hidden=true;label(false);read.lastChild.textContent="ฟังคำแนะนำ"}
+   else{status();label(false)}
    position()
    if(e.detail===0)read.focus({preventScroll:true})
  }
@@ -878,7 +797,7 @@ function friendGuide(canvas,lane,route){
  hit.onclick=ask
  hit.onpointercancel=release
  hit.onblur=release
- read.onclick=()=>(player||utterance)?end():speak()
+ read.onclick=()=>(voice.busy||utterance)?end():speak()
  box.querySelector(".dismiss-tip").onclick=()=>close(true)
  const room=companionRoom(hit,box,close,()=>canvas.dispatchEvent(new Event("dress")))
  document.body.append(hit,box)
@@ -1243,7 +1162,7 @@ function CouncilFriend({hero=false,route,theme}){
  return hero&&theme!=="mourning"?Qt.createElement("div",{className:"friend-lane friend-cover",ref,"aria-hidden":true}):null
 }
 
-export function mascot97(source,recordings=[]){
+export function mascot97(source,recordings=[],clips={}){
  const seen=new Set()
  for(const {text,file} of recordings){
    if(typeof text!=="string"||!text.trim()||seen.has(text)||typeof file!=="string"||
@@ -1257,7 +1176,8 @@ export function mascot97(source,recordings=[]){
  }
  const marker="function CouncilSky({theme,hero=false,preview=false})"
  const guide=friendGuide.toString().replace("new Map([])",()=>`new Map(${JSON.stringify(recordings.map(({text,file})=>[text,file]))})`)
- swap(marker,[drawFriend,companionRoom,guide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
+ const voice="/* ThaiVoice via https://tatoeba.org/en/audio/of/ThaiVoice – CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ (trim, pitch, tempo, EQ and level adjusted) */\nconst companionVoice=("+createVoices+")("+JSON.stringify(clips)+");"
+ swap(marker,[puzzleRules,guideCue,voice,drawFriend,companionRoom,guide,playFriend,CouncilFriend].join("\n")+"\n"+marker)
  const sky='a&&A.jsx(CouncilSky,{theme:E}),'
  swap(sky,sky+'a&&A.jsx(CouncilFriend,{theme:E,route:a}),')
  const cover='h(CouncilSky,{theme:GI(day||ka(),site),hero:true}),'
