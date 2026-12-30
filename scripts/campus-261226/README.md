@@ -2,12 +2,6 @@
 
 Cloudflare Pages forwards requests to the scntun Worker. The deployed frontend is built from the v85 journal bundle in R2, with these changes applied to the React components and styles. The older Next application on main has a separate deployment workflow.
 
-## Campus 118 · Star academy
-
-The site editor under /admin#site accepts a wide Hero, an optional alternate image up to 700 CSS pixels, a video, shortcut artwork, route covers and footer art. Leave artwork blank to use the illustrated defaults. Clearing a page cover restores the shared cover. The existing school photo appears under contact. Use the statistics tab for display overrides only. Blank values follow the live counter, including after an override is removed. A literal zero overrides the count. Manual display values are flagged and never change the underlying totals.
-
-Run `node --test scripts/campus-261226/*.test.mjs`, then `node scripts/campus-261226/build.mjs journal-f24133-v3 council-guide-118` using the same four original inputs as Campus 111. Check the generated JS and verify both map digests match release 117. Upload only app.js, app.css, academy118.webp and atlas118.webp under the new versioned R2 prefix. Apply `workerPatch(src, keys, pictures, counts, validStory)` from story-fields.mjs to the verified 117 module, keeping all bindings, routes and schedules. Check the response hashes through Pages. For a rollback restore the previous version and leave all versioned assets intact.
-
 ## Campus 111
 
 The active map uses the previous place IDs plus the small cafeteria, a poolside view and 24 dining locations. Stall categories follow the school’s [2568 concession notice](https://fth1.com/uppic/10106510/news/10106510_1_20250305-121442.pdf). Stall placement and architectural details are estimates. Confirm tenants and dimensions with the school before updating the directory in `campus-map.mjs`.
